@@ -484,5 +484,6 @@ The JSON Schema enforces the conditional sequence-scope rule. This keeps advance
 
 ## 18. Change history
 
+- 0.3.0-draft.2: Requires explicit capability_refs for resource ownership; permits registered core capability references; clarifies shared resources and optional lifecycle metadata; aligns bootstrap model discovery with the generic Base Profile.
 - 0.2.0: Added a machine-readable Vendor Extension Package format, a semantic validation tool and automated conformance checks. Clarified that resource-to-capability ownership is validated by identifier prefix in this proposal.
 - 0.1.0: Initial public proposal establishing the separation between UDAS technical interoperability mechanisms and manufacturer-defined business capabilities.
