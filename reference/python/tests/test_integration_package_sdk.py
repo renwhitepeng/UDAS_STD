@@ -48,6 +48,15 @@ class IntegrationPackageSdkTests(unittest.TestCase):
         self.assertIn("org.udas.property.temperature", package.device_model.resources)
         self.assertIn("device-model/device-model.json", package.artifacts)
 
+    def test_package_rejects_post_load_manifest_mutation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            package = IntegrationPackage.from_file(
+                create_package(Path(directory)), allow_unsigned=True
+            )
+        package.manifest["product"]["model_numbers"][0] = "spoofed-model"
+        with self.assertRaisesRegex(ProtocolError, "modified after loading"):
+            package.assert_validated()
+
     def test_loader_rejects_unsigned_by_default(self):
         with tempfile.TemporaryDirectory() as directory:
             package_path = create_package(Path(directory))
