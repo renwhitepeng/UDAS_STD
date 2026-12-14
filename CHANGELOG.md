@@ -130,3 +130,5 @@
 - 增加最小模型、标准 Power 能力、BEST_EFFORT Event 和序号字段条件约束测试。
 
 - 修正最小设备模型测试中的资源选择方式，按 Resource Kind 定位 Operation/Event，避免依赖数组顺序。
+
+- UDAS-VES 文档版本更新为 0.3.0-draft.2，纳入标准 Power Capability 引用及最小生命周期元数据默认规则；Vendor Extension Package 格式仍为 1.1，未改变包格式版本。
