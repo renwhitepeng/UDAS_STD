@@ -73,6 +73,10 @@ def validate_wire_schema(schema, path="$", allow_utf8_json=False):
             scale = schema["x-udas-scale"]
             if not isinstance(scale, int) or isinstance(scale, bool):
                 raise ProtocolError(f"{path}: x-udas-scale must be an integer")
+        if "x-udas-resolution" in schema:
+            resolution = schema["x-udas-resolution"]
+            if isinstance(resolution, bool) or not isinstance(resolution, (int, float)) or not math.isfinite(float(resolution)) or resolution <= 0:
+                raise ProtocolError(f"{path}: x-udas-resolution must be a positive finite number")
         if wire_type not in set(UNSIGNED) | set(SIGNED) | set(FLOATS):
             raise ProtocolError(f"{path}: numeric Schema requires a numeric wire type")
         if logical_type == "integer" and wire_type in FLOATS:
@@ -103,9 +107,16 @@ def _encode_primitive(schema, value):
             if not math.isfinite(number):
                 raise ProtocolError("NaN and Infinity are not supported")
             try:
-                return struct.pack(FLOATS[wire_type], number)
+                packed = struct.pack(FLOATS[wire_type], number)
+                represented = struct.unpack(FLOATS[wire_type], packed)[0]
             except (OverflowError, struct.error) as exc:
                 raise ProtocolError("floating value is outside wire range") from exc
+            resolution = schema.get("x-udas-resolution")
+            if resolution is None and represented != number:
+                raise ProtocolError("floating value is not exactly representable; declare x-udas-resolution")
+            if resolution is not None and abs(represented - number) > float(resolution) / 2:
+                raise ProtocolError("floating representation error exceeds half the declared resolution")
+            return packed
         if logical_type == "integer" and "x-udas-scale" not in schema:
             if isinstance(value, bool) or not isinstance(value, int):
                 raise ProtocolError("integer value required")
