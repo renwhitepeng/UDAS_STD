@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import structuralVectors from "../../../tests/vectors/studio-structural-parity.json";
-import { decodeMessage } from "./protocol";
+import { decodeMessage, fieldName } from "./protocol";
 
 function fromHex(value: string): number[] {
   return value.match(/.{2}/g)?.map((byte) => Number.parseInt(byte, 16)) ?? [];
@@ -21,5 +21,13 @@ describe("UDAS message decoder — shared C parity vectors", () => {
     } else if (!vector.valid && !result.ok) {
       expect(result.code).toBe(vector.status);
     }
+  });
+});
+
+describe("UDAS field registry labels", () => {
+  it("maps registered identifiers and preserves unknown extension identifiers", () => {
+    expect(fieldName(3)).toBe("RESOURCE_ID");
+    expect(fieldName(25)).toBe("EVENT_PAYLOAD");
+    expect(fieldName(300)).toBe("UNKNOWN_EXTENSION");
   });
 });
