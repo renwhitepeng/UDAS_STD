@@ -209,7 +209,7 @@ Element Length + Element Value 对每个元素重复一次。空数组编码为 
 | object | NESTED_TLV | 按本节的对象成员映射递归编码 |
 | array | ARRAY | 按 20.14.3 编码 |
 
-浮点编码器不得对窄化转换进行未声明的静默舍入。若目标 wire type 不能精确表示输入值，Schema 必须声明正数有限的 `x-udas-resolution`；编码误差不得超过该 resolution 的一半。未声明 resolution 时，只接受可精确表示的值。
+浮点编码器不得对窄化转换进行未声明的静默舍入。若目标 wire type 不能精确表示输入值，Schema 必须声明正数有限的 `x-udas-resolution`；编码误差不得超过该 resolution 的一半。未声明 resolution 时，只接受可精确表示的值。 若同时声明 `multipleOf`，解码器可在原始浮点值与最近合法倍数的差小于半个 resolution 时归一化为该倍数；否则必须拒绝，避免 IEEE 754 表示误差导致逻辑步长校验不一致。
 
 ### 20.14.5 设备模型引导文档
 
