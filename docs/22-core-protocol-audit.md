@@ -157,7 +157,7 @@ Optional ACK/replay, pagination, flow control and expanded CONTROL schemas shoul
 UDAS Core must not be declared frozen until all of the following are true:
 
 - No unresolved P0 normative ambiguity remains in the Base Profile.
-- C and at least one independent schema-aware implementation agree on shared message and value vectors.
+- The C framing codec and at least two independent schema-aware implementations pass shared message/value vectors; the Python SDK is the current schema-aware reference, not an independent second implementation.
 - At least two independent controller implementations and two independent device implementations pass the same conformance suite.
 - Real BLE hardware interoperability is demonstrated across at least three device categories or equivalent independently implemented device models.
 - Service/Characteristic UUID ownership and allocation are formally approved.
