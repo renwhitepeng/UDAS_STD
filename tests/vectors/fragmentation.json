@@ -1,5 +1,5 @@
 {
-  "format": "UDAS BLE fragmentation vectors 0.1",
+  "format": "UDAS BLE fragmentation vectors 0.2",
   "fragment_header": {
     "length": 7,
     "flags": {
@@ -11,27 +11,31 @@
       "transfer_id:u16le",
       "total_length:u16le",
       "offset:u16le"
-    ]
+    ],
+    "transfer_id_rule": "Sender starts at 1 and increments for every new attempt; receiver synchronizes to first observed nonzero ID then requires sequential IDs."
   },
   "vectors": [
     {
-      "name": "single_fragment_event",
+      "name": "best_effort_event_three_fragments",
       "valid": true,
       "att_mtu": 23,
       "fragments": [
-        "0301000c0000000103000c0000000000000000"
+        "010100250000000103000c190000000000000003",
+        "00010025000d00801100636f6d2e6578616d706c",
+        "02010025001a00652e6576656e7419800000"
       ],
-      "logical_hex": "0103000c0000000000000000"
+      "logical_hex": "0103000c190000000000000003801100636f6d2e6578616d706c652e6576656e7419800000"
     },
     {
-      "name": "two_fragment_out_of_order",
+      "name": "best_effort_event_out_of_order",
       "valid": true,
       "att_mtu": 23,
       "fragments": [
-        "02020014000d000d0e0f10111213",
-        "01020014000000000102030405060708090a0b0c"
+        "02020025001a00652e6576656e7419800000",
+        "010200250000000103000c190000000000000003",
+        "00020025000d00801100636f6d2e6578616d706c"
       ],
-      "logical_hex": "000102030405060708090a0b0c0d0e0f10111213"
+      "logical_hex": "0103000c190000000000000003801100636f6d2e6578616d706c652e6576656e7419800000"
     },
     {
       "name": "fragment_out_of_bounds",
@@ -47,6 +51,15 @@
       "att_mtu": 23,
       "fragments": [
         "07040001000000ff"
+      ]
+    },
+    {
+      "name": "interleaved_transfer_ids",
+      "valid": false,
+      "att_mtu": 23,
+      "fragments": [
+        "010100250000000103000c190000000000000003",
+        "00030025000d00801100636f6d2e6578616d706c"
       ]
     }
   ]
