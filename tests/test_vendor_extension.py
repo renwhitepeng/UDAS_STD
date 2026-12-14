@@ -103,11 +103,28 @@ class VendorExtensionPackageTests(unittest.TestCase):
         ]
         self.assertTrue(any("unknown resource reference" in e for e in validate_package(package)))
 
-    def test_async_operation_requires_request_token(self):
+    def test_async_operation_does_not_require_cross_retry_token_by_default(self):
         package = copy.deepcopy(PACKAGE)
         op = package["device_model"]["resources"][2]
-        op["request_token_required"] = False
-        self.assertTrue(any("must require a request token" in e for e in validate_package(package)))
+        op["execution"] = "asynchronous"
+        op.pop("request_token_required", None)
+        self.assertEqual(validate_package(package), [])
+
+    def test_best_effort_event_does_not_require_sequence_scope(self):
+        package = copy.deepcopy(PACKAGE)
+        event = package["device_model"]["resources"][1]
+        event["reliability"] = "best_effort"
+        event.pop("sequence_scope", None)
+        event["replay_supported"] = False
+        self.assertEqual(validate_package(package), [])
+
+    def test_sequenced_event_requires_sequence_scope(self):
+        package = copy.deepcopy(PACKAGE)
+        event = package["device_model"]["resources"][1]
+        event["reliability"] = "sequenced"
+        event.pop("sequence_scope", None)
+        errors = validate_package(package)
+        self.assertTrue(any("sequence_scope" in e for e in errors))
 
 
 if __name__ == "__main__":
