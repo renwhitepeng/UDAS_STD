@@ -96,8 +96,8 @@ Operation 的进度载荷如有需要，应独立定义 progress_schema；不得
 ## 20.8 状态版本、时间与计数器
 
 - 仅当 Property 声明 state_versioned=true 时，STATE_VERSION 才有定义；设备必须说明其作用域、递增条件、回绕行为及重启处理。它是 U32 状态版本，不是时间戳。
-- 对 state_versioned Property，成功 Read/Write RESPONSE 应返回当前 STATE_VERSION；相关状态变化 Event 可携带同一作用域的 STATE_VERSION。
-- Controller 可在 Property Write REQUEST 中携带 STATE_VERSION 作为 expected-version 前置条件。Device 必须原子比较版本并执行写入；版本不匹配时不得应用写入，并返回 RESOURCE.STATE_CONFLICT（0x0305）。
+- 对 state_versioned Property，成功 Read RESPONSE 返回的值与 STATE_VERSION 必须来自同一原子快照；成功 Write RESPONSE 返回的应用后值与新 STATE_VERSION 必须对应同一次已提交写入。相关状态变化 Event 可携带同一作用域的 STATE_VERSION。
+- Controller 可在 Property Write REQUEST 中携带 STATE_VERSION 作为 expected-version 前置条件。Device 必须原子比较版本并执行写入；版本不匹配时不得应用写入，并返回 RESOURCE.STATE_CONFLICT（0x0305）。若设备无法提供原子值/版本快照或原子比较写入，不得声明该 Property 为 state_versioned。
 - 不携带 expected STATE_VERSION 表示不请求乐观并发检查；设备仍按资源定义的并发策略处理。非 state_versioned Property 不得使用该字段。
 - UTC 时间戳必须定义 epoch 和单位；设备不具备可信实时时钟时，应声明 timestamp unavailable/unsynchronized，不得伪造准确时间。
 - 单调时钟/持续时间应与 UTC 时间分开编码，持续时间必须指定单位。
