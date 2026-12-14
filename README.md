@@ -54,7 +54,8 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [厂商扩展包示例](examples/vendor-extension-climate.json)
 - [厂商扩展包语义验证器](tests/validate_vendor_extension.py)
 - [机器可读 Schema](schemas/)
-- [C 参考编解码器](reference/c/README.md)
+- [C 参考编解码器与 BLE 分片重组器](reference/c/README.md)
+- [Python 通用参考 SDK（模型解析、值编解码、Property/Operation/Event）](reference/python/README.md)
 - [规范变更记录](CHANGELOG.md)
 - [贡献与变更流程](CONTRIBUTING.md)
 
