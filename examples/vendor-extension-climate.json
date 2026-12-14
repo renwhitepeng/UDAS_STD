@@ -43,7 +43,10 @@
         "readable": true,
         "writable": true,
         "observable": true,
-        "write_semantics": "setpoint"
+        "write_semantics": "setpoint",
+        "capability_refs": [
+          "com.acme.climate_control"
+        ]
       },
       {
         "resource_id": "com.acme.climate_control.set_operating_mode",
@@ -58,21 +61,42 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "mode": {"type":"string","enum":["auto","cool","heat","dry","fan","eco_plus"]}
+            "mode": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "cool",
+                "heat",
+                "dry",
+                "fan",
+                "eco_plus"
+              ]
+            }
           },
-          "required": ["mode"]
+          "required": [
+            "mode"
+          ]
         },
         "result_schema": {
           "type": "object",
           "additionalProperties": false,
-          "properties": {"applied":{"type":"boolean"}},
-          "required": ["applied"]
+          "properties": {
+            "applied": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "applied"
+          ]
         },
         "idempotency": "idempotent",
         "execution": "synchronous",
         "timeout_ms": 5000,
         "cancellable": false,
-        "request_token_required": false
+        "request_token_required": false,
+        "capability_refs": [
+          "com.acme.climate_control"
+        ]
       },
       {
         "resource_id": "com.acme.climate_control.clean_filter",
@@ -84,18 +108,31 @@
           "application_authorization": "owner"
         },
         "input_schema": {
-          "type":"object",
-          "additionalProperties":false,
-          "properties":{"confirm":{"type":"boolean"}},
-          "required":["confirm"]
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "confirm": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "confirm"
+          ]
         },
-        "result_schema": {"type":"object","additionalProperties":false,"properties":{}},
-        "idempotency":"non_idempotent",
-        "execution":"asynchronous",
-        "timeout_ms":30000,
-        "cancellable":true,
-        "request_token_required":true,
-        "max_concurrent":1
+        "result_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "idempotency": "non_idempotent",
+        "execution": "asynchronous",
+        "timeout_ms": 30000,
+        "cancellable": true,
+        "request_token_required": true,
+        "max_concurrent": 1,
+        "capability_refs": [
+          "com.acme.climate_control"
+        ]
       }
     ]
   }
