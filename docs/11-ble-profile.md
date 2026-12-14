@@ -86,7 +86,7 @@ Protocol Info 是只读特征，用于在任何 UDAS 消息交换前提供最小
 - format_version=1 时，前 8 octets 必须按上表解释；record_length 必须与实际读取字节数完全一致。
 - record_length 大于 8 时，尾部字节是当前版本不认识的可选扩展数据；旧实现可忽略。改变前 8 octets 的含义或引入基础必需语义必须提升 format_version。
 - protocol_major 和 profile_major 不得为 0。基础 UDAS BLE Profile 1.x 要求 protocol_major=1、profile_major=1。
-- 基础 Profile 的 max_logical_message 当前最低要求为 4096 octets；更小的值不符合本基础 Profile。该上限同时适用于 Device 发送和接收方向。
+- 当前工程提案建议 Base Profile 的 max_logical_message 至少为 4096 octets，以容纳完整模型 bootstrap 响应；该数值尚未冻结。在 MCU、Android、iOS 资源测量和互操作验证完成前，不得将其表述为已发布的最终符合性门槛。该上限同时适用于 Device 发送和接收方向。
 - protocol_minor/profile_minor 在相同主版本内只能增加可选语义；需要强制新语义时必须提升主版本。Controller 不得仅因次版本较高就假定设备支持某项可选能力。
 - 8-octet 基础记录小于默认 ATT Read 可承载长度，不需要为 Protocol Info 单独分片。
 
