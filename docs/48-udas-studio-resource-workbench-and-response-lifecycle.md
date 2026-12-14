@@ -37,7 +37,7 @@ resourceResponse.ts interprets RESULT_STATUS as:
 
 The parser also exposes RESOURCE_ID, DETAIL, STATE_VERSION, RESULT bytes and the 16-byte OPERATION_INSTANCE_ID when present. It does not invent meanings for error-domain numbers or decode RESULT without the matching resource result_schema.
 
-Studio attaches the response status, resource identifier and Operation Instance ID to the correlated Interaction Timeline record and emits a diagnostic entry. Structural frame validity and semantic RESPONSE validity remain separate observations. Live raw REQUEST observations enter a 10-second provisional response timeout; expiry changes the request to RESULT_UNKNOWN and emits a warning rather than retrying. A subsequent matching RESPONSE is correlated as late, preserving the distinction between timeout and confirmed failure. This default is provisional until a live resource request path can apply each Operation's declared timeout_ms.
+Studio attaches the response status, resource identifier and Operation Instance ID to the correlated Interaction Timeline record and emits a diagnostic entry. Structural frame validity and semantic RESPONSE validity remain separate observations. Live raw REQUEST observations enter a 10-second provisional response timeout; expiry changes the request to RESULT_UNKNOWN and emits a warning rather than retrying. A subsequent matching RESPONSE is correlated as late, preserving the distinction between timeout and confirmed failure. Correlation is scoped to a BLE session generation, so a Transaction ID reused after reconnect cannot complete a stale request from the previous session. This default is provisional until a live resource request path can apply each Operation's declared timeout_ms.
 
 ## 4. Operation lifecycle boundary
 
