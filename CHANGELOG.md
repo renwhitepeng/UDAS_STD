@@ -21,6 +21,7 @@
 
 ### Device Model / VES 规范一致性
 
+- 完成当前 Base Profile 的 P0 仓库级收敛检查点：统一 Property 同步写入与异步 Operation ACCEPTED 生命周期，明确 4096-octet 消息目标尚未冻结，并在核心审计中记录已完成项与外部互操作门槛。下一阶段转向独立 SDK/平台实现，不扩张推测性协议机制。
 - 明确响应生命周期：Property Read/Write 与同步 Operation 使用 COMPLETED；RECEIVED 为可选非终结确认；异步 Operation 的 ACCEPTED 终结初始事务，后续通过 Operation Instance 关联的 Event/Property 表达，不在原 Transaction ID 上追加终结 RESPONSE。同步核心总规范、消息帧、会话、资源模型、SDK 行为和注册表。
 - 修正第 13 章对资源必需字段的过度描述，使其与 `device-model.schema.json` 的实际结构一致；名称、类别、触发器和运行时说明不再被误写成当前核心模型的必需线缆字段。
 - 修正 VES 对 Capability 必需信息、资源归属和动态可用性的描述，明确当前模型通过 `capability_refs` 建立关系，不依赖命名空间前缀。
