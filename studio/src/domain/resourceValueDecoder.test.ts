@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import sensorModel from "../../../examples/device-model-sensor.json";
 import { parseDeviceModel } from "./deviceModel";
 import { decodeMessage } from "./protocol";
-import { decodeDeviceEvent } from "./resourceValueDecoder";
+import { decodeDeviceEvent, decodeResourceResult } from "./resourceValueDecoder";
 
 function u16(value: number): number[] { return [value & 255, (value >>> 8) & 255]; }
 function u32(value: number): number[] { return [value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255]; }
@@ -38,6 +38,21 @@ function message(payloadBytes: number[], includeSequence = true) {
 }
 
 describe("Device Model driven Event decoder", () => {
+  it("decodes Property RESPONSE RESULT with its value_schema", () => {
+    const model = parseDeviceModel(sensorModel);
+    if (!model.ok) throw new Error(model.error);
+    const property = model.model.resources.find((item) => item.resource_id === "org.udas.property.temperature");
+    if (!property || property.kind !== "property") throw new Error("temperature property missing");
+    const result = decodeResourceResult({
+      transactionId: 12,
+      resourceId: property.resource_id,
+      status: "COMPLETED",
+      resultHex: "01 80 02 00 FD 00",
+      semantics: "completed"
+    }, property);
+    expect(result).toEqual({ ok: true, hasResult: true, value: 25.3 });
+  });
+
   it("decodes Event payload members by Schema-local Field ID", () => {
     const result = decodeDeviceEvent(message(payload()), eventResource());
     expect(result.ok).toBe(true);
