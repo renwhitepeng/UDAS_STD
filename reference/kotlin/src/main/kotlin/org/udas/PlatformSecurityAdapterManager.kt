@@ -24,6 +24,8 @@ class PlatformSecurityAdapterManager(
 ) {
     private val lock = Any()
     private val stores = mutableMapOf<String, SecurityContextStore>()
+    // Invalidates snapshots already being loaded when a global credential revocation occurs.
+    private var revocationEpoch: Long = 0
 
     /** Create a fresh, initially unauthorised connection scope. */
     fun onConnectionEstablished(connectionId: String): SecurityContextStore {
@@ -40,16 +42,24 @@ class PlatformSecurityAdapterManager(
      * data leaves the connection fail-closed and returns false.
      */
     fun refresh(connectionId: String): Boolean {
-        val store = synchronized(lock) { stores[connectionId] } ?: return false
+        val (store, observedRevocationEpoch) = synchronized(lock) {
+            (stores[connectionId] ?: return false) to revocationEpoch
+        }
         val expectedGeneration = store.invalidate()
         val snapshot = try { source.snapshot(connectionId) } catch (_: Exception) { null }
         if (snapshot == null) return false
-        return try {
-            store.bind(snapshot, expectedGeneration)
-            true
-        } catch (_: IllegalStateException) {
-            // Disconnect/reconnect/revocation won the race against this callback.
-            false
+        return synchronized(lock) {
+            // Check map identity and revocation epoch while holding the manager lock
+            // through bind, so a concurrent disconnect/replacement/revocation wins.
+            if (stores[connectionId] !== store || revocationEpoch != observedRevocationEpoch) {
+                return@synchronized false
+            }
+            try {
+                store.bind(snapshot, expectedGeneration)
+                true
+            } catch (_: IllegalStateException) {
+                false
+            }
         }
     }
 
@@ -66,7 +76,12 @@ class PlatformSecurityAdapterManager(
 
     /** Revoke the principal across all active connection scopes. */
     fun onCredentialRevoked(principalId: String): Int {
-        val snapshot = synchronized(lock) { stores.values.toList() }
+        val snapshot = synchronized(lock) {
+            // Even a store with no bound context may have an in-flight source read.
+            // Advance the epoch first so that callback cannot bind the revoked identity.
+            revocationEpoch += 1
+            stores.values.toList()
+        }
         return snapshot.count { it.revokePrincipal(principalId) }
     }
 
