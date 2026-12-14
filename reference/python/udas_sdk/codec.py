@@ -124,7 +124,6 @@ class ProtocolInfo:
         return (
             self.protocol_major == 1
             and self.profile_major == 1
-            and self.max_logical_message >= 4096
         )
 
 
