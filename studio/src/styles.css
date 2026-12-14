@@ -45,3 +45,19 @@
 .semantic-field { width: 100%; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .semantic-field:hover, .semantic-field.selected { background: #1c343b; }
 .semantic-field.selected { box-shadow: inset 2px 0 #6fd2c8; padding-left: 10px; }
+
+
+.interaction-panel { margin-top: 2px; }
+.interaction-table { padding: 8px 14px 12px; }
+.interaction-row { display: grid; grid-template-columns: 110px 110px 130px 70px minmax(140px, 1fr); gap: 12px; align-items: center; min-height: 38px; border-bottom: 1px solid #293943; color: #b9c8ce; font-size: 11px; }
+.interaction-head { min-height: 30px; color: #71858f; font-size: 9px; letter-spacing: .7px; }
+.interaction-row time, .interaction-row code { color: #91a5ae; font-family: Consolas, monospace; }
+.interaction-row strong { color: #82cec6; font-size: 10px; }
+.interaction-state { color: #aab8be; }
+.interaction-state.response_matched { color: #7bd0a4; }
+.interaction-state.response_unmatched { color: #e0ad68; }
+.interaction-state.request_pending { color: #7fc3dc; }
+.log-entry { grid-template-columns: 75px 48px 92px 65px 1fr auto; gap: 8px; }
+.log-category { color: #7ea9aa; font-size: 9px; letter-spacing: .4px; }
+.log-transaction, .log-code { color: #a4b4bc; font: 9px Consolas, monospace; }
+@media (max-width: 1100px) { .interaction-row { grid-template-columns: 90px 85px 100px 45px minmax(110px,1fr); gap: 6px; } }
