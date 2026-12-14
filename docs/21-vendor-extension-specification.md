@@ -152,11 +152,10 @@ A Property represents a readable, observable or configurable value. Its definiti
 - `resource_id` and `resource_type: property`;
 - `value_schema`;
 - read, write and observe permissions;
-- whether the value represents state, configuration or a setpoint;
-- value range, enumeration, unit, resolution and encoding constraints as applicable;
-- update behavior and state-version semantics;
-- default and absent-value semantics;
-- security and authorization requirements.
+- security and authorization requirements;
+- value range, enumeration, unit, resolution and encoding constraints as applicable.
+
+State/configuration/setpoint semantics, update behavior, state version, defaults and cache hints are declared only when relevant to the resource.
 
 A write request being received or accepted MUST NOT be described as proof that the value has already taken effect. The implementation MUST use the core-defined response and state-update semantics to distinguish receipt, acceptance and application.
 
@@ -167,13 +166,11 @@ An Operation represents an action requested by a Controller. Its definition MUST
 - `resource_id` and `resource_type: operation`;
 - `input_schema` and `result_schema` (and `progress_schema` when progress is exposed);
 - synchronous or asynchronous execution;
-- preconditions and business effects;
-- idempotency and request-token requirements;
-- concurrency and rate limits;
-- timeout and cancellation behavior;
-- result-retention and post-disconnection status behavior;
-- partial-effect behavior, if partial completion is possible;
+- idempotency;
+- `timeout_ms`;
 - security and authorization requirements.
+
+Preconditions, business effects, Request Token deduplication, concurrency/rate limits, cancellation, retained result status and partial-effect behavior are declared only when the Operation actually supports or requires them. A non-idempotent Operation MUST NOT be blindly retried by a Controller; a Request Token is required only when `request_token_required` is explicitly true.
 
 A manufacturer MUST document the business effect precisely enough that a client can understand what it is requesting. The UDAS core controls the transport and operation lifecycle; it does not define the business meaning of the action.
 
@@ -184,11 +181,10 @@ An Event represents a fact or occurrence published by the device. Its definition
 - `resource_id` and `resource_type: event`;
 - `payload_schema`;
 - trigger conditions;
-- sequence scope and timestamp quality;
-- reliability class and replay behavior;
-- retention limits and expiry behavior;
-- duplicate handling and recovery behavior;
+- reliability class;
 - security and authorization requirements.
+
+BEST_EFFORT is the baseline and requires no sequence, event retention, acknowledgement or replay. Sequence scope, timestamp quality, retention/expiry and recovery behavior are required only when the Event declares the corresponding optional reliability feature.
 
 A manufacturer MUST NOT claim replayable delivery unless the device implements the corresponding retention and replay contract.
 
