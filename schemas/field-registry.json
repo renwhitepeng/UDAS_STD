@@ -390,7 +390,8 @@
     "Minimum-profile disposition and optional core Power convention are described in docs/24-generic-access-architecture-decision.md."
   ],
   "minimum_profile_disposition": {
-    "baseline_control_opcodes": [
+    "baseline_control_opcodes": [],
+    "conditional_handshake_opcodes": [
       "SESSION_HELLO",
       "SESSION_ACCEPT",
       "SESSION_REJECT"
