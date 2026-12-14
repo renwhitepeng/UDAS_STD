@@ -413,6 +413,22 @@ DeviceRuntime
 
 本文定义的是格式和生命周期提案；在 Schema、验证器、签名策略和 SDK 加载器实现并通过测试之前，不应宣称 UIP 已可用于生产集成。
 
+
+## 16.1 当前参考实现状态（2026-12-14）
+
+已进入仓库并接入 CI：
+- Manifest JSON Schema：`schemas/udas-integration-package.schema.json`；
+- ZIP 安全检查、文件清单/大小/SHA-256、入口引用校验；
+- Device Model Schema 校验；
+- 可选 VES Schema 与现有 VES 语义校验；
+- 基础正向/负向自动化测试。
+
+当前限制：
+- 参考验证器不执行数字签名密码学验证；出现签名文件只会给出未验证警告；
+- Profile/GATT mapping 目前仅执行 JSON 对象级基础检查，尚无独立 Schema 和语义校验；
+- 未实现 Studio `.uip` 导出器、SDK Package Registry/Loader、签名信任根、撤销和生产安装策略；
+- 当前 validator 的 `VALID_WITH_WARNINGS` 只表示结构/哈希/已实现的模型检查通过，不代表设备真机互操作。
+
 ## 17. 交付路线
 
 - **Phase A — Package Format：** 冻结最小 manifest、目录、哈希和静态 Schema。
