@@ -42,9 +42,13 @@ class DeviceDescriptor:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ProtocolError(f"device descriptor {name} must be a non-empty string")
+        if self.model_number is not None and (not isinstance(self.model_number, str) or not self.model_number.strip()):
+            raise ProtocolError("device model_number must be a non-empty string when provided")
         if self.capabilities is not None:
-            if any(not isinstance(item, str) or not item for item in self.capabilities):
-                raise ProtocolError("device capabilities must be non-empty strings")
+            if isinstance(self.capabilities, (str, bytes)) or any(
+                not isinstance(item, str) or not item for item in self.capabilities
+            ):
+                raise ProtocolError("device capabilities must be a sequence of non-empty strings")
 
     @classmethod
     def from_mapping(cls, value):
