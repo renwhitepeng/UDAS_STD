@@ -31,3 +31,16 @@ describe("UDAS field registry labels", () => {
     expect(fieldName(300)).toBe("UNKNOWN_EXTENSION");
   });
 });
+
+
+describe("fieldByteRange", () => {
+  it("includes the four-byte TLV header and the complete value", async () => {
+    const { fieldByteRange } = await import("./protocol");
+    expect(fieldByteRange({ offset: 12, length: 3 })).toEqual({ start: 12, endExclusive: 19 });
+  });
+
+  it("supports empty TLV values", async () => {
+    const { fieldByteRange } = await import("./protocol");
+    expect(fieldByteRange({ offset: 28, length: 0 })).toEqual({ start: 28, endExclusive: 32 });
+  });
+});
