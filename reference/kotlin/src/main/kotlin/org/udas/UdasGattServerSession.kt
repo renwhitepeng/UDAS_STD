@@ -31,6 +31,7 @@ class UdasGattServerSession(
         val info = ProtocolCodec.parseProtocolInfo(protocolInfo)
         if (!info.baseCompatible) throw ProtocolException("Device Protocol Info is not compatible with this UDAS Base Profile")
         if (info.maxLogicalMessage != maxLogicalMessage) throw ProtocolException("configured maxLogicalMessage does not match Protocol Info")
+        if (resourceServer.maxLogicalMessage != maxLogicalMessage) throw ProtocolException("ResourceServer maxLogicalMessage does not match Protocol Info")
         val mtu = transport.negotiatedMtu(connectionId)
         fragmenter = BleFragmenter(mtu, maxLogicalMessage)
         reassembler = BleFragmentReassembler(maxLogicalMessage, reassemblyTimeoutMs)
