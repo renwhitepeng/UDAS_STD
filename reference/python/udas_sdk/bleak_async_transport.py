@@ -49,6 +49,7 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
         self._receiver: Callable[[bytes], None] | None = None
         self._disconnect_receiver: Callable[[BaseException | None], None] | None = None
         self._receiver_registered = False
+        self._connect_attempted = False
         self._client = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._connected = False
@@ -90,20 +91,21 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
 
     def _make_client(self, device_id):
         if self._client_factory is not None:
-            return self._client_factory(device_id, timeout=self.connect_timeout)
+            return self._client_factory(\n                device_id, timeout=self.connect_timeout,\n                disconnected_callback=self._backend_disconnected,\n            )
         try:
             from bleak import BleakClient
         except ImportError as exc:
             raise AsyncTransportError(
                 "Bleak is required for native BLE transport; install the 'bleak' package"
             ) from exc
-        return BleakClient(device_id, timeout=self.connect_timeout)
+        return BleakClient(\n            device_id, timeout=self.connect_timeout,\n            disconnected_callback=self._backend_disconnected,\n        )
 
     async def connect(self, device_id: str) -> None:
         if not self._receiver_registered:
             raise AsyncTransportError("set_receiver must be called before connect")
-        if self._client is not None or self._connected:
-            raise AsyncTransportError("BLE GATT adapter is already used; create a new adapter to reconnect")
+        if self._connect_attempted or self._client is not None or self._connected:
+            raise AsyncTransportError("BLE GATT adapter is single-use; create a new adapter to reconnect")
+        self._connect_attempted = True
         self._loop = asyncio.get_running_loop()
         self._device_id = device_id
         self._tx_transfer_id = 0
@@ -179,7 +181,7 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
                 raise AsyncTransportError(f"UDAS GATT bootstrap rejected: {exc}") from exc
             raise AsyncTransportError(f"BLE GATT connect/bootstrap failed: {exc}") from exc
 
-    def _notification_callback(self, sender, data) -> None:
+    def _backend_disconnected(self, client) -> None:\n        loop = self._loop\n        if loop is None:\n            return\n        try:\n            loop.call_soon_threadsafe(\n                lambda: asyncio.create_task(\n                    self._fail(AsyncTransportError("BLE peripheral disconnected"))\n                )\n            )\n        except RuntimeError:\n            return\n\n    def _notification_callback(self, sender, data) -> None:
         loop = self._loop
         if loop is None:
             return
@@ -208,10 +210,10 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
 
     async def _fail(self, error: BaseException) -> None:
         was_connected = self._connected
+        await self._close_client()
         self._connected = False
         self._subscribed = False
         self._reassembler = None
-        await self._close_client()
         self._client = None
         self._record("ERROR", outcome="ERROR", detail=str(error))
         if was_connected:
@@ -262,10 +264,11 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
 
     async def _close_client(self) -> None:
         client = self._client
+        was_subscribed = self._subscribed
         if client is None:
             return
         try:
-            if self._subscribed:
+            if was_subscribed:
                 try:
                     await client.stop_notify(self.profile.data_uuid)
                 except Exception:
@@ -279,10 +282,10 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
         if self._client is None and not self._connected:
             return
         was_connected = self._connected
+        await self._close_client()
         self._connected = False
         self._subscribed = False
         self._reassembler = None
-        await self._close_client()
         self._client = None
         self._mtu = None
         self._device_max_message = None
