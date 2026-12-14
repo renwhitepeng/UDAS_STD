@@ -45,7 +45,7 @@ The C reference implementation is authoritative for the native comparison path. 
 2. Expand the shared structural parity vectors to cover every C decoder status and every TLV boundary.
 3. Add a semantic decoder stage driven by the frozen field registry and message/resource schemas; preserve raw bytes for unknown non-critical extensions.
 4. Add BLE fragment inspection as a separate transport view, with logical-message reconstruction and trace correlation.
-5. Build the synchronized HEX / Protocol Tree / Semantic View and interaction timeline.
+5. Synchronized HEX / Protocol Tree / Semantic View field selection is implemented.\n6. Offline Interaction Timeline and structured in-memory diagnostics are implemented; live device/session correlation, persistence and redaction remain future gates.
 
 ## Evidence levels
 
