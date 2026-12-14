@@ -69,17 +69,28 @@ Controller 不得把“已连接”直接等同于“UDAS Session Ready”。
 
 ## 11.5 Protocol Info
 
-Protocol Info 是只读特征，用于提供建立会话前所需的最小信息。其线上编码尚未冻结，建议至少表达：
+Protocol Info 是只读特征，用于在任何 UDAS 消息交换前提供最小兼容性信息。基础格式为 8 octets：
 
-- UDAS Protocol Major Version；
-- UDAS Protocol Minor Version；
-- BLE Profile Major Version；
-- BLE Profile Minor Version；
-- 设备端支持的基础特性标志；
-- Device 接收的最大逻辑消息长度（至少应满足所声明 Profile 的最低要求）；
-- 可选的实现/固件兼容信息（不得替代协议版本）。
+| Offset | 字段 | 编码 | 说明 |
+|---:|---|---|---|
+| 0 | format_version | U8 | 当前为 1 |
+| 1 | record_length | U8 | 整条 Protocol Info 记录长度；必须等于本次读取值长度且不小于 8 |
+| 2 | protocol_major | U8 | UDAS Protocol 主版本，0 保留 |
+| 3 | protocol_minor | U8 | UDAS Protocol 次版本 |
+| 4 | profile_major | U8 | BLE Profile 主版本，0 保留 |
+| 5 | profile_minor | U8 | BLE Profile 次版本 |
+| 6–7 | max_logical_message | U16 LE | Device 可发送和接收的最大完整逻辑消息长度，包含 12-octet UDAS Header |
 
-Protocol Info 不承载完整能力清单。完整设备模型通过通用 REQUEST/RESPONSE 读取 well-known model Property 获取，不使用必需的独立 Capability CONTROL 事务。
+格式规则：
+
+- format_version=1 时，前 8 octets 必须按上表解释；record_length 必须与实际读取字节数完全一致。
+- record_length 大于 8 时，尾部字节是当前版本不认识的可选扩展数据；旧实现可忽略。改变前 8 octets 的含义或引入基础必需语义必须提升 format_version。
+- protocol_major 和 profile_major 不得为 0。基础 UDAS BLE Profile 1.x 要求 protocol_major=1、profile_major=1。
+- 基础 Profile 的 max_logical_message 当前最低要求为 4096 octets；更小的值不符合本基础 Profile。该上限同时适用于 Device 发送和接收方向。
+- protocol_minor/profile_minor 在相同主版本内只能增加可选语义；需要强制新语义时必须提升主版本。Controller 不得仅因次版本较高就假定设备支持某项可选能力。
+- 8-octet 基础记录小于默认 ATT Read 可承载长度，不需要为 Protocol Info 单独分片。
+
+Protocol Info 不承载完整能力清单或 Feature Bitmap。完整设备模型通过通用 REQUEST/RESPONSE 读取 well-known model Property 获取，不使用必需的独立 Capability CONTROL 事务。
 
 字段宽度、字节序、保留位、未知位处理和长度演进规则必须在数据类型与编码章节统一定义，不在本章节各自发明。
 
