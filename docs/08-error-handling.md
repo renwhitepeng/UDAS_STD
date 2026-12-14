@@ -16,7 +16,7 @@
 
 ## 8.2 标准错误结构
 
-Response 的错误负载至少包含 Error Domain 和 Error Code；detail 可选。retryable/retry_after_ms 当前没有冻结的标准线缆字段，不得作为基础互操作必需项；SDK 可根据错误码、资源幂等性和本地策略提供重试建议。诊断信息不得包含密钥、认证材料、个人敏感信息或内存地址。
+当 RESPONSE 的 RESULT_STATUS 为 FAILED 或 UNKNOWN 时，错误负载必须且只能包含一个 ERROR_DOMAIN 和一个 ERROR_CODE；DETAIL 为可选诊断信息。retryable/retry_after_ms 当前没有冻结的标准线缆字段，不得作为基础互操作必需项；SDK 可根据错误码、资源幂等性和本地策略提供重试建议。诊断信息不得包含密钥、认证材料、个人敏感信息或内存地址。
 
 错误域和候选码见第 14 章。标准错误码一经发布不得改变含义。未知错误必须保留原始域和值，向上层呈现为通用失败。
 
