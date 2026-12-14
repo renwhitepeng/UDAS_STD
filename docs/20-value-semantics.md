@@ -33,8 +33,8 @@ Schema 未明确的约束不得由厂商自行推断。
 | enum | U8/U16/U32 | 固定数值映射；已分配值不得改义 |
 | string | UTF-8 | 最大长度按线上 octets 计；不得依赖 NUL 终止 |
 | bytes | 原始 octets | 不得当作 UTF-8；必须声明最大长度 |
-| array | 元素连续编码或嵌套 TLV | 必须声明元素 Schema、最大数量和空数组语义 |
-| object | 嵌套 TLV | 必须声明字段、必需性、重复规则及最大嵌套深度 |
+| array | ARRAY | U16 元素数量 + 每项 U16 长度和元素编码；必须声明元素 Schema 和最大数量 |
+| object | NESTED_TLV | 每个成员声明 Schema-local Field ID、必需性、Critical 规则及最大嵌套深度 |
 
 基础 Profile 不定义平台原生 int、long、float、double 或结构体内存布局。定点数 decimal_scale 必须是 Schema 固定元数据，不能由发送端临时选择；若 scale=1，raw=253 表示逻辑值 25.3。定点编码的 raw 范围、逻辑范围和单位必须同时声明。
 
@@ -95,10 +95,10 @@ Operation 的进度载荷如有需要，应独立定义 progress_schema；不得
 
 ## 20.8 状态版本、时间与计数器
 
-- state_version 必须定义作用域、递增条件、回绕行为及设备重启后的处理；它用于并发控制/状态一致性，不是时间戳。
+- 仅当 Property 声明 state_versioned 时，state_version 才必须定义作用域、递增条件、回绕行为及设备重启后的处理；它用于并发控制/状态一致性，不是时间戳。
 - UTC 时间戳必须定义 epoch 和单位；设备不具备可信实时时钟时，应声明 timestamp unavailable/unsynchronized，不得伪造准确时间。
 - 单调时钟/持续时间应与 UTC 时间分开编码，持续时间必须指定单位。
-- U32 序号的回绕比较必须采用明确模数规则，并限制未确认窗口；跨重启应使用 epoch 或 stream identifier 区分。
+- 仅对声明 SEQUENCED/REPLAYABLE 的 Event，U32 序号回绕比较才必须采用明确模数规则，并限制未确认窗口；跨重启应使用 epoch 或 stream identifier 区分。
 
 ## 20.9 参数间约束与执行语义
 
