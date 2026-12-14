@@ -47,7 +47,7 @@ CCCD 用于配置 Data 特征的通知/指示。Service UUID 和 Characteristic 
 
 第 12 章定义逻辑消息头、Message Type、Transaction ID 和 TLV 负载。BLE 分片只负责承载完整逻辑消息的字节流片段，不得把每个分片解释为独立逻辑消息。
 
-分片规范必须定义消息关联标识、序号或偏移、总长度或结束条件、重组超时、并发重组数、最大逻辑消息长度、缓存上限和异常片处理。具体布局与参数须经 MCU、Android、iOS 原型验证后冻结。
+分片头布局与重组规则见 [第 19 章](19-ble-fragmentation.md)。具体参数须经 MCU、Android、iOS 原型验证后冻结。
 
 基础 Profile 优先采用 GATT 特征值上的 UDAS 应用层分片，以减少平台特定长写 API 依赖。L2CAP Connection-oriented Channel 可作为未来高吞吐可选承载独立评估，不纳入基础 Profile 强制要求。
 
