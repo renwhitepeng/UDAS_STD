@@ -87,7 +87,10 @@
         "properties": {
           "sensor": {
             "type": "string",
-            "maxLength": 64
+            "maxLength": 64,
+            "x-udas-field-id": 1,
+            "x-udas-wire-type": "UTF8",
+            "x-udas-max-bytes": 256
           },
           "value": {
             "type": "number",
@@ -97,7 +100,8 @@
             "x-udas-wire-type": "I16",
             "x-udas-scale": 1,
             "x-udas-quantity-kind": "temperature",
-            "x-udas-unit": "Cel"
+            "x-udas-unit": "Cel",
+            "x-udas-field-id": 2
           },
           "threshold": {
             "type": "number",
@@ -107,9 +111,11 @@
             "x-udas-wire-type": "I16",
             "x-udas-scale": 1,
             "x-udas-quantity-kind": "temperature",
-            "x-udas-unit": "Cel"
+            "x-udas-unit": "Cel",
+            "x-udas-field-id": 3
           }
-        }
+        },
+        "x-udas-wire-type": "NESTED_TLV"
       },
       "security": {
         "link_encryption": "required",
@@ -144,14 +150,17 @@
             "x-udas-wire-type": "I16",
             "x-udas-scale": 1,
             "x-udas-quantity-kind": "temperature",
-            "x-udas-unit": "Cel"
+            "x-udas-unit": "Cel",
+            "x-udas-field-id": 1
           }
-        }
+        },
+        "x-udas-wire-type": "NESTED_TLV"
       },
       "result_schema": {
         "type": "object",
         "additionalProperties": false,
-        "properties": {}
+        "properties": {},
+        "x-udas-wire-type": "NESTED_TLV"
       },
       "security": {
         "link_encryption": "required",
