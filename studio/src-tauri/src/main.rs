@@ -5,7 +5,6 @@ use std::ffi::c_int;
 use std::os::raw::c_uchar;
 
 const UDAS_HEADER_SIZE: usize = 12;
-const UDAS_TLV_HEADER_SIZE: usize = 4;
 
 #[repr(C)]
 struct UdasMessageView {
