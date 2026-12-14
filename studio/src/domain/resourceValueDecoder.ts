@@ -114,7 +114,7 @@ function decodeValue(bytes: number[], schema: Record<string, unknown>, path: str
   if (depth > 8) fail("NESTING_LIMIT", "Schema 嵌套超过最大深度 8。");
   const wire = String(schema["x-udas-wire-type"] ?? "");
   let value: unknown;
-  if (schema.type === "object" || wire === "NESTED_TLV") {
+  if (wire === "NESTED_TLV") {
     const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
     const members = new Map<number, { key: string; schema: Record<string, unknown> }>();
     for (const [key, child] of Object.entries(properties)) {
@@ -162,7 +162,7 @@ function decodeValue(bytes: number[], schema: Record<string, unknown>, path: str
 }
 
 function decodeRoot(bytes: number[], schema: Record<string, unknown>): unknown {
-  if (schema.type === "object" || schema["x-udas-wire-type"] === "NESTED_TLV") return decodeValue(bytes, schema, "$", 0);
+  if (schema["x-udas-wire-type"] === "NESTED_TLV") return decodeValue(bytes, schema, "$", 0);
   const fields = parseTlvs(bytes);
   if (fields.length !== 1 || fields[0].id !== 1) fail("ROOT_VALUE_WRAPPER", "根标量/数组必须且只能由局部 Field ID=1 包装。");
   return decodeValue(fields[0].value, schema, "$", 0);
