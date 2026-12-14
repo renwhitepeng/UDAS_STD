@@ -59,6 +59,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [机器可读 Schema](schemas/)
 - [C 参考编解码器与 BLE 分片重组器](reference/c/README.md)
 - [Python 通用参考 SDK（模型解析、值编解码、Property/Operation/Event）](reference/python/README.md)
+- [Kotlin 独立参考核心（消息编解码、Schema 值编码、Device Model 校验）](reference/kotlin/README.md)
 - [规范变更记录](CHANGELOG.md)
 - [贡献与变更流程](CONTRIBUTING.md)
 
