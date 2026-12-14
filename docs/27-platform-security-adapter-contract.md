@@ -188,7 +188,7 @@ The Kotlin reference core provides `PlatformSecuritySource` and `PlatformSecurit
 - `PlatformSecuritySource.snapshot(connectionId)` is the only platform-specific input. It returns a normalized trusted `SecurityContext`, or null when the facts are unavailable. Exceptions are treated as unavailable.
 - `onConnectionEstablished` creates a fresh, initially unauthorised `SecurityContextStore` for that connection. A repeated connection identifier replaces and invalidates the prior store.
 - `onLinkSecurityChanged` and `onPrincipalAuthenticated` invalidate first, then obtain a fresh source snapshot and bind it only with the generation observed after invalidation.
-- A delayed source callback cannot rebind after disconnect, replacement connection, or another invalidation; generation mismatch is rejected.
+- A delayed source callback cannot rebind after disconnect, replacement connection, or another invalidation; generation mismatch is rejected. Credential revocation also advances a manager-wide revocation epoch, including when the matching principal has not yet been bound because a trusted source read is still in flight.
 - `onDisconnected` invalidates before removing the store. Providers retained by old session objects therefore remain fail-closed.
 - `onCredentialRevoked` invalidates all stores whose current principal matches. Ownership change and factory reset invalidate all active stores.
 - The manager does not own BLE APIs, discover pairing state, authenticate users, or cancel in-flight Resource handlers. The host MUST update its trusted identity/credential source before requesting a refresh after ownership or credential changes.
