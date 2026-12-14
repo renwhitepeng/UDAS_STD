@@ -1,7 +1,7 @@
 # UDAS Vendor Extension Specification
 
 **Document ID:** UDAS-VES  
-**Version:** 0.3.0-draft.2  
+**Version:** 0.3.0-draft.3  
 **Status:** Public Proposal  
 **Audience:** Device manufacturers, firmware vendors, gateway vendors, SDK and platform implementers  
 **Normative language:** The terms MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as normative requirements.
