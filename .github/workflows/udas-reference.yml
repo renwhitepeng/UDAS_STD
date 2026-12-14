@@ -25,5 +25,7 @@ jobs:
       - name: Run C smoke tests
         working-directory: reference/c
         run: ./test_codec
+      - name: Validate protocol golden vectors
+        run: python tests/test_vectors.py
       - name: Validate JSON artifacts
         run: python -c "import json,pathlib; files=list(pathlib.Path('schemas').glob('*.json'))+list(pathlib.Path('examples').glob('*.json'))+list(pathlib.Path('tests/vectors').glob('*.json')); [json.loads(p.read_text(encoding='utf-8')) for p in files]; print('validated', len(files), 'JSON files')"
