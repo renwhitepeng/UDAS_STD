@@ -8,6 +8,7 @@ from typing import Callable, Iterable
 from .codec import ProtocolError
 from .compatibility import evaluate_package_compatibility
 from .runtime import DeviceRuntime
+from .diagnostics import TracingTransportAdapter
 
 
 @dataclass(frozen=True)
@@ -22,7 +23,6 @@ class DeviceDescriptor:
     model_id: str
     platform: str
     transport: str
-    sdk_version: str
     profile_id: str
     profile_version: str
     protocol_version: str
@@ -35,7 +35,7 @@ class DeviceDescriptor:
     def __post_init__(self):
         required = (
             "device_id", "vendor_id", "model_id", "platform", "transport",
-            "sdk_version", "profile_id", "profile_version", "protocol_version",
+            "profile_id", "profile_version", "protocol_version",
         )
         for name in required:
             value = getattr(self, name)
@@ -53,7 +53,7 @@ class DeviceDescriptor:
             raise ProtocolError("discovery result must be a DeviceDescriptor or object")
         allowed = {
             "device_id", "vendor_id", "model_id", "platform", "transport",
-            "sdk_version", "profile_id", "profile_version", "protocol_version",
+            "profile_id", "profile_version", "protocol_version",
             "firmware_version", "capabilities", "device_type", "display_name", "metadata",
         }
         unknown = set(value) - allowed
@@ -64,9 +64,9 @@ class DeviceDescriptor:
             data["capabilities"] = tuple(data["capabilities"])
         return cls(**data)
 
-    def compatibility_facts(self):
+    def compatibility_facts(self, sdk_version):
         return {
-            "sdk_version": self.sdk_version,
+            "sdk_version": sdk_version,
             "profile_id": self.profile_id,
             "profile_version": self.profile_version,
             "protocol_version": self.protocol_version,
@@ -117,8 +117,10 @@ class PackageResolver:
     are treated as ambiguous rather than guessed.
     """
 
-    def __init__(self, registry):
+    def __init__(self, registry, *, sdk_version):
         self.registry = registry
+        self.sdk_version = sdk_version
+        self.trace = trace
 
     def resolve(self, descriptor: DeviceDescriptor):
         descriptor = DeviceDescriptor.from_mapping(descriptor)
@@ -152,7 +154,7 @@ class PackageResolver:
 
         if active not in matches:
             raise ProtocolError("active UIP version does not declare this device model")
-        result = evaluate_package_compatibility(active, descriptor.compatibility_facts())
+        result = evaluate_package_compatibility(active, descriptor.compatibility_facts(self.sdk_version))
         if result["status"] != "COMPATIBLE":
             raise ProtocolError(
                 f"active UIP package is not compatible ({result['status']}): {result['checks']}"
@@ -171,13 +173,14 @@ class RuntimeManager:
         model_schema,
         sdk_version,
         runtime_factory=DeviceRuntime,
+        trace=None,
     ):
         if not callable(transport_factory) or not callable(runtime_factory):
             raise ProtocolError("transport_factory and runtime_factory must be callable")
         if not isinstance(sdk_version, str) or not sdk_version:
             raise ProtocolError("sdk_version must be a non-empty string")
         self.registry = registry
-        self.resolver = PackageResolver(registry)
+        self.resolver = PackageResolver(registry, sdk_version=sdk_version)
         self.transport_factory = transport_factory
         self.runtime_factory = runtime_factory
         self.model_schema = model_schema
@@ -196,6 +199,8 @@ class RuntimeManager:
         try:
             resolution = self.resolver.resolve(descriptor)
             transport = self.transport_factory(descriptor)
+            if self.trace is not None:
+                transport = TracingTransportAdapter(transport, self.trace, device_id=descriptor.device_id)
             runtime = self.runtime_factory(transport, model_schema=self.model_schema)
             runtime.connect(
                 descriptor.device_id,
@@ -204,6 +209,9 @@ class RuntimeManager:
             )
             with self._lock:
                 self._runtimes[descriptor.device_id] = runtime
+            if self.trace is not None:
+                self.trace.record("RUNTIME", "READY", device_id=descriptor.device_id,
+                                  outcome="SUCCESS", detail=f"{resolution.package.package_id}@{resolution.package.package_version}")
             return runtime
         except Exception:
             if runtime is not None:
@@ -232,7 +240,11 @@ class RuntimeManager:
             runtime = self._runtimes.pop(device_id, None)
         if runtime is None:
             return False
-        runtime.disconnect()
+        try:
+            runtime.disconnect()
+        finally:
+            if self.trace is not None:
+                self.trace.record("RUNTIME", "CLOSED", device_id=device_id, outcome="DISCONNECTED")
         return True
 
     def disconnect_all(self):
