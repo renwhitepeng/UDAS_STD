@@ -8,7 +8,7 @@
 
 每个资源必须具有稳定的 resource_id，在设备模型命名空间内唯一。推荐反向域名风格的 UTF-8 标识，例如 com.example.sensor.temperature。标识大小写敏感，发布后不得改变语义或复用。高频传输可由注册表分配紧凑数值别名，但别名必须映射到规范标识。
 
-每项资源必须定义名称、类别、模型版本、适用条件、依赖 Capability、访问安全级别、对应类别的 Schema 和生命周期状态。机器可读设备模型必须通过非空的 `capability_refs` 数组显式声明资源所属的一个或多个 Capability；每个引用必须指向同一设备模型中已声明的 `capability_id`。不得通过 `resource_id` 前缀推断归属。Property 使用 value_schema；Operation 使用 input_schema/result_schema（可选 progress_schema）；Event 使用 payload_schema。值类型、范围、单位和精度遵循 [第 20 章](20-value-semantics.md)。产品业务资源由厂商定义，必须使用其拥有或获授权使用的独立命名空间，不得占用 UDAS 核心协议命名空间。
+每项机器可读资源必须提供 `resource_id`、非空 `capability_refs`、`kind` 和 `security`；并按资源类型提供对应 Schema 与该类型要求的访问/执行字段。`capability_refs` 中的每个引用必须指向同一设备模型中已声明的 `capability_id`，不得通过 `resource_id` 前缀推断归属。Property 使用 `value_schema`；Operation 使用 `input_schema` / `result_schema`；Event 使用 `payload_schema`。名称、类别、适用条件和生命周期说明不是当前核心 Device Model Schema 的必需线缆字段；厂商可在配套文档中说明，但不得要求通用解析器依赖这些描述字段。值类型、范围、单位和精度遵循 [第 20 章](20-value-semantics.md)。产品业务资源由厂商定义，必须使用其拥有或获授权使用的独立命名空间，不得占用 UDAS 核心协议命名空间。
 
 ## 13.2 Property
 
@@ -34,7 +34,7 @@ Event 表示设备主动发布的事实，不是可写属性。每项 Event 必�
 
 ## 13.5 Capability
 
-Capability 描述设备实际实现的资源集合、可选特性、约束和依赖。UDAS 核心协议能力与厂商业务 Capability 必须在标识空间和语义上区分。能力清单至少包含模型版本、Capability 标识及版本、约束、资源引用、扩展声明和设备限制（最大消息长度、并发事务数、订阅数等）。资源到 Capability 的关联由资源的 `capability_refs` 显式表达；同一资源可以被多个 Capability 引用，但这些引用共享同一资源 Schema、安全策略和运行语义。产品业务 Capability 由厂商定义，不存在必须由 UDAS 穷举的标准业务功能目录。
+Capability 描述设备声明的一组能力。UDAS 核心协议能力与厂商业务 Capability 必须在标识空间和语义上区分。当前 Device Model Schema 中，每个 Capability 条目必需包含 `capability_id` 和 `version`，并可按需包含 `required` 与 `constraints`；Capability 对应的具体资源由资源对象的 `capability_refs` 显式关联，不再重复维护第二份资源清单。设备级传输上限由 Protocol Info/Profile 表达，不要求在每个 Capability 中重复声明。未纳入当前 Schema 的扩展声明或厂商说明不得被通用解析器视为必需字段。产品业务 Capability 由厂商定义，不存在必须由 UDAS 穷举的标准业务功能目录。
 
 未声明的可选能力视为不支持。Controller 必须忽略未知可选能力；若依赖某项未知必需能力，则不得执行相关操作。
 
