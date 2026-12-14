@@ -1,11 +1,13 @@
 ## Unreleased
-### UDAS Studio 本地会话管理
 
-- 新增版本化 Studio Session 快照，支持保存/恢复当前 HEX 输入、交互观察和结构化日志。\n- 新增会话 JSON 导入/导出；导入限制 2 MB，并校验时间戳、HEX 长度、记录字段和 Schema 版本，失败时不覆盖当前工作区。
-- 增加 schema version、单条记录字段校验、记录数量/HEX 长度上限和损坏 JSON 防护；保存失败/恢复失败通过结构化日志报告。
-- 会话仅保存在当前 WebView 本地存储，不包含设备密钥或凭据；尚未实现 SQLite 持久化、跨机器导入导出、加密备份和保留策略。
-- 增加会话序列化、恢复、损坏数据、未知版本和超限数据测试。
+### UDAS Studio 原生 SQLite 会话持久化
 
+- Tauri Rust Host 新增 SQLite 会话存储命令，使用应用数据目录中的 udas-studio.sqlite3，启用 WAL，并创建版本化会话表。
+- Studio 桌面端“保存会话/恢复会话”改为调用 Rust Host，不再将默认会话快照写入 WebView localStorage；JSON 导入/导出继续保留。
+- SQLite 写入校验 payload 大小、JSON 格式、Schema 版本和 savedAt；恢复后仍由前端 Session Schema validator 二次校验。
+- 修复 Session domain 文件中的重复 validator/type 常量声明，并收紧 messageType 校验。
+- 当前只提供一个 default session slot；尚无多会话管理、加密静态存储、敏感字段自动脱敏、保留策略或数据库迁移升级机制。浏览器预览不提供原生 SQLite 命令。
+- Rust/前端 CI 尚待本次提交后的实际运行结果；不将代码提交等同于构建通过。
 
 
 ### UDAS Studio 交互时间线与诊断日志
