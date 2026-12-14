@@ -1,6 +1,6 @@
 import Foundation
 
-public enum IOSUdasFragmentError: Error, LocalizedError {
+public enum IOSUdasFragmentError: Error, LocalizedError, Equatable {
     case invalidConfiguration
     case emptyMessage
     case messageTooLarge
