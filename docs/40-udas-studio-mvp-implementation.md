@@ -15,7 +15,7 @@
 - Native Host 暴露 decode_message_native 命令，调用 C udas_decode_message 与 udas_tlv_next。
 - Inspector 提供 TypeScript 解析与 C 参考 Codec 的显式对照入口。
 - Rust 原生桥接单元测试和 studio-native GitHub Actions job 已加入。
-- 本地 Activity Log 和筛选。
+- 本地 Activity Log：结构化分类、Transaction ID、诊断码和检索。\n- HEX / Protocol Tree / Semantic View 字段级同步选择与字节范围高亮。\n- 离线 Interaction Timeline：按 Transaction ID 关联当前工作区 REQUEST / RESPONSE 观察记录，明确标记未匹配响应。\n- 本地 Session 保存/恢复：版本化 JSON 快照存入当前 WebView localStorage，校验 schema、记录数量和单条记录字段。
 
 ## 2. 当前功能边界
 
@@ -26,7 +26,7 @@
 - BLE Fragment 视图和真实 Transport Adapter；
 - Protocol Info 与会话生命周期完整调试；
 - Device Model/VES/UIP 加载、语义 Schema 验证和资源交互；
-- 完整 Transaction/Interaction Trace 与 SQLite 会话存储；
+- 真实设备/session/连接代际绑定的 Transaction/Interaction Trace；当前仅有离线观察关联。\n- SQLite 会话数据库、跨机器会话导入导出、加密备份、日志脱敏和保留策略；当前仅保存到当前 WebView localStorage。
 - 自动化一致性测试执行器、报告导出；
 - 模拟器和真实设备重放；
 - Windows/macOS/Linux 桌面打包及真机互操作验收。
@@ -76,7 +76,7 @@ GitHub Actions 的 studio-native job 安装 Linux Tauri 系统依赖，构建前
 ## 5. 后续开发顺序
 
 1. 完成 Native Host CI，增加 C/TypeScript 共享结构向量和差异报告。
-2. 形成 Packet/Trace/Diagnostic 领域模型与 SQLite 会话存储。
+2. 完成 Session 导入/导出和安全的日志脱敏/保留策略，再形成 Packet/Trace/Diagnostic 领域模型与 SQLite 会话存储。
 3. 实现 Windows BLE Transport Adapter，并与已有 Python Bleak / Android / iOS 适配器的职责边界保持一致。
 4. 实现 GATT / HEX / Protocol Tree / Semantic View 联动。
 5. 导入 Device Model/VES/UIP，接入语义验证和资源浏览。
