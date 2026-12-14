@@ -133,3 +133,28 @@
 .udas-bootstrap > small { color: #a7c6c6; font-size: 10px; overflow-wrap: anywhere; }
 .udas-bootstrap .udas-session-error { color: #f1a19a; }
 @media (max-width: 760px) { .udas-bootstrap > label { grid-template-columns: 1fr; gap: 5px; } }
+
+.resource-workbench { display: grid; gap: 14px; }
+.resource-import-actions, .resource-preview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.resource-model-input { display: grid; gap: 9px; }
+.resource-model-input label, .resource-detail-panel label { display: grid; gap: 6px; color: #b9cbd0; font-size: 11px; }
+.resource-model-input textarea, .resource-detail-panel textarea, .resource-preview textarea { width: 100%; min-width: 0; box-sizing: border-box; resize: vertical; padding: 10px; color: #d5e5e9; background: #0e1a20; border: 1px solid #3a535c; border-radius: 5px; font: 11px/1.5 Consolas, monospace; }
+.resource-model-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px; border: 1px solid #34545d; border-radius: 5px; background: #13252d; color: #b7d8d5; font-size: 11px; }
+.resource-model-summary span, .resource-preview-actions span { color: #91a5ae; font-size: 10px; }
+.resource-interaction-grid { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(360px, 1.3fr); gap: 14px; min-width: 0; }
+.resource-list-panel, .resource-detail-panel { display: grid; align-content: start; gap: 9px; min-width: 0; padding: 12px; border: 1px solid #304650; border-radius: 5px; background: #101d24; }
+.resource-list-panel > strong, .resource-preview > strong { color: #83cfc7; font-size: 10px; letter-spacing: .5px; text-transform: uppercase; }
+.resource-item { display: grid; gap: 4px; width: 100%; text-align: left; padding: 9px; border: 1px solid #2d424b; border-radius: 4px; background: #15242b; color: #c5d5da; cursor: pointer; }
+.resource-item.selected { border-color: #5b9d99; background: #1b333a; }
+.resource-item span { color: #83cfc7; font-size: 9px; letter-spacing: .5px; }
+.resource-item code, .resource-detail-heading code { color: #c7dce0; font: 10px Consolas, monospace; overflow-wrap: anywhere; }
+.resource-detail-heading { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid #2b4149; }
+.resource-detail-heading > div { display: grid; gap: 5px; min-width: 0; }
+.resource-detail-heading strong { color: #d9e6e8; font-size: 11px; overflow-wrap: anywhere; }
+.resource-detail-heading small { color: #8fa8b0; font-size: 10px; overflow-wrap: anywhere; }
+.resource-detail-panel select, .resource-detail-panel input { width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 9px; color: #d5e5e9; background: #0e1a20; border: 1px solid #3a535c; border-radius: 4px; font: 11px Consolas, monospace; }
+.resource-security { display: grid; gap: 5px; padding: 10px; border: 1px solid #354d56; border-radius: 4px; background: #14232a; }
+.resource-security strong { color: #c5d6d9; font-size: 10px; }
+.resource-security span, .resource-security small { color: #9bb0b7; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.resource-preview { display: grid; gap: 8px; padding: 10px; border: 1px solid #3a5962; border-radius: 5px; background: #13252d; }
+@media (max-width: 850px) { .resource-interaction-grid { grid-template-columns: 1fr; } }
