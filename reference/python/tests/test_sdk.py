@@ -7,7 +7,7 @@ from udas_sdk import (
     DeviceModel, FieldID, MessageType, OperationAccepted, PropertyBinding, ResourceKind,
     PropertyReadResult, PropertyWriteResult, ProtocolError, ResourceClient, ResourceError, ResourceKind, ResourceServer,
     ResultStatus, TLVField, decode_message, decode_value, encode_message,
-    encode_value, parse_protocol_info,
+    encode_value, parse_protocol_info, SecurityContext, ResourceSecurityPolicy,
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -16,6 +16,21 @@ SENSOR = DeviceModel.from_file(ROOT / "examples/device-model-sensor.json", MODEL
 CLIMATE_PACKAGE = json.loads((ROOT / "examples/vendor-extension-climate.json").read_text(encoding="utf-8"))
 CLIMATE = DeviceModel.from_json(CLIMATE_PACKAGE["device_model"], MODEL_SCHEMA)
 VALUE_VECTORS = json.loads((ROOT / "tests/vectors/value-encoding.json").read_text(encoding="utf-8"))["vectors"]
+
+
+TEST_SECURITY_CONTEXT = SecurityContext(
+    link_encrypted=True,
+    link_authenticated=True,
+    bonded=True,
+    principal_id="test-principal",
+    roles=frozenset({"owner", "administrator"}),
+)
+
+
+def secure_server(*args, **kwargs):
+    kwargs.setdefault("security_context_provider", lambda: TEST_SECURITY_CONTEXT)
+    kwargs.setdefault("bootstrap_authorizer", lambda context: context.link_encrypted)
+    return ResourceServer(*args, **kwargs)
 
 
 
