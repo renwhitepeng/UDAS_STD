@@ -1,3 +1,10 @@
+## 2026-12-14 — Asynchronous Native Transport Contract
+
+- 新增 Python `AsyncTransportAdapter` / `AsyncTransportError` 接口，明确事件驱动原生 API 的异步连接、完整逻辑消息发送、断连和回调契约。
+- 新增异步接口生命周期测试，并导出 SDK 公共接口。
+- 新增 Android Kotlin suspend/continuation、iOS Swift async/actor、Windows await/serialized GATT 操作的映射约束；禁止阻塞 UI/OS BLE callback thread。
+- 明确同步 `DeviceRuntime` 不因异步 Transport 接口而自动具备异步安全性；AsyncDeviceRuntime 和原生 GATT backend 仍未实现。本次不宣称完成原生 BLE 或真机互操作。
+
 ## 2026-12-14 — Python BLE GATT Transport Adapter Reference
 
 - 新增 `BleGattProfile` 与 `BleGattTransportAdapter`：以平台 backend 契约编排 GATT 服务/特征发现、必需属性检查、Protocol Info 主版本校验、实际 ATT MTU 获取、Data Notify 订阅、Control Point Write Request 分片及 Data 通知重组。
