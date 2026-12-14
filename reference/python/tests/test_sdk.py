@@ -461,6 +461,24 @@ class ResourceServerTests(unittest.TestCase):
         self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0406)
         self.assertEqual(called, [])
 
+    def test_custom_security_policy_exception_fails_closed_before_handler(self):
+        resource_id = "org.udas.property.temperature"
+        called = []
+        class BrokenPolicy:
+            def authorize(self, resource, action, context):
+                raise RuntimeError("policy backend unavailable")
+        server = ResourceServer(
+            SENSOR,
+            properties={resource_id: PropertyBinding(read=lambda: called.append(True) or 22.5)},
+            security_context_provider=lambda: TEST_SECURITY_CONTEXT,
+            security_policy=BrokenPolicy(),
+        )
+        request = ResourceClient(SENSOR).build_property_read(resource_id, 137)
+        response = decode_message(server.handle_request(request))
+        self.assertEqual(response.fields[7].value[0], 0x04)
+        self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0403)
+        self.assertEqual(called, [])
+
     def test_vendor_authorizer_exception_fails_closed(self):
         model_document = copy.deepcopy(SENSOR.document)
         resource_id = "org.udas.property.temperature"
