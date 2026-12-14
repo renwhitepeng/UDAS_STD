@@ -25,6 +25,7 @@ on:
       - 'reference/kotlin/**'
       - 'reference/android/**'
       - 'reference/ios/**'
+      - 'studio/**'
       - 'docs/**'
       - 'schemas/**'
       - 'examples/**'
@@ -41,8 +42,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: npm
-          cache-dependency-path: studio/package-lock.json
       - name: Install Studio dependencies
         working-directory: studio
         run: npm install
