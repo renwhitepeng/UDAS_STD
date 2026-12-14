@@ -139,6 +139,11 @@ class PackageResolver:
     def __init__(self, registry, *, sdk_version, sdk_capabilities=None):
         self.registry = registry
         self.sdk_version = sdk_version
+        if sdk_capabilities is not None and (
+            isinstance(sdk_capabilities, (str, bytes))
+            or any(not isinstance(item, str) or not item for item in sdk_capabilities)
+        ):
+            raise ProtocolError("sdk_capabilities must be a sequence of non-empty strings")
         self.sdk_capabilities = tuple(sdk_capabilities) if sdk_capabilities is not None else None
 
     def resolve(self, descriptor: DeviceDescriptor):
