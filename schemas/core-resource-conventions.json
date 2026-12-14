@@ -1,0 +1,49 @@
+{
+  "convention_registry_version": "0.1.0-draft.1",
+  "status": "proposal",
+  "source": "docs/24-generic-access-architecture-decision.md",
+  "resources": [
+    {
+      "capability_id": "org.udas.core.power",
+      "resource_id": "org.udas.core.power.state",
+      "kind": "PROPERTY",
+      "logical_type": "boolean",
+      "wire_type": "U8",
+      "encoding": {
+        "false": 0,
+        "true": 1
+      },
+      "required": false,
+      "access": {
+        "readable": true,
+        "writable": "device_declared",
+        "observable": "device_declared"
+      },
+      "semantics": "Logical device power state; not physical disconnection or guaranteed physical power removal.",
+      "interaction": "generic_property_read_write",
+      "constraints": [
+        "A device that does not support logical power control does not advertise this capability or resource.",
+        "The resource does not define product-specific behavior during shutdown."
+      ]
+    },
+    {
+      "capability_id": "org.udas.core.device_model",
+      "resource_id": "org.udas.core.device_model",
+      "kind": "PROPERTY",
+      "logical_type": "device_model_document",
+      "required": false,
+      "access": {
+        "readable": true,
+        "writable": false,
+        "observable": false
+      },
+      "semantics": "Well-known bootstrap resource candidate returning the complete device model.",
+      "interaction": "generic_property_read",
+      "status": "proposal_pending_wire_encoding_and_size_validation",
+      "constraints": [
+        "A small model should be returned as one bounded document.",
+        "Pagination is optional and only introduced when real size limits require it."
+      ]
+    }
+  ]
+}
