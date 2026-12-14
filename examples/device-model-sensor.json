@@ -41,7 +41,10 @@
       },
       "readable": true,
       "writable": false,
-      "observable": true
+      "observable": true,
+      "capability_refs": [
+        "org.udas.sensor.temperature"
+      ]
     },
     {
       "resource_id": "org.udas.property.humidity",
@@ -65,7 +68,10 @@
       },
       "readable": true,
       "writable": false,
-      "observable": true
+      "observable": true,
+      "capability_refs": [
+        "org.udas.sensor.humidity"
+      ]
     },
     {
       "resource_id": "org.udas.event.threshold_alarm",
@@ -115,7 +121,10 @@
       "sequence_scope": "per_resource",
       "replay_supported": false,
       "retention_count": 0,
-      "timestamp_quality": "estimated"
+      "timestamp_quality": "estimated",
+      "capability_refs": [
+        "org.udas.sensor.temperature"
+      ]
     },
     {
       "resource_id": "org.udas.operation.calibrate",
@@ -163,7 +172,10 @@
       },
       "preconditions": [],
       "effects": [],
-      "result_retention_ms": 60000
+      "result_retention_ms": 60000,
+      "capability_refs": [
+        "org.udas.sensor.temperature"
+      ]
     }
   ]
 }
