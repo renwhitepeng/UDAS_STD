@@ -196,20 +196,46 @@ fn session_db_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
     Ok(dir)
 }
 
+const SESSION_DB_SCHEMA_VERSION: i64 = 1;
+
+fn migrate_session_db(conn: &mut rusqlite::Connection) -> Result<(), String> {
+    let current: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0))
+        .map_err(|e| format!("read session database version: {e}"))?;
+    if current > SESSION_DB_SCHEMA_VERSION {
+        return Err(format!("session database schema {current} is newer than supported schema {SESSION_DB_SCHEMA_VERSION}"));
+    }
+    if current == SESSION_DB_SCHEMA_VERSION {
+        return Ok(());
+    }
+
+    let tx = conn.transaction().map_err(|e| format!("begin session database migration: {e}"))?;
+    if current < 1 {
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS studio_sessions (
+               session_id TEXT PRIMARY KEY NOT NULL,
+               schema_version INTEGER NOT NULL,
+               saved_at TEXT NOT NULL,
+               payload_json TEXT NOT NULL,
+               updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+             );
+             CREATE INDEX IF NOT EXISTS idx_studio_sessions_updated_at
+               ON studio_sessions(updated_at);"
+        ).map_err(|e| format!("apply session database migration v1: {e}"))?;
+    }
+    tx.pragma_update(None, "user_version", SESSION_DB_SCHEMA_VERSION)
+        .map_err(|e| format!("set session database schema version: {e}"))?;
+    tx.commit().map_err(|e| format!("commit session database migration: {e}"))?;
+    Ok(())
+}
+
 fn open_session_db(app: &AppHandle) -> Result<rusqlite::Connection, String> {
     let path = session_db_path(app)?;
-    let conn = rusqlite::Connection::open(path).map_err(|e| format!("open session database: {e}"))?;
-    conn.execute_batch(
-        "PRAGMA journal_mode=WAL;
-         PRAGMA foreign_keys=ON;
-         CREATE TABLE IF NOT EXISTS studio_sessions (
-           session_id TEXT PRIMARY KEY NOT NULL,
-           schema_version INTEGER NOT NULL,
-           saved_at TEXT NOT NULL,
-           payload_json TEXT NOT NULL,
-           updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-         );"
-    ).map_err(|e| format!("initialize session database: {e}"))?;
+    let mut conn = rusqlite::Connection::open(path).map_err(|e| format!("open session database: {e}"))?;
+    conn.busy_timeout(std::time::Duration::from_secs(5))
+        .map_err(|e| format!("configure session database busy timeout: {e}"))?;
+    conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")
+        .map_err(|e| format!("configure session database: {e}"))?;
+    migrate_session_db(&mut conn)?;
     Ok(conn)
 }
 
@@ -253,6 +279,29 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn session_database_migrates_transactionally_to_v1() {
+        let mut conn = rusqlite::Connection::open_in_memory().unwrap();
+        migrate_session_db(&mut conn).unwrap();
+        let version: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0)).unwrap();
+        assert_eq!(version, SESSION_DB_SCHEMA_VERSION);
+        let table_count: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='studio_sessions'",
+            [], |row| row.get(0)
+        ).unwrap();
+        assert_eq!(table_count, 1);
+        migrate_session_db(&mut conn).unwrap();
+    }
+
+    #[test]
+    fn session_database_rejects_a_newer_schema_without_downgrade() {
+        let mut conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "user_version", SESSION_DB_SCHEMA_VERSION + 1).unwrap();
+        assert!(migrate_session_db(&mut conn).unwrap_err().contains("newer than supported"));
+        let version: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0)).unwrap();
+        assert_eq!(version, SESSION_DB_SCHEMA_VERSION + 1);
+    }
 
     #[test]
     fn c_reference_decodes_valid_event() {
