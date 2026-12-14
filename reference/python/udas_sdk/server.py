@@ -11,6 +11,7 @@ from .codec import (
     TLVField, decode_message, encode_message,
 )
 from .value_codec import decode_value, encode_value
+from .security import ResourceSecurityPolicy, SecurityContext, SecurityPolicyError
 
 BOOTSTRAP_RESOURCE_ID = "org.udas.core.device_model"
 BOOTSTRAP_VALUE_SCHEMA = {"type": "object", "x-udas-wire-type": "UTF8_JSON"}
@@ -50,12 +51,49 @@ class ResourceError(Exception):
 
 
 class ResourceServer:
-    def __init__(self, device_model, properties=None, operations=None, max_document_octets=4000, max_logical_message=4096):
+    def __init__(self, device_model, properties=None, operations=None, max_document_octets=4000, max_logical_message=4096, security_context_provider=None, security_policy=None, bootstrap_authorizer=None):
         self.model = device_model
         self.properties = properties or {}
         self.operations = operations or {}
         self.max_document_octets = max_document_octets
         self.max_logical_message = max_logical_message
+        self.security_context_provider = security_context_provider
+        self.security_policy = security_policy or ResourceSecurityPolicy()
+        self.bootstrap_authorizer = bootstrap_authorizer
+
+    def _trusted_security_context(self):
+        if self.security_context_provider is None:
+            return SecurityContext()
+        try:
+            context = self.security_context_provider()
+        except Exception:
+            return SecurityContext()
+        return context if isinstance(context, SecurityContext) else SecurityContext()
+
+    def _authorize_resource(self, resource, action):
+        try:
+            self.security_policy.authorize(resource, action, self._trusted_security_context())
+        except SecurityPolicyError as error:
+            raise ResourceError(error.domain, error.code, error.detail) from error
+
+    def _authorize_bootstrap(self):
+        if self.security_context_provider is None or self.bootstrap_authorizer is None:
+            raise ResourceError(0x04, 0x0403, "bootstrap security policy or trusted context is not configured")
+        context = self._trusted_security_context()
+        try:
+            allowed = self.bootstrap_authorizer(context)
+        except Exception:
+            allowed = False
+        if allowed is not True:
+            raise ResourceError(0x04, 0x0403, "bootstrap access denied")
+
+    def authorize_event_delivery(self, resource_id):
+        """Authorize Event delivery for the trusted connection represented by this server."""
+        try:
+            resource = self.model.get_resource(resource_id, "event")
+        except ProtocolError as error:
+            raise ResourceError(0x03, 0x0301, "RESOURCE_NOT_FOUND") from error
+        self._authorize_resource(resource, "event_delivery")
 
     @staticmethod
     def _pack_unsigned(value, bits, label):
@@ -103,6 +141,10 @@ class ResourceServer:
         if len(frame) > self.max_logical_message:
             return self._error_response(transaction_id, resource_id, ResourceError(0x01, 0x0106, "MESSAGE_TOO_LARGE"))
         if resource_id == BOOTSTRAP_RESOURCE_ID:
+            try:
+                self._authorize_bootstrap()
+            except ResourceError as error:
+                return self._error_response(transaction_id, resource_id, error)
             if kind != ResourceKind.PROPERTY or 4 in message.fields or 15 in message.fields or 9 in message.fields:
                 return self._error_response(transaction_id, resource_id, ResourceError(0x03, 0x0303, "invalid bootstrap Property request"))
             try:
@@ -134,10 +176,18 @@ class ResourceServer:
         if kind == ResourceKind.PROPERTY:
             if resource["kind"] != "property":
                 return self._error_response(transaction_id, resource_id, ResourceError(0x03, 0x0302, "RESOURCE_NOT_SUPPORTED"))
+            try:
+                self._authorize_resource(resource, "write" if 4 in message.fields else "read")
+            except ResourceError as error:
+                return self._error_response(transaction_id, resource_id, error)
             return self._handle_property(message, resource)
         if kind == ResourceKind.OPERATION:
             if resource["kind"] != "operation":
                 return self._error_response(transaction_id, resource_id, ResourceError(0x03, 0x0302, "RESOURCE_NOT_SUPPORTED"))
+            try:
+                self._authorize_resource(resource, "invoke")
+            except ResourceError as error:
+                return self._error_response(transaction_id, resource_id, error)
             return self._handle_operation(message, resource)
         return self._error_response(transaction_id, resource_id, ResourceError(0x03, 0x0302, "RESOURCE_NOT_SUPPORTED"))
 
@@ -266,6 +316,7 @@ class ResourceServer:
             raise ProtocolError("sequenced/replayable Event requires EVENT_SEQUENCE")
         if reliability == "best_effort" and (epoch is not None or sequence is not None):
             raise ProtocolError("BEST_EFFORT Event must not carry EVENT_EPOCH or EVENT_SEQUENCE")
+        self.authorize_event_delivery(resource_id)
         fields = [
             TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
             TLVField(FieldID.EVENT_PAYLOAD, encode_value(resource["payload_schema"], payload)),
