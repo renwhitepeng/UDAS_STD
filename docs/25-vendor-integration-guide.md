@@ -190,6 +190,8 @@ See [Core Protocol Audit](22-core-protocol-audit.md) and [Conformance Test Plan]
 ```bash
 python -m pip install jsonschema
 python -m pip install -r reference/python/requirements.txt
+python tools/validate_device_model.py examples/device-model-sensor.json
+python tools/validate_device_model.py examples/device-model-lighting.json
 python tests/test_device_model_schema.py
 python -m unittest discover -s tests -p 'test_vendor_extension.py' -v
 python tests/validate_vendor_extension.py
