@@ -203,7 +203,7 @@ class ResourceServer:
             else:
                 fields.append(TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.COMPLETED,))))
                 fields.append(TLVField(FieldID.RESULT, encode_value(resource["result_schema"], result)))
-            return encode_message(MessageType.RESPONSE, message.transaction_id, fields)
+            return self._success_response(message.transaction_id, resource_id, fields)
         except ResourceError as error:
             return self._error_response(message.transaction_id, resource_id, error)
         except ProtocolError as error:
