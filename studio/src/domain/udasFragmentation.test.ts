@@ -1,25 +1,27 @@
 import { describe, expect, it } from "vitest";
+import fragmentationVectors from "../../../tests/vectors/fragmentation.json";
 import {
   fragmentUdasMessage,
   UdasBleReassembler
 } from "./udasFragmentation";
 
 function bytes(hex: string): number[] {
-  return hex.trim().split(/\s+/).map((value) => Number.parseInt(value, 16));
+  return hex.trim().split(/\\s+/).map((value) => Number.parseInt(value, 16));
 }
 
-const logical = bytes("01 03 00 0c 19 00 00 00 00 00 00 00 03 80 11 00 63 6f 6d 2e 65 78 61 6d 70 6c 65 2e 65 76 65 6e 74 19 80 00 00");
-const vectorFragments = [
-  "01 01 00 25 00 00 00 01 03 00 0c 19 00 00 00 00 00 00 00 03",
-  "00 01 00 25 00 0d 00 80 11 00 63 6f 6d 2e 65 78 61 6d 70 6c",
-  "02 01 00 25 00 1a 00 65 2e 65 76 65 6e 74 19 80 00 00"
-].map(bytes);
+function compactBytes(hex: string): number[] {
+  return (hex.match(/.{2}/g) ?? []).map((value) => Number.parseInt(value, 16));
+}
+
+const bestEffortVector = fragmentationVectors.vectors[0];
+const logical = compactBytes(bestEffortVector.logical_hex ?? "");
+const vectorFragments = bestEffortVector.fragments.map(bytes);
 
 describe("UDAS BLE fragmentation", () => {
   it("fragments a logical message using ATT_MTU - 10 payload bytes", () => {
-    const fragments = fragmentUdasMessage(logical, 23, 1);
+    const fragments = fragmentUdasMessage(logical, bestEffortVector.att_mtu, 1);
     expect(fragments).toEqual(vectorFragments);
-    expect(fragments.every((fragment) => fragment.length <= 20)).toBe(true);
+    expect(fragments.every((fragment) => fragment.length <= bestEffortVector.att_mtu - 3)).toBe(true);
   });
 
   it("uses the negotiated ATT MTU instead of a fixed fragment size", () => {
@@ -62,8 +64,10 @@ describe("UDAS BLE reassembly", () => {
 
   it("rejects malformed flags and out-of-bounds fragments", () => {
     const receiver = new UdasBleReassembler(4096);
-    expect(receiver.feed(bytes("07 04 00 01 00 00 00 ff"), 10).ok).toBe(false);
-    expect(receiver.feed(bytes("03 03 00 04 00 03 00 01 02 03 04"), 20).ok).toBe(false);
+    const reserved = fragmentationVectors.vectors.find((vector) => vector.name === "reserved_flag");
+    const outOfBounds = fragmentationVectors.vectors.find((vector) => vector.name === "fragment_out_of_bounds");
+    expect(reserved && receiver.feed(bytes(reserved.fragments[0]), 10).ok).toBe(false);
+    expect(outOfBounds && receiver.feed(bytes(outOfBounds.fragments[0]), 20).ok).toBe(false);
   });
 
   it("rejects stale IDs and allows a newer transfer to supersede an incomplete one", () => {
