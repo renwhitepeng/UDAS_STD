@@ -1,3 +1,10 @@
+## 2026-12-14 — iOS CoreBluetooth 安全适配器参考实现
+
+- 新增 Swift Package Manager 模块 reference/ios，提供 app-generated connection registry、CoreBluetooth peripheral wrapper、可信应用主体提供器、可选可信链路状态提供器及 UDAS 安全上下文归一化快照。
+- 明确 CoreBluetooth 不提供可公开、可移植的每外设 SMP 全量状态；适配器不从 connected 状态或 UI 推断加密/认证，Bonding 固定报告为 false，未知事实 fail closed。
+- 新增 Swift 单元测试，覆盖连接隔离/注销、未知连接、链路事实缺失、可信事实映射及不推断 Bonding。
+- 新增 macOS GitHub Actions Swift 测试任务。该参考包仅提供 Swift 侧快照，不包含 Kotlin/Swift bridge，也不代表 iOS 真机或 BLE/SMP 互操作已验证。
+
 ## 2026-12-14 — Android BLE 安全适配器专项测试
 
 - 增加 Android 本地单元测试，覆盖连接注册表隔离/注销、空连接 ID、未知连接、Bonding 映射、未知 SMP 状态 fail-closed、可信主体和链路事实、角色集合快照隔离、Provider 异常及生命周期撤销/断连。
