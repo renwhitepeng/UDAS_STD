@@ -55,6 +55,9 @@ class SecurityContextStore(initialContext: SecurityContext? = null) {
     /** Return the current immutable-by-convention snapshot, or null if invalidated. */
     fun snapshot(): SecurityContext? = synchronized(lock) { current }
 
-    /** Convenient provider form for ResourceServer(securityContextProvider = store::snapshot). */
+    /** Provider form compatible with ResourceServer; absent context has all trust flags false. */
+    fun asProvider(): () -> SecurityContext = { snapshot() ?: SecurityContext() }
+
+    /** Nullable snapshot for adapter lifecycle decisions. */
     operator fun invoke(): SecurityContext? = snapshot()
 }
