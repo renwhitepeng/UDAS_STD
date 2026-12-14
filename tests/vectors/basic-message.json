@@ -111,6 +111,11 @@
       "name": "control_bad_opcode_length",
       "valid": false,
       "wire_hex": "0104000c05000000000000000180010001"
+    },
+    {
+      "name": "unsupported_protocol_major",
+      "valid": false,
+      "wire_hex": "0203000c0000000000000000"
     }
   ]
 }
