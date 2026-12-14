@@ -28,7 +28,7 @@ Requirements: macOS with Swift 5.9 or later and Xcode command-line tools.
 swift test --package-path reference/ios
 ```
 
-GitHub Actions runs this Swift package test on macOS. Tests cover connection registry isolation, unknown connection handling, fail-closed link facts, explicit trusted facts and the non-inference of Bonding.
+GitHub Actions runs this Swift package test on macOS. Tests cover connection registry isolation, unknown connection handling, fail-closed link facts, explicit trusted facts, non-inference of Bonding, injected GATT UUID profiles, error descriptions, BLE fragmentation/reassembly, out-of-order and duplicate fragments, conflicting overlaps, timeout and Transfer ID exhaustion.
 
 ## Scope and limitations
 
