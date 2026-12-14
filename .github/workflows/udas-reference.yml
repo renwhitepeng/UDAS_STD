@@ -12,6 +12,7 @@ on:
       - 'README.md'
       - 'CHANGELOG.md'
       - 'tests/**'
+      - 'tools/**'
       - '.github/workflows/udas-reference.yml'
   pull_request:
     paths:
@@ -22,6 +23,7 @@ on:
       - 'schemas/**'
       - 'examples/**'
       - 'tests/**'
+      - 'tools/**'
       - '.github/workflows/udas-reference.yml'
 
 jobs:
@@ -49,6 +51,10 @@ jobs:
         run: python tests/test_field_registry.py
       - name: Install Python reference SDK dependencies
         run: python -m pip install -r reference/python/requirements.txt
+      - name: Validate reference Device Model examples with CLI
+        run: |
+          python tools/validate_device_model.py examples/device-model-sensor.json
+          python tools/validate_device_model.py examples/device-model-lighting.json
       - name: Run generic Python SDK tests
         env:
           PYTHONPATH: reference/python
