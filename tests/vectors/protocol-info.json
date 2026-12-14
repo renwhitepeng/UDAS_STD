@@ -1,0 +1,14 @@
+{
+  "format": "UDAS Protocol Info v1 vectors 0.1",
+  "vectors": [
+    {"name": "baseline_v1", "valid": true, "base_compatible": true, "wire_hex": "0108010001000010"},
+    {"name": "future_optional_tail", "valid": true, "base_compatible": true, "wire_hex": "0109010101000010aa"},
+    {"name": "unsupported_format_version", "valid": false, "wire_hex": "0208010001000010"},
+    {"name": "record_length_mismatch", "valid": false, "wire_hex": "0109010001000010"},
+    {"name": "zero_protocol_major", "valid": false, "wire_hex": "0108000001000010"},
+    {"name": "zero_profile_major", "valid": false, "wire_hex": "0108010000000010"},
+    {"name": "zero_message_limit", "valid": false, "wire_hex": "0108010001000000"},
+    {"name": "below_base_message_limit", "valid": true, "base_compatible": false, "wire_hex": "0108010001000008"},
+    {"name": "truncated_record", "valid": false, "wire_hex": "0107010001000010"}
+  ]
+}
