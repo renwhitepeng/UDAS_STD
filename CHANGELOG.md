@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### BLE 分片测试与自动化验证
+
+- 新增分片单片、乱序多片、越界和保留标志测试向量。
+- Python Host Harness 自动验证逻辑消息和 BLE 分片向量；GitHub Actions 全部检查通过。
+
 ### BLE 分片与重组
 
 - 新增第 19 章，定义 7-octet 分片头、Transfer ID、Total Length、Offset、START/END 标志和重组边界。
