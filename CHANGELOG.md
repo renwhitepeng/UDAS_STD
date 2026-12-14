@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Python/Kotlin 平台安全适配管理层一致性
+
+- Python 参考 SDK 新增 `PlatformSecurityAdapterManager`，并从 `udas_sdk` 对外导出；与 Kotlin 版本采用一致的连接生命周期管理语义。
+- Python 新增自动化测试，覆盖可信快照刷新、来源不可用/异常、断连重连隔离、跨连接主体撤销、所有权/恢复出厂失效，以及断连/凭据撤销与迟到快照的竞态。
+- Python/Kotlin 均使用管理器级 revocation epoch，防止凭据尚未绑定时发生撤销、随后异步快照又恢复旧身份。
+- 同步更新 Python SDK 使用说明、平台安全适配契约和核心审计。具体 Android/iOS/固件适配器及真机验证仍未完成。
+
 ### Kotlin 平台安全适配管理层
 
 - 新增平台无关的 `PlatformSecuritySource`，作为 Kotlin 运行时获取可信 BLE 链路状态和应用身份状态的唯一输入边界；来源不可用或抛出异常时保持 fail closed。
