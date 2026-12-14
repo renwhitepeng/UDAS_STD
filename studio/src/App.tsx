@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { parseHex, toHexByte } from "./domain/hex";
 import { decodeHexResult, fieldName } from "./domain/protocol";
 import { correlateObservation } from "./domain/interaction";
+import { loadStudioSession, saveStudioSession } from "./domain/session";
 
 type NativeDecode = { ok: boolean; engine: string; status_code: number; status: string; error: string | null; message: null | { protocol_major: number; message_type: string; message_type_code: number; flags: number; header_length: number; payload_length: number; transaction_id: number; fields: Array<{ field_id: number; critical: boolean; length: number; value_hex: string; payload_offset: number }> } };
 
@@ -65,6 +66,30 @@ function App() {
     }
   };
 
+  const saveSession = () => {
+    try {
+      saveStudioSession(window.localStorage, { schemaVersion: 1, savedAt: new Date().toISOString(), hexInput, interactions, events });
+      addEvent("当前工作区已保存到本机浏览器存储", "INFO", "SYSTEM", { code: "SESSION_SAVED" });
+    } catch (error) {
+      addEvent(`会话保存失败：${error instanceof Error ? error.message : String(error)}`, "ERROR", "SYSTEM", { code: "SESSION_SAVE_FAILED" });
+    }
+  };
+
+  const restoreSession = () => {
+    try {
+      const session = loadStudioSession(window.localStorage);
+      if (!session) { addEvent("未找到有效的已保存会话", "WARN", "SYSTEM", { code: "SESSION_NOT_FOUND" }); return; }
+      setHexInput(session.hexInput);
+      setSelectedFieldOffset(null);
+      setInteractions(session.interactions);
+      setEvents(session.events);
+      setNextRecordId(Math.max(2, ...session.events.map((item) => item.id), ...session.interactions.map((item) => item.id)) + 1);
+      addEvent("已恢复本地会话快照", "INFO", "SYSTEM", { code: "SESSION_RESTORED" });
+    } catch (error) {
+      addEvent(`会话恢复失败：${error instanceof Error ? error.message : String(error)}`, "ERROR", "SYSTEM", { code: "SESSION_RESTORE_FAILED" });
+    }
+  };
+
   const inspect = () => {
     if (!parsed.ok) { addEvent(parsed.error, "ERROR"); return; }
     const result = decodeHexResult(parsed);
@@ -76,7 +101,7 @@ function App() {
     <header className="topbar">
       <div className="brand"><div className="brand-mark">U</div><div><strong>UDAS Studio</strong><small>Universal Device Access Standard</small></div></div>
       <div className="top-status"><span className="status-dot" /> OFFLINE WORKSPACE <span className="version">v0.1.0-dev</span></div>
-      <div className="top-actions"><button className="button subtle" onClick={() => addEvent("工作区帮助：当前版本仅提供离线 HEX 检查")}>帮助</button><button className="button subtle" onClick={() => addEvent("当前为本地演示工作区；尚未连接设备")}>工作区状态</button></div>
+      <div className="top-actions"><button className="button subtle" onClick={saveSession}>保存会话</button><button className="button subtle" onClick={restoreSession}>恢复会话</button><button className="button subtle" onClick={() => addEvent("帮助：会话仅保存本地 HEX、交互观察和诊断日志；不会保存密钥或真实设备凭据")}>帮助</button></div>
     </header>
 
     <div className="workspace">
