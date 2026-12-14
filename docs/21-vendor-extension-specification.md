@@ -118,17 +118,12 @@ A manufacturer extension MUST NOT use a UDAS-reserved namespace, redefine a UDAS
 
 ### 5.1 Required information
 
-Each capability definition MUST include:
+Each Capability entry in the current machine-readable Device Model MUST include:
 
 - `capability_id`;
-- `version`;
-- a stable machine-readable description;
-- a human-readable name and description;
-- the resource definitions exposed by the capability;
-- dependencies and configuration conditions, if any;
-- security and authorization requirements;
-- lifecycle status (active or deprecated);
-- compatibility and migration notes when applicable.
+- `version`.
+
+The current schema also permits optional `required` and `constraints` fields. Resources belonging to a Capability are linked through each Resource's explicit `capability_refs`; a second resource list is not required. Human-readable names, descriptions, lifecycle explanations, dependencies and migration notes belong in manufacturer documentation unless a future schema revision defines corresponding machine-readable fields. They are not required fields in the current on-device Device Model and a generic parser MUST NOT depend on them.
 
 A device model MUST advertise the exact capability identifier and supported version. It MUST NOT imply support based only on product model name, marketing name or firmware family.
 
@@ -140,7 +135,7 @@ A device MAY expose only a subset of a capability's optional resources if the ca
 
 ### 5.3 Static and dynamic availability
 
-If capability availability depends on region, accessory, subscription, user configuration, hardware variant or runtime state, the package MUST describe the condition and how the device reports current availability. A device MUST NOT silently remove a previously advertised required resource during an active session. Dynamic changes MUST follow the core model-change notification or rediscovery procedure.
+If capability availability depends on region, accessory, subscription, user configuration, hardware variant or runtime state, the manufacturer MUST document the condition and the product-specific way availability is observed. The baseline Core Profile does not define a mandatory model-change notification mechanism. A device MUST NOT silently remove a previously advertised required resource during an active session; any runtime model-change behavior must be separately specified by the applicable Profile or vendor contract.
 
 ## 6. Resource definitions
 
@@ -297,11 +292,11 @@ A manufacturer MUST declare or obey the applicable limits for:
 - fragmentation and reassembly;
 - timeout and flow-control behavior.
 
-A manufacturer MUST NOT assume a fixed BLE ATT MTU or a fixed application payload size. It MUST use the negotiated limits and the applicable UDAS fragmentation rules. Large capability packages SHOULD support bounded chunking or pagination as specified by the core protocol.
+A manufacturer MUST NOT assume a fixed BLE ATT MTU or a fixed application payload size. It MUST use the negotiated limits and the applicable UDAS fragmentation rules. Baseline device-model discovery returns one complete bounded model document; the device MUST NOT silently truncate it and MUST reject a model that exceeds the declared baseline limit. Model pagination is not a baseline requirement and may be used only through a separately specified optional extension. BLE fragmentation transports one logical message across GATT transfers; it does not itself define model pagination.
 
 ## 13. Device model example
 
-The following is an illustrative device model using the current repository Device Model Schema shape. The capability and resource identifiers are manufacturer-defined. Resource-to-capability association is expressed by the shared manufacturer namespace and naming convention in this proposal; a future schema revision may make that association explicit as a machine-validated reference.
+The following is an illustrative device model using the current repository Device Model Schema shape. The capability and resource identifiers are manufacturer-defined. Each resource's explicit `capability_refs` establishes its association with one or more declared capabilities; identifier prefixes are not used to infer ownership.
 
 ```json
 {
@@ -476,7 +471,7 @@ The current optional Power convention is:
 
 A vendor device model MAY reference this UDAS-owned capability when the device implements the convention. The vendor MUST NOT redefine its meaning, schema or identifier. A device without the capability need not advertise it. Vendor-specific features remain under the vendor's own namespace and MUST use the normal Property/Operation/Event model.
 
-The proposed well-known model resource `org.udas.core.device_model` is a protocol bootstrap convention, not a vendor business capability. Its final encoding and bounds remain subject to the Core specification and golden-vector validation.
+The proposed well-known model resource `org.udas.core.device_model` is a protocol bootstrap convention, not a vendor business capability. Its current wire proposal is `UTF8_JSON`, with a 4000-octet document bound inside a 4096-octet logical message; these bounds remain provisional pending golden-vector, MCU, Android and iOS validation.
 
 The implementation goal is to reuse one transport adapter, codec, model parser and resource client across device categories. A vendor package describes product differences as data; it MUST NOT require a product-specific protocol parser when the existing model can express the behavior.
 
