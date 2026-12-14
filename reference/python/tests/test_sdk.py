@@ -232,6 +232,15 @@ class ResourceClientTests(unittest.TestCase):
         self.assertEqual(response.result, 22.5)
         self.assertEqual(response.state_version, 7)
 
+    def test_received_status_is_exposed_as_nonterminal(self):
+        resource_id = "org.udas.property.temperature"
+        frame = encode_message(MessageType.RESPONSE, 7, [
+            TLVField(FieldID.RESULT_STATUS, b"\\x01"),
+        ])
+        response = self.sensor_client.decode_response(frame, resource_id, 7, "read")
+        self.assertEqual(response.status, ResultStatus.RECEIVED)
+        self.assertIsNone(response.result)
+
     def test_synchronous_operation_result_decodes_by_model(self):
         resource_id = "org.udas.operation.calibrate"
         schema = SENSOR.schema_for(resource_id, "result")
