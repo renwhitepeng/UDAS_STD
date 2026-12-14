@@ -24,11 +24,11 @@ Requirements: JDK 17, Android SDK platform 36, Gradle 8.13. From the repository 
 
 ```bash
 sdkmanager "platforms;android-36" "build-tools;36.0.0"
-gradle -p reference/android compileDebugKotlin
+gradle -p reference/android testDebugUnitTest assembleDebug
 ```
 
-The GitHub Actions workflow runs this Android SDK compilation independently from the Maven JVM parity suite.
+The GitHub Actions workflow runs Android local unit tests and assembles the library independently from the Maven JVM parity suite.
 
 ## Build status
 
-The module and CI compile task are configured. A successful CI compile validates source/build integration only; it does not validate Android Bluetooth runtime behavior, SMP evidence quality, OEM-specific behavior, or physical-device interoperability. Those remain required before production use.
+The module, local unit tests and CI test/build gate are configured. Passing local tests validates adapter mapping and lifecycle behavior against mocked Android framework objects; it does not validate real Bluetooth controller state, SMP evidence quality, OEM-specific behavior, or physical-device interoperability. Those remain required before production use.
