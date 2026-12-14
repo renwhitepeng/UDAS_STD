@@ -22,11 +22,11 @@ class DeviceDescriptor:
     vendor_id: str
     model_id: str
     platform: str
-    model_number: str | None = None
     transport: str
     profile_id: str
     profile_version: str
     protocol_version: str
+    model_number: str | None = None
     firmware_version: str | None = None
     capabilities: tuple[str, ...] | None = None
     device_type: str | None = None
