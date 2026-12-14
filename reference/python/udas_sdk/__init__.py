@@ -17,9 +17,10 @@ from .compatibility import evaluate_package_compatibility
 from .device_manager import DeviceDescriptor, DeviceDiscovery, PackageResolution, PackageResolver, RuntimeManager
 from .diagnostics import DiagnosticTrace, TracingTransportAdapter
 from .ble_fragmentation import FragmentError, FragmentReassembler, fragment_message
+from .ble_gatt_transport import BleGattProfile, BleGattTransportAdapter
 
 __all__ = [
-    "FragmentError", "FragmentReassembler", "fragment_message", "DeviceModel", "DeviceRuntime", "RuntimeState", "DeviceDescriptor", "DeviceDiscovery", "PackageResolution", "PackageResolver", "RuntimeManager", "DiagnosticTrace", "TracingTransportAdapter", "TransportAdapter", "TransportError", "IntegrationPackage", "PackageRegistry", "PersistentPackageRegistry", "evaluate_package_compatibility", "FieldID", "Message", "MessageType", "ProtocolError",
+    "BleGattProfile", "BleGattTransportAdapter", "FragmentError", "FragmentReassembler", "fragment_message", "DeviceModel", "DeviceRuntime", "RuntimeState", "DeviceDescriptor", "DeviceDiscovery", "PackageResolution", "PackageResolver", "RuntimeManager", "DiagnosticTrace", "TracingTransportAdapter", "TransportAdapter", "TransportError", "IntegrationPackage", "PackageRegistry", "PersistentPackageRegistry", "evaluate_package_compatibility", "FieldID", "Message", "MessageType", "ProtocolError",
     "OperationAccepted", "PropertyBinding", "PropertyReadResult", "PropertyWriteResult", "ProtocolInfo", "RemoteError", "ResourceClient", "ResourceError", "ResourceEvent", "ResourceServer",
     "ResourceKind", "ResourceResponse", "ResultStatus", "TLVField",
     "ResourceSecurityPolicy", "SecurityContext", "SecurityContextStore", "SecurityPolicyError", "PlatformSecurityAdapterManager",
