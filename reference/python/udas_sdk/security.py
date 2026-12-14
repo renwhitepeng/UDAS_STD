@@ -43,8 +43,7 @@ class ResourceSecurityPolicy:
         if security.get("link_authentication") == "required" and not context.link_authenticated:
             raise SecurityPolicyError(0x04, 0x0402, "AUTHENTICATION_REQUIRED")
         if security.get("bonding") == "required" and not context.bonded:
-            # The current registry has no dedicated BONDING_REQUIRED code.
-            raise SecurityPolicyError(0x04, 0x0402, "bonding requirement not met")
+            raise SecurityPolicyError(0x04, 0x0406, "BONDING_REQUIRED")
 
         authorization = security.get("application_authorization")
         if authorization == "public":
@@ -62,7 +61,14 @@ class ResourceSecurityPolicy:
                 return
             raise SecurityPolicyError(0x04, 0x0403, "AUTHORIZATION_DENIED")
         if authorization == "vendor_defined":
-            if self.vendor_authorizer is not None and self.vendor_authorizer(resource, action, context) is True:
+            try:
+                allowed = (
+                    self.vendor_authorizer is not None
+                    and self.vendor_authorizer(resource, action, context) is True
+                )
+            except Exception:
+                allowed = False
+            if allowed:
                 return
             raise SecurityPolicyError(0x04, 0x0403, "AUTHORIZATION_DENIED")
         raise SecurityPolicyError(0x04, 0x0403, "unsupported application authorization policy")
