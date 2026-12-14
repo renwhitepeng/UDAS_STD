@@ -45,13 +45,13 @@ ATT_MTU=23 时，特征值 Value 上限为 20 octets，分片头占 7 octets，�
 
 | 参数 | 初始候选值 | 说明 |
 |---|---:|---|
-| 最大逻辑消息 | 至少 4096 octets | 基础 Profile 当前最低能力提案；设备可声明更大值，不得声明更小值 |
+| 最大逻辑消息 | 4096 octets（工程提案） | 当前建议的基础能力目标；设备实际值由 Protocol Info 声明，最终最低门槛待 MCU/Android/iOS 测量后冻结 |
 | 最大并发重组 | 1 条/方向 | 基础 Profile 不交错传输；多路并发仅作为未来可选扩展 |
 | 最大重组缓存 | 4608 octets | 4096-octet 消息缓冲 + 512-octet 覆盖位图；若设备声明更大逻辑消息上限，缓冲和位图按上限同比扩展 |
 | 重组超时 | 5000 ms | 超时释放缓存并报告诊断 |
 | Transfer ID | U16 | 每方向每会话从 1 递增；不回绕，耗尽前重连 |
 
-分片超时和缓存预算是 Profile 工程起点，须经实测冻结。基础 Profile 将并发重组限制为每方向 1 条，以避免 MCU 端多缓冲和流控复杂度。4096-octet 最大逻辑消息能力是当前基础 Profile 最低要求提案，仍须经 MCU/Android/iOS 实测后冻结。Device 必须通过 Protocol Info 声明实际可支持上限；Controller 发送数据不得超过 Device 声明值。
+分片超时和缓存预算是 Profile 工程起点，须经实测冻结。基础 Profile 将并发重组限制为每方向 1 条，以避免 MCU 端多缓冲和流控复杂度。4096-octet 最大逻辑消息能力是当前基础 Profile 工程目标提案，尚非已冻结的最低符合性要求，须经 MCU/Android/iOS 实测后确定。Device 必须通过 Protocol Info 声明实际可支持上限；Controller 发送数据不得超过 Device 声明值。
 
 ## 19.6 可靠性与重传
 
