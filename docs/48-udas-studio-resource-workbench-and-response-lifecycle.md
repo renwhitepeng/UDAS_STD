@@ -29,7 +29,7 @@ Request Token is generated only when the resource explicitly declares request_to
 ## 3. Response status decoding
 
 resourceResponse.ts interprets RESULT_STATUS as:
-- RECEIVED: basic frame and TLV structure validated; does not mean the business operation completed.
+- RECEIVED: basic frame and TLV structure validated; does not mean the business operation completed. Studio keeps the transaction open and restarts its response timeout, allowing a later terminal RESPONSE to correlate.
 - ACCEPTED: asynchronous Operation accepted; the Request transaction is terminal and subsequent outcome is expressed through the declared Operation Instance / Event / Property resource.
 - COMPLETED: operation reported successful completion.
 - FAILED: requires ERROR_DOMAIN and ERROR_CODE.
@@ -37,7 +37,7 @@ resourceResponse.ts interprets RESULT_STATUS as:
 
 The parser also exposes RESOURCE_ID, DETAIL, STATE_VERSION, RESULT bytes and the 16-byte OPERATION_INSTANCE_ID when present. RESULT is decoded with the matching Property value_schema or Operation result_schema when the corresponding Device Model is loaded. It does not invent meanings for error-domain numbers.
 
-Studio attaches the response status, resource identifier and Operation Instance ID to the correlated Interaction Timeline record and emits a diagnostic entry. Structural frame validity and semantic RESPONSE validity remain separate observations. Live raw REQUEST observations enter a 10-second provisional response timeout; expiry changes the request to RESULT_UNKNOWN and emits a warning rather than retrying. A subsequent matching RESPONSE is correlated as late, preserving the distinction between timeout and confirmed failure. Correlation is scoped to a BLE session generation, so a Transaction ID reused after reconnect cannot complete a stale request from the previous session. The typed send path applies each Operation's declared timeout_ms (or a 10-second default for resources without one). Raw HEX sends retain the 10-second default.
+Studio attaches the response status, resource identifier and Operation Instance ID to the correlated Interaction Timeline record and emits a diagnostic entry. Structural frame validity and semantic RESPONSE validity remain separate observations. Live raw REQUEST observations enter a 10-second provisional response timeout; expiry changes the request to RESULT_UNKNOWN and emits a warning rather than retrying. An interim RECEIVED response keeps the request open and restarts its timeout; ACCEPTED / COMPLETED / FAILED / UNKNOWN are treated as terminal for the initial request transaction. A subsequent matching RESPONSE is correlated as late, preserving the distinction between timeout and confirmed failure. Correlation is scoped to a BLE session generation, so a Transaction ID reused after reconnect cannot complete a stale request from the previous session. The typed send path applies each Operation's declared timeout_ms (or a 10-second default for resources without one). Raw HEX sends retain the 10-second default.
 
 ## 4. Operation lifecycle boundary
 
