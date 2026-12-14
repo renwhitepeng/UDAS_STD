@@ -52,3 +52,21 @@ Property 当前值与 Event 历史不是同一概念。Event 可用于增量更�
 ## 13.8 待验证事项
 
 验证标识字符串在 BLE 能力清单中的开销、数值别名注册机制、事件序号持久化成本、去重缓存 RAM/Flash 需求及不同设备类别的模型复用率。
+
+
+## 13.9 Standard optional Power resource convention
+
+UDAS defines a cross-category logical Power convention without requiring every device to implement it:
+
+- Capability ID: `org.udas.core.power`
+- Resource ID: `org.udas.core.power.state`
+- Kind: PROPERTY
+- Logical value: Boolean
+- Wire representation: U8; 0 means false/off and 1 means true/on.
+- The device model declares whether the property is readable, writable and observable.
+
+A device that has no logical power control MUST NOT be forced to implement this resource. The convention does not mean physical power disconnection and does not define product-specific behavior during shutdown. All interaction uses the ordinary Property Read/Write mechanism; no POWER_ON/POWER_OFF opcode is defined.
+
+The well-known model-discovery resource candidate is `org.udas.core.device_model`, a read-only Property returning the complete device model. It is a bootstrap convention proposal pending final payload encoding, bounds and golden-vector validation. Small models SHOULD be returned as one bounded document; pagination is optional and only justified by actual size limits.
+
+See [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
