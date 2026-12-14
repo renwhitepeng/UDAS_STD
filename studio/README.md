@@ -73,3 +73,5 @@ The Devices workspace now includes native GATT characteristic Read, Write Reques
 ### UDAS BLE session bootstrap domain layer
 
 Added a tested Protocol Info v1 parser and baseline session lifecycle model. It validates the fixed 8-byte prefix, optional extension tail, protocol/profile major compatibility, and the ordering requirement that the Data notification channel must be subscribed before SESSION_READY. This domain layer is not yet connected to the Devices UI/native GATT flow; see [`docs/46-udas-studio-ble-session-bootstrap.md`](../docs/46-udas-studio-ble-session-bootstrap.md).
+
+The Devices page now also supports a manual UDAS BLE role mapping (Control Point / Data / Protocol Info) and baseline Session Bootstrap. It validates characteristic properties, reads and validates Protocol Info v1, subscribes the Data channel, and reports SESSION_READY only after successful subscription. Manual mapping is temporary until the official UDAS BLE UUID registry is frozen; UDAS frame send/receive and fragmentation are not yet connected.
