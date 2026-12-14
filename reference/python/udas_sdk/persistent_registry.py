@@ -132,6 +132,7 @@ class PersistentPackageRegistry(PackageRegistry):
     def install(self, package: IntegrationPackage):
         if not isinstance(package, IntegrationPackage):
             raise ProtocolError("install requires a validated IntegrationPackage")
+        package.assert_validated()
         if package.trust_status == "UNSIGNED" and not self.allow_unsigned:
             raise ProtocolError("PackageRegistry trust policy rejects unsigned packages")
         key = (package.package_id, package.package_version)
