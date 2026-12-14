@@ -11,6 +11,7 @@
 - 定义 Protocol Info v1 的 8-octet 固定记录与主版本兼容规则；
 - 增加 C 参考 BLE 分片重组器：调用方提供缓冲区/覆盖位图，单方向单活动传输，支持乱序、重复、重叠校验、前向 Transfer ID 恢复及超时清理；不要求 ACK/Replay。
 - 新增 Python 通用参考 SDK：Device Model 加载与校验、Schema 驱动的标量/对象/数组/嵌套 TLV 编解码、通用 Property/Operation/Event Resource Client；以传感器与空调模型验证同一解析路径。
+- Python SDK 增加 Device Model bootstrap RESPONSE 解析（UTF8_JSON、事务关联、文档/逻辑消息长度限制），并支持可选 STATE_VERSION 前置条件与事件/响应状态版本元数据。
 增加 C 参考解析器、基础兼容判定和 golden vectors，基础路径不再依赖强制 SESSION_HELLO。
 模型 4000 octets / 逻辑消息 4096 octets 仍为待硬件验证的工程候选值。
 - UDAS-VES 更新为 0.3.0-draft.4；对象 Schema 的嵌套成员标识统一命名为 x-udas-member-id，以区别顶层全局 Field ID；Vendor Extension Package 格式仍为 1.1。
