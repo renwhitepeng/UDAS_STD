@@ -53,7 +53,7 @@ function App() {
   const [interactions, setInteractions] = useState<InteractionRecord[]>([]);
   const [events, setEvents] = useState<ActivityLog[]>([
     { id: 1, time: "刚刚", level: "INFO" as const, category: "SYSTEM", message: "Studio 已启动：离线工作区就绪" },
-    { id: 2, time: "刚刚", level: "WARN" as const, category: "TRANSPORT", message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
+    { id: 2, time: "刚刚", level: "WARN" as const, category: "TRANSPORT" as const, message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
   ]);
   dataUuidRef.current = udasDataUuid;
   connectedDeviceRef.current = bleConnectedDeviceId;
@@ -158,7 +158,7 @@ function App() {
     const expiryTimer = window.setInterval(() => {
       if (reassemblerRef.current.expire(Date.now())) {
         const id = Date.now();
-        setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "WARN" as const, category: "PROTOCOL", message: "UDAS BLE 分片重组超时，已释放未完成消息缓存", code: "FRAGMENT_TIMEOUT" }, ...old].slice(0, 500));
+        setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "WARN" as const, category: "PROTOCOL" as const, message: "UDAS BLE 分片重组超时，已释放未完成消息缓存", code: "FRAGMENT_TIMEOUT" }, ...old].slice(0, 500));
       }
     }, 1000);
     return () => window.clearInterval(expiryTimer);
@@ -170,31 +170,31 @@ function App() {
     listen<BleNotificationEvent>("udas://ble-notification", (event) => {
       const packet = event.payload;
       const hex = packet.value.map((value) => toHexByte(value)).join(" ");
-      setBlePackets((old): BlePacket[] => [{ id: Date.now(), direction: "RX" as const as const, characteristic: packet.characteristic_uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
+      setBlePackets((old): BlePacket[] => [{ id: Date.now(), direction: "RX" as const, characteristic: packet.characteristic_uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
       const id = Date.now();
-      setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "INFO" as const, category: "TRANSPORT", message: "收到 GATT Notify/Indicate：" + packet.value.length + " bytes", code: "GATT_NOTIFICATION_RECEIVED" }, ...old].slice(0, 500));
+      setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "INFO" as const, category: "TRANSPORT" as const, message: "收到 GATT Notify/Indicate：" + packet.value.length + " bytes", code: "GATT_NOTIFICATION_RECEIVED" }, ...old].slice(0, 500));
       if (packet.device_id === connectedDeviceRef.current &&
           packet.characteristic_uuid.toLowerCase() === dataUuidRef.current.toLowerCase() &&
           (sessionRef.current.state === "PROFILE_READY" || sessionRef.current.state === "SESSION_READY")) {
         const negotiatedMtu = attMtuRef.current;
         if (negotiatedMtu !== null && packet.value.length > negotiatedMtu - 3) {
           const diagnosticId = Date.now();
-          setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "ERROR" as const, category: "PROTOCOL", message: "收到的 GATT 特征值长度超过 ATT_MTU - 3", code: "FRAGMENT_ATT_MTU_EXCEEDED" }, ...old].slice(0, 500));
+          setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "ERROR" as const, category: "PROTOCOL" as const, message: "收到的 GATT 特征值长度超过 ATT_MTU - 3", code: "FRAGMENT_ATT_MTU_EXCEEDED" }, ...old].slice(0, 500));
           return;
         }
         const result = reassemblerRef.current.feed(packet.value, Date.now());
         if (!result.ok) {
           const diagnosticId = Date.now();
-          setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "WARN" as const, category: "PROTOCOL", message: result.error, code: result.code }, ...old].slice(0, 500));
+          setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "WARN" as const, category: "PROTOCOL" as const, message: result.error, code: result.code }, ...old].slice(0, 500));
         } else if (result.complete) {
           if (result.message.length > maxLogicalMessageRef.current) {
             const diagnosticId = Date.now();
-            setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "ERROR" as const, category: "PROTOCOL", message: "重组消息长度 " + result.message.length + " 超过设备声明上限 " + maxLogicalMessageRef.current, code: "MESSAGE_LIMIT_EXCEEDED" }, ...old].slice(0, 500));
+            setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "ERROR" as const, category: "PROTOCOL" as const, message: "重组消息长度 " + result.message.length + " 超过设备声明上限 " + maxLogicalMessageRef.current, code: "MESSAGE_LIMIT_EXCEEDED" }, ...old].slice(0, 500));
           } else {
             const decodedMessage = decodeMessage(result.message);
             if (!decodedMessage.ok) {
               const diagnosticId = Date.now();
-              setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "ERROR" as const, category: "PROTOCOL", message: decodedMessage.error, code: decodedMessage.code }, ...old].slice(0, 500));
+              setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "ERROR" as const, category: "PROTOCOL" as const, message: decodedMessage.error, code: decodedMessage.code }, ...old].slice(0, 500));
             } else {
               setHexInput(result.message.map((value) => toHexByte(value)).join(" "));
               const message = decodedMessage.message;
@@ -211,14 +211,14 @@ function App() {
                 ].slice(-200);
               });
               const diagnosticId = Date.now();
-              setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "INFO" as const, category: "PROTOCOL", message: "完整 UDAS " + message.messageType + " 已重组并通过帧/TLV 校验；TX=" + message.transactionId, transactionId: message.transactionId, code: "UDAS_MESSAGE_DECODED" }, ...old].slice(0, 500));
+              setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "INFO" as const, category: "PROTOCOL" as const, message: "完整 UDAS " + message.messageType + " 已重组并通过帧/TLV 校验；TX=" + message.transactionId, transactionId: message.transactionId, code: "UDAS_MESSAGE_DECODED" }, ...old].slice(0, 500));
             }
           }
         }
       }
     }).then((stop) => { if (disposed) stop(); else unlisten = stop; }).catch((error) => {
       const id = Date.now();
-      setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "ERROR" as const, category: "TRANSPORT", message: `BLE 通知监听初始化失败：${String(error)}`, code: "GATT_LISTENER_FAILED" }, ...old].slice(0, 500));
+      setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "ERROR" as const, category: "TRANSPORT" as const, message: `BLE 通知监听初始化失败：${String(error)}`, code: "GATT_LISTENER_FAILED" }, ...old].slice(0, 500));
     });
     return () => { disposed = true; unlisten?.(); };
   }, []);
@@ -228,7 +228,7 @@ function App() {
     try {
       const value = await invoke<number[]>("ble_gatt_read", { deviceId: bleConnectedDeviceId, characteristicUuid: uuid });
       const hex = value.map((byte) => toHexByte(byte)).join(" ");
-      setBlePackets((old) => [{ id: Date.now(), direction: "RX" as const as const, characteristic: uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
+      setBlePackets((old) => [{ id: Date.now(), direction: "RX" as const, characteristic: uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
       addEvent(`GATT Read 成功：${value.length} bytes`, "INFO", "TRANSPORT", { code: "GATT_READ_COMPLETED" });
     } catch (error) {
       addEvent(`GATT Read 失败：${String(error)}`, "ERROR", "TRANSPORT", { code: "GATT_READ_FAILED" });
@@ -241,7 +241,7 @@ function App() {
     if (!parsedValue.ok) { addEvent(parsedValue.error, "WARN", "TRANSPORT", { code: "GATT_WRITE_INVALID_HEX" }); return; }
     try {
       await invoke("ble_gatt_write", { deviceId: bleConnectedDeviceId, characteristicUuid: uuid, value: parsedValue.bytes });
-      setBlePackets((old) => [{ id: Date.now(), direction: "TX" as const as const, characteristic: uuid, hex: parsedValue.normalized, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
+      setBlePackets((old) => [{ id: Date.now(), direction: "TX" as const, characteristic: uuid, hex: parsedValue.normalized, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
       addEvent(`GATT Write Request 已完成：${parsedValue.bytes.length} bytes；不代表 UDAS 业务响应`, "INFO", "TRANSPORT", { code: "GATT_WRITE_COMPLETED" });
     } catch (error) {
       addEvent(`GATT Write Request 失败：${String(error)}`, "ERROR", "TRANSPORT", { code: "GATT_WRITE_FAILED" });
