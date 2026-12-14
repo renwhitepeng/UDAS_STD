@@ -35,3 +35,11 @@ GitHub Actions runs this Swift package test on macOS. Tests cover connection reg
 This package provides the iOS-side fact collection boundary, normalized snapshot, per-connection generation-guarded store and lifecycle manager. The manager mirrors the Kotlin/Python invalidation, stale-bind rejection and pre-bind credential-revocation epoch behavior. It does not implement a Kotlin/Swift language bridge, application authentication, SMP or the UDAS Resource dispatcher. The host application must bridge the normalized snapshot into its UDAS runtime and preserve generation validation through the protected dispatch/commit boundary.
 
 CI tests validate Swift source behavior on macOS; they do not establish real iOS device pairing state, controller-level SMP evidence, or physical-device interoperability.
+
+## Native CoreBluetooth GATT transport
+
+`IOSUdasGattTransport` is the native iOS GATT transport boundary. Supply a selected `CBPeripheral` and an `IOSUdasGattProfile` with the approved UUIDs. It serializes CoreBluetooth procedures on a private queue, validates the required characteristic properties, waits for notification-state confirmation, and bounds connection/GATT callback waits.
+
+CoreBluetooth does not expose negotiated ATT MTU. Use `maximumWriteValueLengthWithResponse` as the write payload limit; do not treat it as an ATT MTU. UDAS fragmentation/reassembly and Protocol Info validation remain the responsibility of the Swift protocol/session layer.
+
+The transport does not scan, request permissions, reconnect automatically, infer security facts or establish Bonding. See [UDAS Native iOS CoreBluetooth GATT Adapter](../../docs/38-udas-native-ios-corebluetooth-gatt-adapter.md). Real-device interoperability is not yet verified.
