@@ -116,6 +116,11 @@
       "name": "unsupported_protocol_major",
       "valid": false,
       "wire_hex": "0203000c0000000000000000"
+    },
+    {
+      "name": "reserved_top_level_field_id_7fff",
+      "valid": false,
+      "wire_hex": "0101000c0400010000000000ff7f0000"
     }
   ]
 }
