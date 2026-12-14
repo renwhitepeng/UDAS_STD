@@ -9,9 +9,10 @@ from .server import OperationAccepted, PropertyBinding, PropertyReadResult, Prop
 from .value_codec import decode_value, encode_value, validate_wire_schema
 from .security import ResourceSecurityPolicy, SecurityContext, SecurityContextStore, SecurityPolicyError
 from .platform_security import PlatformSecurityAdapterManager
+from .integration_package import IntegrationPackage, PackageRegistry
 
 __all__ = [
-    "DeviceModel", "FieldID", "Message", "MessageType", "ProtocolError",
+    "DeviceModel", "IntegrationPackage", "PackageRegistry", "FieldID", "Message", "MessageType", "ProtocolError",
     "OperationAccepted", "PropertyBinding", "PropertyReadResult", "PropertyWriteResult", "ProtocolInfo", "RemoteError", "ResourceClient", "ResourceError", "ResourceEvent", "ResourceServer",
     "ResourceKind", "ResourceResponse", "ResultStatus", "TLVField",
     "ResourceSecurityPolicy", "SecurityContext", "SecurityContextStore", "SecurityPolicyError", "PlatformSecurityAdapterManager",
