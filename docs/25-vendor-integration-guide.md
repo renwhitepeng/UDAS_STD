@@ -201,7 +201,7 @@ mvn -f reference/kotlin/pom.xml test
 
 当前参考模型覆盖传感器、气候控制和照明三类设备。Python 与 Kotlin 通用 Client/Server 使用相同资源交互模型验证 Property Read/Write、Operation Invoke、Event、错误响应和安全策略；Kotlin GATT Session 另行验证 Protocol Info、ATT MTU 分片、Notification 重组和连接生命周期。增加第四种设备品类时，应优先只新增 Device Model / VES Package 和测试数据，不应新增品类专用消息解析分支。
 
-**厂商硬件互操作报告必须单独提供**，不能用 SDK 单元测试代替。报告至少包含：
+**厂商硬件互操作报告必须单独提供**，不能用 SDK 单元测试代替。可直接使用 [Vendor Interoperability Report Template](templates/vendor-interoperability-report.md)。报告至少包含：
 
 1. 设备型号、固件版本、BLE 芯片/协议栈版本和 Controller 平台/版本；
 2. GATT Service/Characteristic UUID、属性、CCCD 订阅和实际协商 MTU；
