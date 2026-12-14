@@ -21,7 +21,7 @@ class DeviceModelBootstrapTests(unittest.TestCase):
         result = encode_value(bootstrap_schema, SENSOR.document, allow_utf8_json=True)
         frame = encode_message(MessageType.RESPONSE, 77, [
             TLVField(FieldID.RESOURCE_ID, b"org.udas.core.device_model"),
-            TLVField(FieldID.RESULT_STATUS, b"\\x03"),
+            TLVField(FieldID.RESULT_STATUS, b"\x03"),
             TLVField(FieldID.RESULT, result),
         ])
         loaded = DeviceModel.from_bootstrap_response(frame, MODEL_SCHEMA, 77)
@@ -31,7 +31,7 @@ class DeviceModelBootstrapTests(unittest.TestCase):
         bootstrap_schema = {"type": "object", "x-udas-wire-type": "UTF8_JSON"}
         result = encode_value(bootstrap_schema, SENSOR.document, allow_utf8_json=True)
         frame = encode_message(MessageType.RESPONSE, 78, [
-            TLVField(FieldID.RESULT_STATUS, b"\\x03"),
+            TLVField(FieldID.RESULT_STATUS, b"\x03"),
             TLVField(FieldID.RESULT, result),
         ])
         with self.assertRaises(ProtocolError):
@@ -41,7 +41,7 @@ class DeviceModelBootstrapTests(unittest.TestCase):
         bootstrap_schema = {"type": "object", "x-udas-wire-type": "UTF8_JSON"}
         result = encode_value(bootstrap_schema, SENSOR.document, allow_utf8_json=True)
         frame = encode_message(MessageType.RESPONSE, 79, [
-            TLVField(FieldID.RESULT_STATUS, b"\\x03"),
+            TLVField(FieldID.RESULT_STATUS, b"\x03"),
             TLVField(FieldID.RESULT, result),
         ])
         with self.assertRaises(ProtocolError):
