@@ -36,6 +36,9 @@
 - 新增 Python 通用参考 SDK：Device Model 加载与校验、Schema 驱动的标量/对象/数组/嵌套 TLV 编解码、通用 Property/Operation/Event Resource Client；以传感器与空调模型验证同一解析路径。
 - Python SDK 增加通用设备侧 Resource Server，使用应用提供的 Property/Operation 处理器完成请求分派、状态版本前置检查、错误响应和 Event 发布；加入控制端/设备端端到端回环测试。
 - Python SDK 增加 Device Model bootstrap RESPONSE 解析（UTF8_JSON、事务关联、文档/逻辑消息长度限制），并支持可选 STATE_VERSION 前置条件与事件/响应状态版本元数据。
+- 明确 BEST_EFFORT Event 不得携带 EVENT_SEQUENCE/EVENT_EPOCH；REPLAYABLE Event 必须声明正数保留能力，并同步 Device Model Schema、VES 校验器、Python Client/Server 和负向测试。
+- 明确 F32 窄化转换必须精确可表示或声明 `x-udas-resolution`，并定义与 `multipleOf` 的解码归一化规则；新增 binary32 Golden Vector。
+- 将 state_versioned Property 读写处理器改为原子 `PropertyReadResult` / `PropertyWriteResult`，避免值与版本分开读取造成快照不一致。
 - 新增 Schema 值编码黄金向量，覆盖 Boolean、整数、定点数、UTF-8、BYTES、嵌套对象、数组、空值容器和 UTF8_JSON bootstrap；Python SDK 按字节验证。
 增加 C 参考解析器、基础兼容判定和 golden vectors，基础路径不再依赖强制 SESSION_HELLO。
 模型 4000 octets / 逻辑消息 4096 octets 仍为待硬件验证的工程候选值。
