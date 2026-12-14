@@ -154,7 +154,11 @@ Every adapter implementation MUST exercise at least these cases against the same
 
 A conformance report MUST identify OS/firmware version, BLE stack/chipset, adapter version, identity subsystem version, tested security transitions and observed results.
 
-## 8. Implementation checklist
+## 8. Shared machine-readable vectors
+
+The shared platform-neutral cases are published in [`tests/vectors/platform-security-adapter.json`](../tests/vectors/platform-security-adapter.json). The Python reference suite consumes the lifecycle and fail-closed cases; independent Kotlin and platform adapters SHOULD consume the same vector identifiers and expected outcomes rather than maintaining divergent test definitions.
+
+## 9. Implementation checklist
 
 - [ ] One security context store per live connection; never shared across unrelated peers.
 - [ ] Connection generation advances on disconnect/reconnect and security-relevant invalidation.
@@ -168,7 +172,7 @@ A conformance report MUST identify OS/firmware version, BLE stack/chipset, adapt
 - [ ] Shared conformance vectors pass on the actual platform/firmware.
 - [ ] Hardware and independent security review evidence is attached.
 
-## 9. Relationship to existing UDAS contracts
+## 10. Relationship to existing UDAS contracts
 
 This document complements [UDAS Security Requirements](10-security.md) and the [Security Implementation Contract](26-security-implementation-contract.md). It defines the platform-to-runtime trust boundary; it does not replace the Core Protocol, BLE Profile, Resource Model or VES.
 
