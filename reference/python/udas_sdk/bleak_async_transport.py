@@ -145,7 +145,10 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
                         f"GATT characteristic {uuid} lacks required property {required_property}"
                     )
 
-            raw_info = await asyncio.wait_for(\n                self._client.read_gatt_char(self.profile.protocol_info_uuid),\n                timeout=self.connect_timeout,\n            )
+            raw_info = await asyncio.wait_for(
+                self._client.read_gatt_char(self.profile.protocol_info_uuid),
+                timeout=self.connect_timeout,
+            )
             info = parse_protocol_info(bytes(raw_info))
             if info.protocol_major != self.profile.protocol_major or info.profile_major != self.profile.profile_major:
                 raise AsyncTransportError(
@@ -165,7 +168,10 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
             # Set the connected state before subscription because some backends can
             # deliver the first notification while start_notify is completing.
             self._connected = True
-            await asyncio.wait_for(\n                self._client.start_notify(self.profile.data_uuid, self._notification_callback),\n                timeout=self.connect_timeout,\n            )
+            await asyncio.wait_for(
+                self._client.start_notify(self.profile.data_uuid, self._notification_callback),
+                timeout=self.connect_timeout,
+            )
             self._subscribed = True
             self._record(
                 "READY", outcome="SUBSCRIBED",
