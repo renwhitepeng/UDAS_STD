@@ -330,10 +330,6 @@ function App() {
         return;
       }
       const profileReady = acceptProtocolInfo(beginUdasSession(), bytes);
-      const negotiatedMtu = await invoke<number>("ble_get_mtu", { deviceId: bleConnectedDeviceId });
-      setAttMtu(negotiatedMtu);
-      reassemblerRef.current.reset();
-      txTransferIdRef.current = 1;
       setUdasSession(profileReady);
       sessionRef.current = profileReady;
       maxLogicalMessageRef.current = decoded.value.maxLogicalMessage;
@@ -341,6 +337,10 @@ function App() {
         addEvent(profileReady.error || "UDAS Protocol/Profile 不兼容", "ERROR", "PROTOCOL", { code: "UDAS_PROFILE_INCOMPATIBLE" });
         return;
       }
+      const negotiatedMtu = await invoke<number>("ble_get_mtu", { deviceId: bleConnectedDeviceId });
+      setAttMtu(negotiatedMtu);
+      reassemblerRef.current.reset();
+      txTransferIdRef.current = 1;
       addEvent(`Protocol Info 兼容：Protocol ${decoded.value.protocolMajor}.${decoded.value.protocolMinor} / BLE Profile ${decoded.value.profileMajor}.${decoded.value.profileMinor}，最大逻辑消息 ${decoded.value.maxLogicalMessage} bytes`, "INFO", "PROTOCOL", { code: "UDAS_PROTOCOL_INFO_VALID" });
       reassemblerRef.current = new UdasBleReassembler(decoded.value.maxLogicalMessage);
       await invoke("ble_gatt_subscribe", { deviceId: bleConnectedDeviceId, characteristicUuid: udasDataUuid });
@@ -348,10 +348,11 @@ function App() {
       const ready = markUdasDataChannelSubscribed(profileReady);
       setUdasSession(ready);
       sessionRef.current = ready;
-      addEvent("UDAS BLE Session 已就绪；当前尚未启用 UDAS 帧收发/分片编解码", "INFO", "PROTOCOL", { code: "UDAS_SESSION_READY" });
+      addEvent("UDAS BLE Session 已就绪：逻辑消息分片发送、接收重组与帧/TLV 解码已启用", "INFO", "PROTOCOL", { code: "UDAS_SESSION_READY" });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       setUdasSession({ state: "ERROR", error: message });
+      sessionRef.current = { state: "ERROR", error: message };
       addEvent(`UDAS Session Bootstrap 失败：${message}`, "ERROR", "PROTOCOL", { code: "UDAS_SESSION_BOOTSTRAP_FAILED" });
     }
   };
