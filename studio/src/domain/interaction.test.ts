@@ -11,6 +11,14 @@ describe("UDAS interaction correlation", () => {
       .toEqual({ outcome: "RESPONSE_MATCHED", matchedRequestId: 1, late: false });
   });
 
+  it("keeps RECEIVED as an interim state so a later terminal RESPONSE can still match", () => {
+    const received = correlateObservation([pending], "RESPONSE", 42, undefined, "RECEIVED");
+    expect(received).toEqual({ outcome: "RESPONSE_RECEIVED", matchedRequestId: 1, late: false });
+    const afterReceived = { ...pending, outcome: "RESPONSE_RECEIVED" as const };
+    expect(correlateObservation([afterReceived], "RESPONSE", 42))
+      .toEqual({ outcome: "RESPONSE_MATCHED", matchedRequestId: 1, late: false });
+  });
+
   it("marks a response after timeout as late instead of unmatched", () => {
     const unknown = { ...pending, outcome: "RESULT_UNKNOWN" as const };
     expect(correlateObservation([unknown], "RESPONSE", 42))
