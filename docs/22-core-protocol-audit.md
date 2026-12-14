@@ -169,7 +169,7 @@ A passing CI run is evidence only for the checks executed by that run. It is not
 
 ## 8. CI evidence
 
-GitHub Actions **Run #463** completed successfully for code checkpoint `31688779f6ba92a1c693a3eb08c12a4b283b2278`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49272224280). It passed the C reference job, including the Python SDK test suite, C smoke tests, Device Model Schema, VES package/semantic validation, message and value vectors, identifier registry checks and JSON artifact validation. The CONTROL opcode reduction and registry version `0.2.0-draft.4` are included in this successful run. Subsequent changes through this audit revision are documentation-only and do not alter executable code.
+GitHub Actions **Run #479** completed successfully for code checkpoint `875a493b4c30f1d8eb1cf0ad4e3d9fd259628438`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49272729230). It passed the C reference job, including 17 C smoke tests, 18 protocol golden-vector tests, 25 message/Protocol Info/fragment vectors, 52 Python SDK tests, Device Model Schema, VES package/semantic validation, identifier registry checks and JSON artifact validation. The CONTROL opcode reduction, registry version `0.2.0-draft.4`, and Property-versus-Operation response lifecycle regression test are included in this successful run. Subsequent changes through this audit revision are documentation-only and do not alter executable code.
 
 ## 9. Change history
 
@@ -198,7 +198,7 @@ The final cross-reference pass aligned the integrated core overview, architectur
 - VES no longer describes prefix-based resource ownership or arbitrary free-form metadata; explicit capability_refs and strict schema validation govern model associations.
 - The data-type chapter's literal newline escapes were corrected, and the conformance plan scopes optional token/replay tests to resources that declare those features.
 
-GitHub Actions Run #406 is the current code/spec validation baseline and passed all 44 Python SDK tests plus C smoke, schema, VES, vector, registry and JSON checks. The audit remains open for real BLE hardware validation, independent Android/iOS implementations, official UUID allocation and measured size/timeout limits.
+Earlier GitHub Actions Run #406 is historical evidence and is superseded by the newer code checkpoint recorded in §8. The audit remains open for real BLE hardware validation, independent Android/iOS implementations, official UUID allocation and measured size/timeout limits.
 
 
 ## 12. CONTROL opcode scope reduction — 2026-12-14
