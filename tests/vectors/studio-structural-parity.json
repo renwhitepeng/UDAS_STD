@@ -1,0 +1,101 @@
+{
+  "format": "UDAS Studio structural decoder parity vectors 1.0",
+  "scope": "Base 12-octet message header and top-level TLV structural validation only; excludes resource/message semantic schemas.",
+  "vectors": [
+    {
+      "name": "empty_event",
+      "valid": true,
+      "wire_hex": "0103000c0000000000000000",
+      "message_type": "EVENT",
+      "transaction_id": 0
+    },
+    {
+      "name": "request_resource_id",
+      "valid": true,
+      "wire_hex": "0101000c05000100000000000380010061",
+      "message_type": "REQUEST",
+      "transaction_id": 1,
+      "field_count": 1
+    },
+    {
+      "name": "control_opcode",
+      "valid": true,
+      "wire_hex": "0104000c0600000000000000018002000100",
+      "message_type": "CONTROL",
+      "transaction_id": 0,
+      "field_count": 1
+    },
+    {
+      "name": "short_header",
+      "valid": false,
+      "wire_hex": "0101000c",
+      "status": "TRUNCATED"
+    },
+    {
+      "name": "wrong_major",
+      "valid": false,
+      "wire_hex": "0203000c0000000000000000",
+      "status": "VERSION"
+    },
+    {
+      "name": "nonzero_flags",
+      "valid": false,
+      "wire_hex": "0103010c0000000000000000",
+      "status": "HEADER"
+    },
+    {
+      "name": "nonzero_reserved",
+      "valid": false,
+      "wire_hex": "0103000c0000000000000001",
+      "status": "HEADER"
+    },
+    {
+      "name": "payload_length_mismatch",
+      "valid": false,
+      "wire_hex": "0101000c0200010000000000010061",
+      "status": "LENGTH"
+    },
+    {
+      "name": "event_nonzero_transaction",
+      "valid": false,
+      "wire_hex": "0103000c0000010000000000",
+      "status": "TRANSACTION"
+    },
+    {
+      "name": "unknown_critical_field",
+      "valid": false,
+      "wire_hex": "0101000c04000100000000001a800000",
+      "status": "UNKNOWN_CRITICAL_FIELD"
+    },
+    {
+      "name": "duplicate_known_field",
+      "valid": false,
+      "wire_hex": "0101000c090001000000000002800100010280000000",
+      "status": "DUPLICATE_FIELD"
+    },
+    {
+      "name": "field_wrong_message",
+      "valid": false,
+      "wire_hex": "0101000c05000100000000000b80010078",
+      "status": "FIELD_MESSAGE"
+    },
+    {
+      "name": "control_without_opcode",
+      "valid": false,
+      "wire_hex": "0104000c0000000000000000",
+      "status": "CONTROL_OPCODE"
+    },
+    {
+      "name": "reserved_field_id",
+      "valid": false,
+      "wire_hex": "0101000c0400010000000000ff7f0000",
+      "status": "TLV"
+    },
+    {
+      "name": "truncated_tlv_header",
+      "valid": false,
+      "wire_hex": "0101000c010001000000000001",
+      "status": "TLV"
+    }
+  ]
+}
