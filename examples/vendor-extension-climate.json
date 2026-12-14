@@ -70,24 +70,33 @@
                 "dry",
                 "fan",
                 "eco_plus"
-              ]
+              ],
+              "x-udas-field-id": 1,
+              "x-udas-wire-type": "UTF8",
+              "x-udas-max-bytes": 8
             }
           },
           "required": [
             "mode"
-          ]
+          ],
+          "x-udas-wire-type": "NESTED_TLV"
         },
         "result_schema": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "applied": {
-              "type": "boolean"
+              "type": "boolean",
+              "x-udas-field-id": 1,
+              "x-udas-wire-type": "U8",
+              "x-udas-false": 0,
+              "x-udas-true": 1
             }
           },
           "required": [
             "applied"
-          ]
+          ],
+          "x-udas-wire-type": "NESTED_TLV"
         },
         "idempotency": "idempotent",
         "execution": "synchronous",
@@ -112,17 +121,23 @@
           "additionalProperties": false,
           "properties": {
             "confirm": {
-              "type": "boolean"
+              "type": "boolean",
+              "x-udas-field-id": 1,
+              "x-udas-wire-type": "U8",
+              "x-udas-false": 0,
+              "x-udas-true": 1
             }
           },
           "required": [
             "confirm"
-          ]
+          ],
+          "x-udas-wire-type": "NESTED_TLV"
         },
         "result_schema": {
           "type": "object",
           "additionalProperties": false,
-          "properties": {}
+          "properties": {},
+          "x-udas-wire-type": "NESTED_TLV"
         },
         "idempotency": "non_idempotent",
         "execution": "asynchronous",
