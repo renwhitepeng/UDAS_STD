@@ -1,0 +1,347 @@
+{
+  "registry_version": "0.1-proposal",
+  "field_id_encoding": {
+    "wire_type_u16": "little-endian",
+    "critical_bit": 15,
+    "field_id_bits": "0-14",
+    "field_id_zero": "reserved",
+    "standard_range": "0x0001-0x3FFF",
+    "vendor_range": "0x4000-0x7FFE"
+  },
+  "fields": [
+    {
+      "field_id": 1,
+      "name": "CONTROL_OPCODE",
+      "allowed_messages": [
+        "CONTROL"
+      ],
+      "value_encoding": "U16",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 2,
+      "name": "RESOURCE_KIND",
+      "allowed_messages": [
+        "REQUEST"
+      ],
+      "value_encoding": "U8",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 3,
+      "name": "RESOURCE_ID",
+      "allowed_messages": [
+        "REQUEST",
+        "RESPONSE",
+        "EVENT"
+      ],
+      "value_encoding": "UTF8",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 4,
+      "name": "ARGUMENTS",
+      "allowed_messages": [
+        "REQUEST"
+      ],
+      "value_encoding": "NESTED_TLV",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 5,
+      "name": "RESULT",
+      "allowed_messages": [
+        "RESPONSE"
+      ],
+      "value_encoding": "NESTED_TLV",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 6,
+      "name": "RESULT_STATUS",
+      "allowed_messages": [
+        "RESPONSE"
+      ],
+      "value_encoding": "U8",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 7,
+      "name": "ERROR_DOMAIN",
+      "allowed_messages": [
+        "RESPONSE"
+      ],
+      "value_encoding": "U8",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 8,
+      "name": "ERROR_CODE",
+      "allowed_messages": [
+        "RESPONSE"
+      ],
+      "value_encoding": "U16",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 9,
+      "name": "REQUEST_TOKEN",
+      "allowed_messages": [
+        "REQUEST"
+      ],
+      "value_encoding": "BYTES_16",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 10,
+      "name": "OPERATION_INSTANCE_ID",
+      "allowed_messages": [
+        "RESPONSE",
+        "EVENT"
+      ],
+      "value_encoding": "BYTES_16",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 11,
+      "name": "EVENT_ID",
+      "allowed_messages": [
+        "EVENT"
+      ],
+      "value_encoding": "UTF8",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 12,
+      "name": "EVENT_EPOCH",
+      "allowed_messages": [
+        "EVENT"
+      ],
+      "value_encoding": "U32",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 13,
+      "name": "EVENT_SEQUENCE",
+      "allowed_messages": [
+        "EVENT"
+      ],
+      "value_encoding": "U32",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 14,
+      "name": "TIMESTAMP_UTC_MS",
+      "allowed_messages": [
+        "RESPONSE",
+        "EVENT"
+      ],
+      "value_encoding": "U64",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 15,
+      "name": "STATE_VERSION",
+      "allowed_messages": [
+        "REQUEST",
+        "RESPONSE",
+        "EVENT"
+      ],
+      "value_encoding": "U32",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 16,
+      "name": "PROTOCOL_MINOR",
+      "allowed_messages": [
+        "CONTROL"
+      ],
+      "value_encoding": "U8",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 17,
+      "name": "PROFILE_VERSION",
+      "allowed_messages": [
+        "CONTROL"
+      ],
+      "value_encoding": "U16_PACKED",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 18,
+      "name": "MAX_LOGICAL_MESSAGE",
+      "allowed_messages": [
+        "CONTROL"
+      ],
+      "value_encoding": "U16",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 19,
+      "name": "MAX_INFLIGHT_REQUESTS",
+      "allowed_messages": [
+        "CONTROL"
+      ],
+      "value_encoding": "U8",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 20,
+      "name": "FEATURE_BITMAP",
+      "allowed_messages": [
+        "CONTROL"
+      ],
+      "value_encoding": "U32",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 21,
+      "name": "MODEL_VERSION",
+      "allowed_messages": [
+        "CONTROL"
+      ],
+      "value_encoding": "UTF8",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 22,
+      "name": "CAPABILITY_REVISION",
+      "allowed_messages": [
+        "CONTROL"
+      ],
+      "value_encoding": "U32",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 23,
+      "name": "EVENT_ACK_SEQUENCE",
+      "allowed_messages": [
+        "CONTROL"
+      ],
+      "value_encoding": "U32",
+      "repeated": false,
+      "critical_default": true
+    },
+    {
+      "field_id": 24,
+      "name": "DETAIL",
+      "allowed_messages": [
+        "RESPONSE"
+      ],
+      "value_encoding": "UTF8",
+      "repeated": false,
+      "critical_default": true
+    }
+  ],
+  "resource_kind": [
+    {
+      "value": 1,
+      "name": "PROPERTY"
+    },
+    {
+      "value": 2,
+      "name": "OPERATION"
+    },
+    {
+      "value": 3,
+      "name": "EVENT"
+    }
+  ],
+  "result_status": [
+    {
+      "value": 1,
+      "name": "RECEIVED"
+    },
+    {
+      "value": 2,
+      "name": "ACCEPTED"
+    },
+    {
+      "value": 3,
+      "name": "COMPLETED"
+    },
+    {
+      "value": 4,
+      "name": "FAILED"
+    },
+    {
+      "value": 5,
+      "name": "UNKNOWN"
+    }
+  ],
+  "control_opcodes": [
+    {
+      "value": 1,
+      "name": "SESSION_HELLO",
+      "direction": "controller_to_device"
+    },
+    {
+      "value": 2,
+      "name": "SESSION_ACCEPT",
+      "direction": "device_to_controller"
+    },
+    {
+      "value": 3,
+      "name": "SESSION_REJECT",
+      "direction": "device_to_controller"
+    },
+    {
+      "value": 4,
+      "name": "CAPABILITY_READ",
+      "direction": "controller_to_device"
+    },
+    {
+      "value": 5,
+      "name": "CAPABILITY_DATA",
+      "direction": "device_to_controller"
+    },
+    {
+      "value": 6,
+      "name": "EVENT_ACK",
+      "direction": "controller_to_device"
+    },
+    {
+      "value": 7,
+      "name": "EVENT_REPLAY",
+      "direction": "controller_to_device"
+    },
+    {
+      "value": 8,
+      "name": "OPERATION_STATUS",
+      "direction": "controller_to_device"
+    },
+    {
+      "value": 9,
+      "name": "FLOW_CONTROL",
+      "direction": "bidirectional"
+    },
+    {
+      "value": 10,
+      "name": "SESSION_CLOSE",
+      "direction": "bidirectional"
+    }
+  ]
+}
