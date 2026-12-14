@@ -41,10 +41,11 @@ describe("UDAS resource RESPONSE semantic decoding", () => {
     expect(result).toMatchObject({ ok: true, response: { status: "FAILED", errorDomain: 3, errorCode: 773 } });
   });
 
-  it("rejects invalid status length, unknown status and unexpected error fields", () => {
+  it("rejects invalid status length, unknown status and incomplete error fields", () => {
     expect(parse([...tlv(6, [3, 0])])).toMatchObject({ ok: false, code: "RESPONSE_FIELD_LENGTH" });
     expect(parse([...tlv(6, [99])])).toMatchObject({ ok: false, code: "RESULT_STATUS_UNKNOWN" });
-    expect(parse([...tlv(6, [3]), ...tlv(7, [1])])).toMatchObject({ ok: false, code: "UNEXPECTED_ERROR_FIELDS" });
+    expect(parse([...tlv(6, [3]), ...tlv(7, [1])])).toMatchObject({ ok: false, code: "ERROR_FIELDS_INCOMPLETE" });
+    expect(parse([...tlv(6, [5]), ...tlv(7, [1]), ...tlv(8, [1, 0])])).toMatchObject({ ok: true, response: { status: "UNKNOWN", errorDomain: 1, errorCode: 1 } });
   });
 
   it("rejects non-RESPONSE messages", () => {
