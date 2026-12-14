@@ -84,6 +84,8 @@ jobs:
         run: python tests/test_device_model_schema.py
       - name: Validate vendor extension packages
         run: python -m unittest discover -s tests -p 'test_vendor_extension.py' -v
+      - name: Validate UDAS Integration Package format and safety
+        run: python -m unittest discover -s tests -p 'test_integration_package.py' -v
       - name: Run vendor extension semantic validator
         run: python tests/validate_vendor_extension.py
       - name: Validate protocol golden vectors
