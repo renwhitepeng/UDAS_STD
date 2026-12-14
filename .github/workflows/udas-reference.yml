@@ -12,12 +12,12 @@ on:
       - 'README.md'
       - 'CHANGELOG.md'
       - 'tests/**'
-      - 'reference/python/**'
-      - 'reference/kotlin/**'
       - '.github/workflows/udas-reference.yml'
   pull_request:
     paths:
       - 'reference/c/**'
+      - 'reference/python/**'
+      - 'reference/kotlin/**'
       - 'docs/**'
       - 'schemas/**'
       - 'examples/**'
