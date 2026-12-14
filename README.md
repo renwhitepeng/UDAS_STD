@@ -71,7 +71,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [厂商扩展包语义验证器](tests/validate_vendor_extension.py)
 - [C 参考编解码器与 BLE 分片重组器](reference/c/README.md)
 - [Python 通用参考 SDK](reference/python/README.md)
-- Python SDK 已提供 UIP Loader/SQLite Registry、兼容性评估、DeviceDiscovery 结果归一化、PackageResolver、多设备 RuntimeManager 和可选诊断 Trace；原生 BLE 扫描/Transport 与真机互操作仍由平台适配器完成。
+- Python SDK 已提供 UIP Loader/SQLite Registry、兼容性评估、DeviceDiscovery 结果归一化、PackageResolver、多设备 RuntimeManager、可选诊断 Trace、BLE 分片/重组及后端驱动的 GATT Transport 编排参考实现；Windows/Android/iOS 原生 BLE 后端与真机互操作仍待完成。
 - [Kotlin 独立参考实现](reference/kotlin/README.md)
 - [Android BLE 安全适配器](reference/android/README.md)
 - [iOS CoreBluetooth 安全适配器](reference/ios/README.md)
