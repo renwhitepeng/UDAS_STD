@@ -6,6 +6,7 @@ on:
       - 'reference/c/**'
       - 'schemas/**'
       - 'examples/**'
+      - 'docs/**'
       - 'tests/**'
       - '.github/workflows/udas-reference.yml'
   pull_request:
@@ -31,6 +32,10 @@ jobs:
         run: python -m pip install jsonschema
       - name: Validate device model schema
         run: python tests/test_device_model_schema.py
+      - name: Validate vendor extension packages
+        run: python -m unittest discover -s tests -p 'test_vendor_extension.py' -v
+      - name: Run vendor extension semantic validator
+        run: python tests/validate_vendor_extension.py
       - name: Validate protocol golden vectors
         run: python tests/test_vectors.py
       - name: Validate JSON artifacts
