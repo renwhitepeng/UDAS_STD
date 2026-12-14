@@ -72,4 +72,4 @@ UDAS 不应先分配一段 CMD 数值，再把设备能力塞入编号区间。�
 - 可生成的 SDK 类型和接口；
 - 正常、边界和错误测试向量。
 
-具体 Schema 格式、标识编码和命令表将在模型评审后确定。
+资源统一标识、Property/Operation/Event 的生命周期和 Capability 关联见 [第 13 章](13-device-resource-model.md)。逻辑消息承载见 [第 12 章](12-message-framing.md)。标准与厂商标识的具体数值分配仍由注册表治理，不在本章临时分配。
