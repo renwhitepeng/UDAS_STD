@@ -94,11 +94,11 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 
 ### EVENT
 
-负载至少表达 Event 标识、Event Sequence 和事件数据；必要时包含时间信息、可靠性等级及补取语义。Event Sequence 的作用域、位宽、回绕、持久化和确认策略必须统一定义。
+负载至少表达 Event 标识和符合其 payload_schema 的事件数据。基础 BEST_EFFORT Event 不要求 Event Sequence。只有声明 SEQUENCED/REPLAYABLE 可选可靠性扩展时，才携带并遵循该扩展定义的序号、流/epoch、确认和恢复语义。
 
 ### CONTROL
 
-仅用于协议自身控制，例如会话初始化、能力发现、流控、事件确认和恢复查询。每条 CONTROL 必须携带且仅携带一个 CONTROL_OPCODE 字段；该字段的 Field ID 为 0x0001，其 Value 为 U16 little-endian 操作码。CONTROL_OPCODE 与 Field ID 是不同编号空间。产品业务动作不得伪装成 CONTROL。SESSION_HELLO、SESSION_ACCEPT、SESSION_REJECT 在协商阶段使用 Transaction ID=0；其他 CONTROL 操作的事务关联规则以第 17 章注册表为准，尚未定义的规则在冻结前必须补齐。
+仅用于不能通过 Protocol Info 或通用资源交互表达的协议/会话控制。基础路径不要求独立的能力发现、流控、事件确认、事件补取、操作状态查询或会话关闭 CONTROL 操作。每条实际使用的 CONTROL 必须携带且仅携带一个 CONTROL_OPCODE 字段；该字段的 Field ID 为 0x0001，其 Value 为 U16 little-endian 操作码。CONTROL_OPCODE 与 Field ID 是不同编号空间。产品业务动作不得伪装成 CONTROL。最小握手候选 SESSION_HELLO、SESSION_ACCEPT、SESSION_REJECT 使用 Transaction ID=0；其他可选 CONTROL 扩展必须自行定义事务关联规则，未定义的候选操作不得实现为跨厂商标准行为。
 
 ## 12.6 BLE 分片边界
 
