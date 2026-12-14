@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-from enum import Enum
 import time
 
 from .async_transport import AsyncTransportAdapter, AsyncTransportError
@@ -10,6 +9,7 @@ from .client import ResourceClient
 from .codec import MessageType, ProtocolError, decode_message
 from .device_model import DeviceModel
 from .integration_package import IntegrationPackage
+from .runtime import RuntimeState
 
 
 class AsyncDeviceRuntime:
@@ -310,11 +310,3 @@ class AsyncDeviceRuntime:
                 self._set_state(RuntimeState.DISCONNECTED)
 
 
-class RuntimeState(str, Enum):
-    DISCONNECTED = "DISCONNECTED"
-    CONNECTING = "CONNECTING"
-    CONNECTED = "CONNECTED"
-    BOOTSTRAPPING = "BOOTSTRAPPING"
-    READY = "READY"
-    CLOSING = "CLOSING"
-    FAILED = "FAILED"
