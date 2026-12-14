@@ -18,6 +18,13 @@ int main(void) {
     const uint8_t control_without_opcode[] = {0x01,0x04,0x00,0x0C,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
     const uint8_t control_bad_opcode_length[] = {0x01,0x04,0x00,0x0C,0x05,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x01,0x80,0x01,0x00,0x01};
     const uint8_t control_valid[] = {0x01,0x04,0x00,0x0C,0x06,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x01,0x80,0x02,0x00,0x01,0x00};
+    const uint8_t protocol_info_valid[] = {1,8,1,0,1,0,0x00,0x10};
+    const uint8_t protocol_info_extended[] = {1,9,1,1,1,0,0x00,0x10,0xAA};
+    const uint8_t protocol_info_bad_version[] = {2,8,1,0,1,0,0x00,0x10};
+    const uint8_t protocol_info_bad_length[] = {1,9,1,0,1,0,0x00,0x10};
+    const uint8_t protocol_info_zero_major[] = {1,8,0,0,1,0,0x00,0x10};
+    const uint8_t protocol_info_small_limit[] = {1,8,1,0,1,0,0x00,0x08};
+    udas_protocol_info_t info;
     udas_message_view_t view;
     udas_tlv_view_t tlv;
     size_t offset;
@@ -44,5 +51,16 @@ int main(void) {
     assert(udas_decode_message(control_without_opcode, sizeof(control_without_opcode), &view) == UDAS_ERR_CONTROL_OPCODE);
     assert(udas_decode_message(control_bad_opcode_length, sizeof(control_bad_opcode_length), &view) == UDAS_ERR_CONTROL_OPCODE);
     assert(udas_decode_message(control_valid, sizeof(control_valid), &view) == UDAS_OK);
+
+    assert(udas_decode_protocol_info(protocol_info_valid, sizeof(protocol_info_valid), &info) == UDAS_OK);
+    assert(info.protocol_major == 1u && info.profile_major == 1u && info.max_logical_message == 4096u);
+    assert(udas_protocol_info_is_base_compatible(&info) == 1);
+    assert(udas_decode_protocol_info(protocol_info_extended, sizeof(protocol_info_extended), &info) == UDAS_OK);
+    assert(info.extensions_length == 1u && info.extensions[0] == 0xAAu);
+    assert(udas_decode_protocol_info(protocol_info_bad_version, sizeof(protocol_info_bad_version), &info) == UDAS_ERR_VERSION);
+    assert(udas_decode_protocol_info(protocol_info_bad_length, sizeof(protocol_info_bad_length), &info) == UDAS_ERR_LENGTH);
+    assert(udas_decode_protocol_info(protocol_info_zero_major, sizeof(protocol_info_zero_major), &info) == UDAS_ERR_HEADER);
+    assert(udas_decode_protocol_info(protocol_info_small_limit, sizeof(protocol_info_small_limit), &info) == UDAS_OK);
+    assert(udas_protocol_info_is_base_compatible(&info) == 0);
     return 0;
 }
