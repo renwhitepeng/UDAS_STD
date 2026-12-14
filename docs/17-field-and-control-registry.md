@@ -128,8 +128,8 @@ CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在
 3. 除本节明确规定外，CONTROL 消息不得携带业务 Resource ID 或业务参数。
 4. CONTROL 消息的字段必需性、参数布局、错误响应和幂等规则必须由对应 Opcode 的定义补充；未定义的字段不得由实现自行赋予跨厂商语义。
 5. 只有 Profile 要求显式握手时，SESSION_HELLO、SESSION_ACCEPT、SESSION_REJECT 才使用 Transaction ID=0；它们不得成为所有设备的强制握手流程。
-6. EVENT_ACK、EVENT_REPLAY、OPERATION_STATUS、FLOW_CONTROL 和 SESSION_CLOSE 均不是基础 Profile 必需操作。任何实现若声明支持其中一项，必须遵循该扩展单独定义并验证的字段、状态、关联和错误规则；本注册表当前提案不足以作为完整线缆定义。
-7. CAPABILITY_READ/CAPABILITY_DATA 不构成基础模型发现机制。基础模型发现使用通用 REQUEST/RESPONSE 读取 well-known model Property；其当前提案标识为 `org.udas.core.device_model`，编码为 UTF8_JSON；具体内容和边界见第 13 章及 `schemas/core-resource-conventions.json`。该提案仍须经 MCU、Android、iOS 互操作验证后冻结。
+6. EVENT_ACK、EVENT_REPLAY、OPERATION_STATUS、FLOW_CONTROL 和 SESSION_CLOSE 当前没有分配 CONTROL_OPCODE；不得把已撤回的候选名称当作标准操作实现。若未来有真实互操作需求，必须先定义独立扩展及完整线缆 Schema，再进行编号分配。
+7. 不分配 CAPABILITY_READ/CAPABILITY_DATA。基础模型发现使用通用 REQUEST/RESPONSE 读取 well-known model Property `org.udas.core.device_model`，编码为 UTF8_JSON；具体内容和边界见第 13 章及 `schemas/core-resource-conventions.json`。该提案仍须经 MCU、Android、iOS 互操作验证后冻结。
 8. CONTROL 操作不得用于绕过 Property/Operation/Event 资源模型执行厂商业务动作。
 
 ### 17.6.2 操作细则状态
