@@ -22,6 +22,35 @@ python -m pip install -r reference/python/requirements.txt
 PYTHONPATH=reference/python python -m unittest discover -s reference/python/tests -v
 ```
 
+## Minimal usage
+
+Load the same Device Model on either side; application code supplies only resource handlers:
+
+```python
+from udas_sdk import DeviceModel, PropertyBinding, ResourceClient, ResourceServer
+
+model = DeviceModel.from_file(
+    "device-model.json",
+    "schemas/device-model.schema.json",
+)
+
+controller = ResourceClient(model)
+device = ResourceServer(
+    model,
+    properties={
+        "com.vendor.device.level": PropertyBinding(
+            read=lambda: 3,
+            write=lambda value, expected_version: apply_level(value, expected_version),
+        )
+    },
+    operations={
+        "com.vendor.device.start_cycle": lambda arguments, request_token: run_cycle(arguments)
+    },
+)
+```
+
+For a state-versioned Property, the read handler returns `PropertyReadResult(value, state_version)`; the write handler returns `PropertyWriteResult(value, state_version)` and must atomically compare the expected version before applying the write.
+
 ## Deliberate boundaries
 
 The SDK does not implement Android/iOS BLE APIs, security pairing, UI behavior or a product-specific application. The C reference layer provides bounded fragment reassembly. A platform BLE adapter supplies complete logical messages to this SDK. Advanced ACK/replay, operation-status polling and mandatory session handshake are not part of the baseline path.
