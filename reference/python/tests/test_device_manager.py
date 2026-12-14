@@ -154,6 +154,10 @@ class PackageResolverTests(unittest.TestCase):
         ).resolve(descriptor())
         self.assertEqual(result.compatibility["status"], "COMPATIBLE")
 
+    def test_rejects_malformed_host_sdk_capability_list(self):
+        with self.assertRaisesRegex(ProtocolError, "sdk_capabilities"):
+            PackageResolver(FakeRegistry([]), sdk_version="0.1.0", sdk_capabilities="resource.read")
+
     def test_incompatible_firmware_is_blocked(self):
         package = FakePackage()
         with self.assertRaisesRegex(ProtocolError, "INCOMPATIBLE"):
