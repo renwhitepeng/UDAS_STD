@@ -229,9 +229,8 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
 
     async def _fail(self, error: BaseException) -> None:
         was_connected = self._connected
-        await self._close_client()
         self._connected = False
-        self._subscribed = False
+        await self._close_client()
         self._reassembler = None
         self._client = None
         self._record("ERROR", outcome="ERROR", detail=str(error))
@@ -284,6 +283,7 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
     async def _close_client(self) -> None:
         client = self._client
         was_subscribed = self._subscribed
+        self._subscribed = False
         if client is None:
             return
         try:
@@ -301,9 +301,8 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
         if self._client is None and not self._connected:
             return
         was_connected = self._connected
-        await self._close_client()
         self._connected = False
-        self._subscribed = False
+        await self._close_client()
         self._reassembler = None
         self._client = None
         self._mtu = None
