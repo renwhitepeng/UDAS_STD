@@ -80,7 +80,7 @@ UDAS 定义一个跨品类、可选实现的通用逻辑电源 Property：
 
 设备模型较小时，应以一个有界模型文档返回。分页、快照、游标、摘要和模型增量同步均为按需可选能力，不得成为小型设备的基础实现义务。
 
-模型引导复用通用资源读取路径。well-known bootstrap Property 为只读 `org.udas.core.device_model`，通过普通 PROPERTY Read 返回完整设备模型。逻辑值为 Device Model 对象，线上编码为 UTF8_JSON（严格 UTF-8 JSON 字节），并按第 20 章根值包装规则放入 RESPONSE RESULT。模型必须符合 `schemas/device-model.schema.json`。当前工程上限提案为 JSON 文档 4000 octets、逻辑消息 4096 octets；仍须通过 MCU/Android/iOS 测试后冻结。基础路径一次返回完整模型，不强制分页。不得同时强制实现独立 Capability CONTROL 事务系统。
+模型引导复用通用资源读取路径。所有符合 UDAS BLE Base Profile 的设备 MUST 暴露只读 well-known bootstrap Property `org.udas.core.device_model`，通过普通 PROPERTY Read 返回完整设备模型；该 Property 不属于厂商业务 Capability，也不重复出现在返回的模型文档中。逻辑值为 Device Model 对象，线上编码为 UTF8_JSON（严格 UTF-8 JSON 字节），并按第 20 章根值包装规则放入 RESPONSE RESULT。模型必须符合 `schemas/device-model.schema.json`。当前工程上限提案为 JSON 文档 4000 octets、逻辑消息 4096 octets；仍须通过 MCU/Android/iOS 测试后冻结。基础路径一次返回完整模型，不强制分页。不得同时强制实现独立 Capability CONTROL 事务系统。
 
 ## 5. CONTROL 操作的最小化决策
 
