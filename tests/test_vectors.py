@@ -7,6 +7,7 @@ vectors = json.loads((ROOT / 'tests/vectors/basic-message.json').read_text(encod
 registry = json.loads((ROOT / 'schemas/field-registry.json').read_text(encoding='utf-8'))
 known_fields = {item['field_id']: item for item in registry['fields']}
 known_opcodes = {item['value'] for item in registry['control_opcodes']}
+MESSAGE_NAMES = {1: 'REQUEST', 2: 'RESPONSE', 3: 'EVENT', 4: 'CONTROL'}
 
 
 def parse_tlv_sequence(raw, top_level=False, message_type=None):
@@ -57,7 +58,7 @@ def parse_message(raw):
     if msg_type in (3, 4) and txid != 0:
         raise ValueError('event/control transaction id must be zero')
 
-    fields = parse_tlv_sequence(raw[12:], top_level=True, message_type=msg_type)
+    fields = parse_tlv_sequence(raw[12:], top_level=True, message_type=MESSAGE_NAMES[msg_type])
 
     fixed_lengths = {
         1: 2, 2: 1, 6: 1, 7: 1, 8: 2, 9: 16, 10: 16,
