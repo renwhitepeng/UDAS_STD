@@ -1,0 +1,422 @@
+# UDAS Vendor Extension Specification
+
+**Document ID:** UDAS-VES  
+**Version:** 0.1.0  
+**Status:** Public Proposal  
+**Audience:** Device manufacturers, firmware vendors, gateway vendors, SDK and platform implementers  
+**Normative language:** The terms MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as normative requirements.
+
+## 1. Purpose
+
+This specification defines how a manufacturer describes and exposes device-specific business capabilities through UDAS.
+
+UDAS standardizes the device communication and interoperability mechanisms. It does not attempt to enumerate or standardize product business functions. Manufacturers define the business meaning, parameters, modes, algorithms and workflows of their products; UDAS defines the common structures and protocol behavior used to describe and exchange them.
+
+Examples of manufacturer-defined functions include temperature setting, brightness adjustment, operating modes, self-cleaning, sleep curves, calibration routines and proprietary automation. These examples are illustrative and are not UDAS standard capabilities.
+
+This document is independently consumable by manufacturers. It is intended to be used together with the applicable UDAS Core Protocol, Device Resource Model, Data Type and Value Semantics, Security, Error Handling, Version Compatibility and BLE Profile specifications. Where a referenced core specification is still a proposal, implementations MUST identify the exact revision they implement.
+
+## 2. Scope and design boundary
+
+### 2.1 UDAS defines
+
+UDAS defines the interoperable technical contract, including:
+
+- transport/profile mapping, session establishment and protocol negotiation;
+- message framing, message types, transaction correlation and fragmentation;
+- common resource kinds: Property, Operation and Event;
+- capability and resource description containers;
+- data types, wire encoding, length limits and value validation;
+- common request/response, asynchronous operation and event-delivery behavior;
+- common error representation, security metadata and authorization enforcement points;
+- identifier syntax constraints, namespace isolation and compatibility rules.
+
+### 2.2 Manufacturers define
+
+The manufacturer defines, documents and maintains:
+
+- business capability identifiers and their meanings;
+- business resource identifiers and names;
+- Property meanings, units where applicable, ranges and defaults;
+- Operation names, input parameters, results, preconditions and business effects;
+- Event names, payloads and triggering conditions;
+- business enumerations, mode values, profiles, algorithms and workflows;
+- dependencies between proprietary capabilities and product configuration;
+- manufacturer-specific error details, provided they use the UDAS error envelope and do not redefine core errors.
+
+A function does not become a UDAS-standard function merely because multiple products or manufacturers implement something with a similar name. Cross-manufacturer semantic standardization, if needed, is a separate industry specification or a separately governed future UDAS work item; it MUST NOT be assumed by this document.
+
+### 2.3 Separation rule
+
+A manufacturer MUST NOT alter, replace or reinterpret a UDAS core message, field, resource kind, status, error-domain rule, security rule or wire encoding to express a business feature. Business definitions MUST be carried as manufacturer extension metadata and resources using the core-defined mechanisms.
+
+## 3. Conformance
+
+A conforming Vendor Extension Package:
+
+1. uses a valid manufacturer namespace;
+2. declares package, capability and resource versions;
+3. uses only the UDAS-defined resource kinds and schema conventions;
+4. defines complete schemas and constraints for all exposed values and payloads;
+5. declares access, security and authorization requirements;
+6. defines Operation execution, idempotency, timeout and cancellation behavior where applicable;
+7. defines Event sequencing and reliability behavior where applicable;
+8. obeys core message-size, fragmentation, transaction and flow-control limits;
+9. handles unknown optional extension content safely;
+10. provides machine-readable definitions and conformance test vectors.
+
+A device MUST NOT advertise a capability whose declared behavior it cannot implement in the current configuration and firmware state.
+
+## 4. Namespaces and identifiers
+
+### 4.1 Namespace ownership
+
+Each manufacturer MUST use a namespace under a DNS domain it owns or is authorized to use, expressed in reverse-domain form. For example, a manufacturer owning `example.com` may use `com.example`.
+
+The example namespace is illustrative only. A manufacturer MUST NOT use another organization's domain or a namespace that it cannot substantiate.
+
+A manufacturer MAY define sub-namespaces for product lines or teams, for example `com.example.homeclimate` or `com.example.robotics`. Namespace ownership and delegation are the manufacturer's responsibility.
+
+### 4.2 Identifier form
+
+Capability and resource identifiers MUST be globally distinguishable and MUST be case-sensitive. The recommended form is:
+
+- Capability: `<namespace>.<capability-name>`
+- Resource: `<namespace>.<capability-name>.<resource-name>`
+
+Examples:
+
+- `com.example.climate_control`
+- `com.example.climate_control.target_temperature`
+- `com.example.climate_control.set_temperature`
+- `com.example.climate_control.operating_mode`
+
+Identifiers MUST use stable ASCII characters. The recommended character set is lowercase letters, digits, underscore and period. Identifiers MUST NOT contain whitespace. A manufacturer MUST NOT change the meaning of an identifier after publication and MUST NOT reuse a retired identifier for a different meaning.
+
+Human-readable labels MAY be localized and MUST NOT be used as protocol identifiers.
+
+### 4.3 Identifier roles
+
+The following identifiers are distinct and MUST NOT be conflated:
+
+| Identifier | Meaning | Defined by |
+|---|---|---|
+| `capability_id` | A business capability contract | Manufacturer |
+| `resource_id` | A Property, Operation or Event instance definition | Manufacturer |
+| `field_id` | A field in the UDAS protocol encoding | UDAS core registry |
+| `transaction_id` | Correlation identifier for a protocol transaction | UDAS core protocol |
+| `operation_instance_id` | Identifier for one accepted asynchronous operation instance | UDAS core protocol behavior |
+
+A manufacturer MUST NOT invent a private `field_id` by placing a business resource identifier into a core protocol field. Business resource identifiers are carried in the core-defined resource identifier field.
+
+### 4.4 No collision or shadowing
+
+A manufacturer extension MUST NOT use a UDAS-reserved namespace, redefine a UDAS core identifier, or shadow another manufacturer's namespace. A receiver MUST treat identifiers as opaque strings except for the syntax and namespace checks defined by the applicable core specification.
+
+## 5. Capability package
+
+### 5.1 Required information
+
+Each capability definition MUST include:
+
+- `capability_id`;
+- `version`;
+- a stable machine-readable description;
+- a human-readable name and description;
+- the resource definitions exposed by the capability;
+- dependencies and configuration conditions, if any;
+- security and authorization requirements;
+- lifecycle status (active or deprecated);
+- compatibility and migration notes when applicable.
+
+A device model MUST advertise the exact capability identifier and supported version. It MUST NOT imply support based only on product model name, marketing name or firmware family.
+
+### 5.2 Resource ownership
+
+Every resource definition MUST belong to exactly one capability definition in the package. A resource MAY be referenced by more than one device model, but its identifier and semantics MUST remain identical.
+
+A device MAY expose only a subset of a capability's optional resources if the capability definition explicitly marks them optional. Required resources MUST be present whenever the capability is advertised.
+
+### 5.3 Static and dynamic availability
+
+If capability availability depends on region, accessory, subscription, user configuration, hardware variant or runtime state, the package MUST describe the condition and how the device reports current availability. A device MUST NOT silently remove a previously advertised required resource during an active session. Dynamic changes MUST follow the core model-change notification or rediscovery procedure.
+
+## 6. Resource definitions
+
+A manufacturer MUST use only the core-defined resource kinds.
+
+### 6.1 Property
+
+A Property represents a readable, observable or configurable value. Its definition MUST specify:
+
+- `resource_id` and `resource_type: property`;
+- `value_schema`;
+- read, write and observe permissions;
+- whether the value represents state, configuration or a setpoint;
+- value range, enumeration, unit, resolution and encoding constraints as applicable;
+- update behavior and state-version semantics;
+- default and absent-value semantics;
+- security and authorization requirements.
+
+A write request being received or accepted MUST NOT be described as proof that the value has already taken effect. The implementation MUST use the core-defined response and state-update semantics to distinguish receipt, acceptance and application.
+
+### 6.2 Operation
+
+An Operation represents an action requested by a Controller. Its definition MUST specify:
+
+- `resource_id` and `resource_type: operation`;
+- `input_schema` and `result_schema` (and `progress_schema` when progress is exposed);
+- synchronous or asynchronous execution;
+- preconditions and business effects;
+- idempotency and request-token requirements;
+- concurrency and rate limits;
+- timeout and cancellation behavior;
+- result-retention and post-disconnection status behavior;
+- partial-effect behavior, if partial completion is possible;
+- security and authorization requirements.
+
+A manufacturer MUST document the business effect precisely enough that a client can understand what it is requesting. The UDAS core controls the transport and operation lifecycle; it does not define the business meaning of the action.
+
+### 6.3 Event
+
+An Event represents a fact or occurrence published by the device. Its definition MUST specify:
+
+- `resource_id` and `resource_type: event`;
+- `payload_schema`;
+- trigger conditions;
+- sequence scope and timestamp quality;
+- reliability class and replay behavior;
+- retention limits and expiry behavior;
+- duplicate handling and recovery behavior;
+- security and authorization requirements.
+
+A manufacturer MUST NOT claim replayable delivery unless the device implements the corresponding retention and replay contract.
+
+## 7. Data schemas and value semantics
+
+All manufacturer schemas MUST follow the UDAS Data Type and Value Semantics specification.
+
+At minimum:
+
+- every field MUST have an explicit logical type;
+- the wire representation MUST be unambiguous;
+- numeric range, precision, resolution and unit MUST be declared where applicable;
+- string and binary maximum lengths MUST be declared;
+- optional, absent and null values MUST have distinct, documented meanings;
+- enumerations MUST define stable values and unknown-value behavior;
+- arrays and nested objects MUST define size and depth limits;
+- invalid values MUST be rejected according to the core validation rules.
+
+Manufacturers MUST NOT rely on language-specific native structure layout, implicit endianness, implicit floating-point behavior or undocumented rounding.
+
+### 7.1 Enumeration evolution
+
+Manufacturers MAY define any business enumeration required by their product. Enumeration values MUST be stable and MUST NOT be reassigned to a different meaning.
+
+A receiver that encounters an unknown optional enumeration value MUST preserve or safely report the unknown value where possible; it MUST NOT silently reinterpret it as a different known value. A receiver MUST NOT execute a business action based on an unknown value. The capability definition MUST state whether unknown values are rejectable, display-only or safely ignorable.
+
+Adding a new enumeration value is compatible only if older receivers can safely handle unknown values under the declared policy. Otherwise, the manufacturer MUST increment the relevant compatibility version or provide a negotiated capability variant.
+
+### 7.2 Units
+
+Where a value represents a physical quantity, the manufacturer MUST declare its quantity kind and unit using the unit conventions required by the applicable UDAS Value Semantics revision. A manufacturer MUST NOT silently change a resource's unit or scale without an incompatible version change.
+
+## 8. Vendor-defined metadata
+
+A manufacturer MAY include additional descriptive metadata, but it MUST NOT alter the meaning of core-defined fields.
+
+Vendor metadata MUST be namespaced and MUST be optional unless the capability explicitly requires a receiver to understand it. Unknown optional metadata MUST be safely ignorable. Metadata that changes execution behavior MUST be represented as a typed resource/schema field or a separately versioned capability contract, not as an undocumented free-form hint.
+
+Implementations MUST distinguish descriptive metadata (for example, display label, icon hint or help text) from normative behavior (for example, a safety precondition or operation effect). Normative behavior MUST be machine-readable or explicitly documented as a manufacturer-specific requirement.
+
+## 9. Security and privacy
+
+A manufacturer MUST declare the applicable link encryption, link authentication, bonding and application authorization requirements using the orthogonal security model defined by UDAS.
+
+The device MUST enforce authorization locally. A client-side UI restriction is not an authorization control.
+
+Manufacturers SHOULD apply least privilege at resource level. Read access, write access, Operation invocation and Event subscription MAY have different authorization requirements.
+
+A manufacturer MUST NOT place passwords, long-lived secrets, access tokens, private keys or unnecessary personal data in capability descriptions, resource identifiers, diagnostic strings or ordinary Event payloads.
+
+Sensitive values MUST use the core-defined protected transport and access-control mechanisms. Error and diagnostic details MUST NOT disclose secrets or bypass authorization.
+
+## 10. Versioning and compatibility
+
+### 10.1 Version fields
+
+A capability MUST carry an explicit version. This specification recommends semantic versioning:
+
+- MAJOR: incompatible change to meaning, required resources, schema constraints, units, security requirements or behavior;
+- MINOR: backward-compatible addition of optional resources, optional fields or supported values under a safe unknown-value policy;
+- PATCH: correction that does not change the machine-observable contract.
+
+If a manufacturer chooses another versioning scheme, it MUST publish an explicit compatibility mapping.
+
+### 10.2 Compatibility rules
+
+A manufacturer MUST NOT:
+
+- change the meaning of a published identifier;
+- change a unit, scale, enum meaning or side effect without an incompatible version;
+- remove a required resource in a compatible release;
+- weaken security requirements without an incompatible version and explicit migration plan;
+- make an optional field required without an incompatible version.
+
+A device MUST advertise the versions it actually supports. A Controller MUST NOT assume that two versions are compatible merely because their identifiers match.
+
+### 10.3 Deprecation
+
+A deprecated capability or resource MUST remain identifiable. The manufacturer MUST publish a replacement, migration guidance and a reasonable support window where practical. Retired identifiers MUST NOT be recycled.
+
+## 11. Errors and diagnostics
+
+Business-specific failures MUST use the UDAS core error envelope and error-domain rules. A manufacturer MAY define vendor-specific error codes only in the vendor error namespace or range explicitly permitted by the applicable UDAS Error Registry.
+
+Each vendor error SHOULD state:
+
+- stable code and symbolic name;
+- whether retry is safe;
+- optional retry delay;
+- affected resource or input field;
+- whether the operation may have partially taken effect;
+- a safe diagnostic message.
+
+A vendor-specific error MUST NOT redefine a core error code or core status.
+
+## 12. Resource limits and transport behavior
+
+A manufacturer MUST declare or obey the applicable limits for:
+
+- maximum logical message and payload size;
+- maximum resource-definition size;
+- maximum schema nesting depth and collection length;
+- maximum concurrent requests and operations;
+- maximum subscriptions and event retention;
+- fragmentation and reassembly;
+- timeout and flow-control behavior.
+
+A manufacturer MUST NOT assume a fixed BLE ATT MTU or a fixed application payload size. It MUST use the negotiated limits and the applicable UDAS fragmentation rules. Large capability packages SHOULD support bounded chunking or pagination as specified by the core protocol.
+
+## 13. Device model example
+
+The following is an illustrative package fragment. The exact top-level device-model envelope and schema keywords MUST follow the version of the UDAS machine-readable Device Model Schema adopted by the implementation. This example intentionally defines business semantics under a manufacturer namespace.
+
+```json
+{
+  "capabilities": [
+    {
+      "capability_id": "com.example.climate_control",
+      "version": "1.2.0",
+      "name": "Climate control",
+      "description": "Manufacturer-defined climate control functions",
+      "status": "active",
+      "resources": [
+        {
+          "resource_id": "com.example.climate_control.target_temperature",
+          "resource_type": "property",
+          "name": "Target temperature",
+          "value_schema": {
+            "type": "number",
+            "minimum": 16,
+            "maximum": 30,
+            "unit": "Cel"
+          },
+          "access": {
+            "readable": true,
+            "writable": true,
+            "observable": true
+          },
+          "write_semantics": "setpoint"
+        },
+        {
+          "resource_id": "com.example.climate_control.set_operating_mode",
+          "resource_type": "operation",
+          "name": "Set operating mode",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": ["auto", "cool", "heat", "dry", "fan"]
+              }
+            },
+            "required": ["mode"],
+            "additionalProperties": false
+          },
+          "result_schema": {
+            "type": "object",
+            "properties": {
+              "applied": { "type": "boolean" }
+            },
+            "required": ["applied"],
+            "additionalProperties": false
+          },
+          "execution": "synchronous",
+          "idempotency": "idempotent"
+        },
+        {
+          "resource_id": "com.example.climate_control.filter_maintenance_required",
+          "resource_type": "event",
+          "name": "Filter maintenance required",
+          "payload_schema": {
+            "type": "object",
+            "properties": {
+              "remaining_hours": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              }
+            },
+            "required": ["remaining_hours"],
+            "additionalProperties": false
+          },
+          "reliability": "sequenced",
+          "replay_supported": false
+        }
+      ]
+    }
+  ]
+}
+```
+
+The values and schemas above are illustrative manufacturer business definitions, not UDAS-standard business functions. A production package MUST include every required field from the adopted machine-readable schema, including the applicable security, lifecycle, encoding and operation/event semantics.
+
+## 14. Manufacturer implementation checklist
+
+Before shipping a UDAS-enabled product, the manufacturer SHOULD verify:
+
+- [ ] Every capability and resource uses a namespace the manufacturer controls.
+- [ ] Every advertised capability version is implemented by the device.
+- [ ] Every resource has a unique stable identifier and correct resource kind.
+- [ ] Every Property has complete value and access semantics.
+- [ ] Every Operation has complete input, result, lifecycle, idempotency and security semantics.
+- [ ] Every Event has complete payload, sequence, reliability and retention semantics.
+- [ ] Every schema has explicit types, bounds, units, lengths and unknown-value behavior.
+- [ ] Vendor metadata cannot override core protocol semantics.
+- [ ] Unknown optional extensions are handled safely.
+- [ ] Authorization is enforced by the device.
+- [ ] Capability discovery, pagination, fragmentation and resource limits are tested.
+- [ ] Positive, negative, boundary, malformed-input, compatibility and reconnect test vectors are provided.
+- [ ] The package is validated against the exact UDAS schema and specification revisions claimed by the product.
+
+## 15. Relationship to other UDAS documents
+
+This specification does not replace the UDAS Core Protocol. Implementers MUST also follow the applicable revisions of:
+
+- UDAS Standard Overview and Architecture;
+- Communication Protocol and BLE Profile;
+- Message Framing and Fragmentation;
+- Device Resource Model;
+- Data Types and Value Semantics;
+- Capability System;
+- Error Handling and Error Registry;
+- Security;
+- Version Compatibility;
+- Conformance and Interoperability Testing.
+
+If this document conflicts with a core protocol rule, the core protocol rule governs protocol behavior. This document governs the manufacturer-specific business extension contract within that protocol.
+
+## 16. Change history
+
+- 0.1.0: Initial public proposal establishing the separation between UDAS technical interoperability mechanisms and manufacturer-defined business capabilities.
