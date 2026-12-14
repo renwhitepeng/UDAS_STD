@@ -3,6 +3,22 @@ import XCTest
 
 private struct TestPeripheral: IOSPeripheralHandle {
     let identifier: UUID
+    func testThrowingTrustedProvidersFailClosed() {
+        let registry = IOSGattConnectionRegistry()
+        registry.register(connectionID: "c1", peripheral: TestPeripheral(identifier: UUID()))
+        let source = IOSPlatformSecuritySource(
+            connections: registry,
+            linkSecurity: ThrowingLinkProvider(),
+            principals: ThrowingPrincipalProvider()
+        )
+        let snapshot = source.snapshot(connectionID: "c1")
+        XCTAssertEqual(snapshot?.linkEncrypted, false)
+        XCTAssertEqual(snapshot?.linkAuthenticated, false)
+        XCTAssertNil(snapshot?.principalID)
+        XCTAssertEqual(snapshot?.roles, [])
+        XCTAssertEqual(snapshot?.bonded, false)
+    }
+
 }
 private struct LinkProvider: IOSTrustedLinkSecurityProviding {
     let value: IOSLinkSecurityFacts?
@@ -11,6 +27,16 @@ private struct LinkProvider: IOSTrustedLinkSecurityProviding {
 private struct PrincipalProvider: IOSTrustedPrincipalProviding {
     let value: IOSPrincipalFacts?
     func principal(connectionID: String) -> IOSPrincipalFacts? { value }
+}
+private struct ThrowingLinkProvider: IOSTrustedLinkSecurityProviding {
+    func facts(connectionID: String, peripheral: IOSPeripheralHandle) throws -> IOSLinkSecurityFacts? {
+        throw NSError(domain: "test", code: 1)
+    }
+}
+private struct ThrowingPrincipalProvider: IOSTrustedPrincipalProviding {
+    func principal(connectionID: String) throws -> IOSPrincipalFacts? {
+        throw NSError(domain: "test", code: 2)
+    }
 }
 
 final class IOSPlatformSecuritySourceTests: XCTestCase {
