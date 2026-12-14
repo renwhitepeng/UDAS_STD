@@ -66,6 +66,7 @@ class IntegrationPackage:
         self.trust_status = trust_status
         self.package_id = manifest["package_id"]
         self.package_version = manifest["package_version"]
+        self._validation_token = _validation_token
         self._validated = _validation_token is _VALIDATION_TOKEN
         self._integrity_digest = self._calculate_integrity_digest() if self._validated else None
 
@@ -76,13 +77,15 @@ class IntegrationPackage:
             "artifacts": {name: hashlib.sha256(payload).hexdigest()
                           for name, payload in sorted(self.artifacts.items())},
             "trust_status": self.trust_status,
+            "package_id": self.package_id,
+            "package_version": self.package_version,
         }
         encoded = json.dumps(snapshot, ensure_ascii=False, sort_keys=True,
                              separators=(",", ":")).encode("utf-8")
         return hashlib.sha256(encoded).hexdigest()
 
     def assert_validated(self):
-        if not self._validated or self._integrity_digest is None:
+        if self._validation_token is not _VALIDATION_TOKEN or not self._validated or self._integrity_digest is None:
             raise ProtocolError("UIP package was not created by the validating loader")
         if self._calculate_integrity_digest() != self._integrity_digest:
             raise ProtocolError("validated UIP package contents were modified after loading")
