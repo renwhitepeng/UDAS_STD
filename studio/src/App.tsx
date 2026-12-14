@@ -223,7 +223,6 @@ function App() {
                   transactionId: message.transactionId, fieldCount: message.fields.length,
                   outcome: correlation.outcome, matchedRequestId: correlation.matchedRequestId,
                   responseStatus: response?.status,
-                  responseDetail: response?.semantics,
                   resourceId: response?.resourceId ?? deviceEvent?.resourceId,
                   responseDetail: response?.semantics ?? (deviceEvent ? JSON.stringify(deviceEvent.payload) : undefined),
                   operationInstanceId: response?.operationInstanceId?.map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase() ?? deviceEvent?.operationInstanceId?.map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase()
