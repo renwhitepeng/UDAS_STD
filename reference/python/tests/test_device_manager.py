@@ -1,4 +1,5 @@
 import unittest
+import copy
 from types import SimpleNamespace
 
 from udas_sdk import ProtocolError
@@ -21,6 +22,10 @@ class FakePackage:
         "entrypoints": {},
     }
     artifacts = {}
+
+    def __init__(self):
+        self.manifest = copy.deepcopy(type(self).manifest)
+        self.artifacts = {}
 
     def assert_validated(self):
         return self
