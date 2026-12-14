@@ -9,6 +9,7 @@ This is a platform-independent reference implementation of the generic UDAS data
 - Device Model bootstrap RESPONSE decoding (UTF8_JSON, transaction correlation and size bounds), JSON Schema validation and explicit Capability/Resource indexing
 - Schema-driven scalar, object, array and nested TLV value encoding/decoding
 - Generic Property Read/Write, Operation Invoke, Response correlation and Event decoding
+- Device-side Resource Server dispatch using application-supplied Property/Operation handlers
 
 It deliberately contains no device-category branches. A new device is integrated by supplying its Device Model and vendor resource Schemas; the same parser and Resource Client are reused.
 
