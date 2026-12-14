@@ -22,7 +22,7 @@ resourceCodec.ts builds a complete logical REQUEST using the shared 12-byte head
 
 Supported initial wire encodings include U8/U16/U32/U64, I8/I16/I32/I64, F32/F64, UTF8, UTF8_JSON, BYTES, NESTED_TLV and ARRAY. UTF8_JSON object roots use the standard Schema-local Field ID=1 root wrapper, as required by the model-bootstrap mapping. Fixed-point values use the declared x-udas-scale. The encoder rejects type, range, step, precision, length, access and required-member violations rather than silently coercing values.
 
-The Workbench currently generates an offline HEX preview only. It does not transmit requests. The operator may load the preview into Inspector for byte-level inspection. A later send path must perform live resource identity, session, security policy, device message-size, transaction capacity and idempotency checks before any GATT writes.
+The Workbench generates an offline HEX preview and can now submit that exact byte sequence to the connected device after a guarded preflight. The send path requires SESSION_READY, Control Point mapping, negotiated ATT MTU, device logical-message limit, a unique session-scoped Transaction ID, and no other pending/unknown live REQUEST. It fragments and writes sequentially without automatic retry. Resources requiring link encryption, link authentication, mandatory Bonding or non-public application authorization are blocked because the current Windows BLE host cannot yet prove those security properties; this is intentionally fail-closed. Raw HEX expert mode remains separate and must not be mistaken for schema-aware secure sending.
 
 Request Token is generated only when the resource explicitly declares request_token_required. The token is a deduplication key, not an authentication credential.
 
@@ -37,7 +37,7 @@ resourceResponse.ts interprets RESULT_STATUS as:
 
 The parser also exposes RESOURCE_ID, DETAIL, STATE_VERSION, RESULT bytes and the 16-byte OPERATION_INSTANCE_ID when present. It does not invent meanings for error-domain numbers or decode RESULT without the matching resource result_schema.
 
-Studio attaches the response status, resource identifier and Operation Instance ID to the correlated Interaction Timeline record and emits a diagnostic entry. Structural frame validity and semantic RESPONSE validity remain separate observations. Live raw REQUEST observations enter a 10-second provisional response timeout; expiry changes the request to RESULT_UNKNOWN and emits a warning rather than retrying. A subsequent matching RESPONSE is correlated as late, preserving the distinction between timeout and confirmed failure. Correlation is scoped to a BLE session generation, so a Transaction ID reused after reconnect cannot complete a stale request from the previous session. This default is provisional until a live resource request path can apply each Operation's declared timeout_ms.
+Studio attaches the response status, resource identifier and Operation Instance ID to the correlated Interaction Timeline record and emits a diagnostic entry. Structural frame validity and semantic RESPONSE validity remain separate observations. Live raw REQUEST observations enter a 10-second provisional response timeout; expiry changes the request to RESULT_UNKNOWN and emits a warning rather than retrying. A subsequent matching RESPONSE is correlated as late, preserving the distinction between timeout and confirmed failure. Correlation is scoped to a BLE session generation, so a Transaction ID reused after reconnect cannot complete a stale request from the previous session. The typed send path applies each Operation's declared timeout_ms (or a 10-second default for resources without one). Raw HEX sends retain the 10-second default.
 
 ## 4. Operation lifecycle boundary
 
@@ -45,7 +45,7 @@ The current registry defines ACCEPTED as the terminal response to the initial as
 
 Incoming Event decoding is now implemented against the manually loaded Device Model. Both Nested TLV payloads and UTF8_JSON object roots are supported by the value decoder, with required-member and logical range/type checks. The decoder resolves RESOURCE_ID, then applies the Event payload_schema to EVENT_PAYLOAD using Schema-local Nested TLV IDs; it validates required members, unknown Critical/non-critical members, sequence metadata for BEST_EFFORT versus SEQUENCED/REPLAYABLE resources, and optional Operation Instance ID. Decoded payloads and sequence metadata appear in the Interaction Timeline and diagnostic log. This is currently a receive-side semantic decoder only; it does not yet subscribe to resources at the UDAS level or correlate a complete asynchronous operation lifecycle.
 
-The next stage is to correlate asynchronous operation Events by Operation Instance ID, replace the provisional global timeout with resource-specific timeout_ms, add reconnect coordination, and build the typed live send path. No such full lifecycle or live resource request transmission is claimed by this document.
+The next stage is to correlate asynchronous operation Events by Operation Instance ID, complete security-state verification for encrypted/authenticated resources, add reconnect coordination and operation-result schema decoding, and expand live resource interoperability tests. No such full lifecycle or live resource request transmission is claimed by this document.
 
 ## 5. Validation boundary
 
