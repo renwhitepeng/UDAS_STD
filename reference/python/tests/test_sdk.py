@@ -519,18 +519,26 @@ class ResourceServerTests(unittest.TestCase):
         self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0106)
 
     def test_best_effort_event_emitter_rejects_sequence_fields(self):
-        server = ResourceServer(SENSOR)
+        model_document = copy.deepcopy(SENSOR.document)
+        event_resource_id = "org.udas.event.threshold_alarm"
+        event_model = next(r for r in model_document["resources"] if r["resource_id"] == event_resource_id)
+        event_model.update({"reliability": "best_effort", "replay_supported": False, "retention_count": 0, "retention_ms": 0})
+        event_model.pop("sequence_scope", None)
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        server = ResourceServer(model)
         with self.assertRaises(ProtocolError):
-            server.emit_event("org.udas.event.threshold_alarm", {"sensor": "room", "value": 22.5, "threshold": 22.0}, sequence=1)
+            server.emit_event(event_resource_id, {"sensor": "room", "value": 22.5, "threshold": 22.0}, sequence=1)
 
-    def test_best_effort_event_emitter_rejects_sequence_metadata(self):
-        server = ResourceServer(SENSOR)
+    def test_best_effort_event_emitter_rejects_epoch_without_sequence(self):
+        model_document = copy.deepcopy(SENSOR.document)
+        event_resource_id = "org.udas.event.threshold_alarm"
+        event_model = next(r for r in model_document["resources"] if r["resource_id"] == event_resource_id)
+        event_model.update({"reliability": "best_effort", "replay_supported": False, "retention_count": 0, "retention_ms": 0})
+        event_model.pop("sequence_scope", None)
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        server = ResourceServer(model)
         with self.assertRaises(ProtocolError):
-            server.emit_event(
-                "org.udas.event.threshold_alarm",
-                {"sensor": "room", "value": 22.5, "threshold": 22.0},
-                sequence=1,
-            )
+            server.emit_event(event_resource_id, {"sensor": "room", "value": 22.5, "threshold": 22.0}, epoch=1)
 
     def test_event_emission_round_trip(self):
         resource_id = "org.udas.event.threshold_alarm"
