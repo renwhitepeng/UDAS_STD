@@ -66,6 +66,39 @@ class IntegrationPackageSdkTests(unittest.TestCase):
             self.assertIs(registry.uninstall(package.package_id, package.package_version), package)
             self.assertEqual(registry.list_installed(), [])
 
+
+    def test_loader_accepts_vendor_extension_with_matching_model_and_namespace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ves = json.loads((ROOT / "examples" / "vendor-extension-climate.json").read_text(encoding="utf-8"))
+            model_path = root / "device-model.json"
+            ves_path = root / "vendor-extension.json"
+            profile = root / "profile.json"
+            defaults = root / "defaults.json"
+            compatibility = root / "compatibility.json"
+            output = root / "climate.uip"
+            model_path.write_text(json.dumps(ves["device_model"]), encoding="utf-8")
+            ves_path.write_text(json.dumps(ves), encoding="utf-8")
+            profile.write_text(json.dumps({"profile_id": "org.udas.ble", "profile_version": "1.0"}), encoding="utf-8")
+            defaults.write_text("{}", encoding="utf-8")
+            compatibility.write_text("{}", encoding="utf-8")
+            build_package(
+                device_model_path=model_path,
+                protocol_profile_path=profile,
+                defaults_path=defaults,
+                compatibility_path=compatibility,
+                output_path=output,
+                vendor_name="Acme",
+                product_name="Home Climate X1",
+                category="climate_controller",
+                model_numbers=["X1"],
+                package_id=ves["package_id"],
+                vendor_extension_path=ves_path,
+            )
+            package = IntegrationPackage.from_file(output, allow_unsigned=True)
+        self.assertEqual(package.package_id, "com.acme.home_climate_x1")
+        self.assertIn("com.acme.climate_control.clean_filter", package.device_model.resources)
+
     def test_loader_refuses_packages_that_require_signature(self):
         with tempfile.TemporaryDirectory() as directory:
             package_path = create_package(Path(directory))
