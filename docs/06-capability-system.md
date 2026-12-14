@@ -14,7 +14,7 @@ UDAS 不维护温度、亮度、工作模式等产品业务功能目录。厂商
 
 UDAS 核心只注册具有稳定跨品类资源语义的核心 Capability convention（当前包括可选逻辑 Power）。协议版本、会话握手、BLE 分片等传输/协议机制由 Protocol Info、Profile 或单独定义的协议扩展管理，不作为设备业务 Capability。产品业务 Capability 使用厂商命名空间；厂商不得定义或覆盖 UDAS 核心标识。
 
-## 6.3 发现与协商
+## 6.3 发现与兼容性
 
 Controller 先读取 Protocol Info 并完成协议/Profile 兼容性校验，再通过通用 REQUEST/RESPONSE 读取 well-known model Property，获得一份完整且有界的设备模型。基础路径不进行独立 Capability 协商，也不要求分页；模型超出单消息上限时返回 MESSAGE_TOO_LARGE，不得静默截断。只有实际设备测量证明单消息上限不足时，才可另行定义可选分页扩展。Protocol Info 只承载建立兼容性所需的基础信息，不承载完整业务模型。
 
