@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from build_integration_package import build_package  # noqa: E402
 
 
-def create_package(root: Path) -> Path:
+def create_package(root: Path, package_version: str = "1.0.0") -> Path:
     profile = root / "profile.json"
     defaults = root / "defaults.json"
     compatibility = root / "compatibility.json"
@@ -31,6 +31,7 @@ def create_package(root: Path) -> Path:
         category="sensor",
         model_numbers=["ENV-01"],
         created_at="2026-12-14T10:00:00Z",
+        package_version=package_version,
     )
     return output
 
@@ -66,6 +67,90 @@ class IntegrationPackageSdkTests(unittest.TestCase):
             self.assertIs(registry.uninstall(package.package_id, package.package_version), package)
             self.assertEqual(registry.list_installed(), [])
 
+
+
+    def test_persistent_registry_survives_restart_and_supports_explicit_rollback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            v1_path = create_package(root / "v1")
+            v2_path = create_package(root / "v2", package_version="1.1.0")
+            v1 = IntegrationPackage.from_file(v1_path, allow_unsigned=True)
+            v2 = IntegrationPackage.from_file(v2_path, allow_unsigned=True)
+
+            registry = PersistentPackageRegistry(root / "registry", allow_unsigned=True)
+            registry.install(v1)
+            registry.activate(v1.package_id, v1.package_version)
+            registry.install(v2)
+            self.assertEqual(registry.get_active(v1.package_id).package_version, "1.0.0")
+            with self.assertRaisesRegex(ProtocolError, "active UIP version"):
+                registry.uninstall(v1.package_id, "1.0.0")
+            registry.activate(v1.package_id, "1.1.0")
+            registry.rollback(v1.package_id, "1.0.0")
+            self.assertEqual(registry.get_active(v1.package_id).package_version, "1.0.0")
+
+            reopened = PersistentPackageRegistry(root / "registry", allow_unsigned=True)
+            self.assertEqual(
+                [item.package_version for item in reopened.list_installed(v1.package_id)],
+                ["1.0.0", "1.1.0"],
+            )
+            self.assertEqual(reopened.get_active(v1.package_id).package_version, "1.0.0")
+            reopened.activate(v1.package_id, "1.1.0")
+            reopened.uninstall(v1.package_id, "1.0.0")
+            self.assertEqual(reopened.get_active(v1.package_id).package_version, "1.1.0")
+
+    def test_persistent_registry_rejects_archive_tampering_on_restart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            package_path = create_package(root)
+            package = IntegrationPackage.from_file(package_path, allow_unsigned=True)
+            registry_path = root / "registry"
+            PersistentPackageRegistry(registry_path, allow_unsigned=True).install(package)
+            archive = next((registry_path / "packages").glob("*.uip"))
+            archive.write_bytes(archive.read_bytes() + b"tamper")
+            with self.assertRaisesRegex(ProtocolError, "archive hash mismatch"):
+                PersistentPackageRegistry(registry_path, allow_unsigned=True)
+
+    def test_compatibility_evaluator_reports_compatible_and_missing_facts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            package = IntegrationPackage.from_file(
+                create_package(Path(directory)), allow_unsigned=True
+            )
+        runtime = {
+            "sdk_version": "0.1.0",
+            "profile_id": "org.udas.ble",
+            "profile_version": "1.0",
+            "protocol_version": "1.0",
+            "platform": "windows",
+            "transport": "ble",
+            "firmware_version": "1.2.0",
+        }
+        result = evaluate_package_compatibility(package, runtime)
+        self.assertEqual(result["status"], "COMPATIBLE")
+        runtime.pop("firmware_version")
+        result = evaluate_package_compatibility(package, runtime)
+        self.assertEqual(result["status"], "INDETERMINATE")
+        self.assertIn("INDETERMINATE", {item["status"] for item in result["checks"]})
+
+    def test_compatibility_evaluator_rejects_out_of_range_firmware(self):
+        with tempfile.TemporaryDirectory() as directory:
+            package = IntegrationPackage.from_file(
+                create_package(Path(directory)), allow_unsigned=True
+            )
+        runtime = {
+            "sdk_version": "0.1.0",
+            "profile_id": "org.udas.ble",
+            "profile_version": "1.0",
+            "protocol_version": "1.0",
+            "platform": "windows",
+            "transport": "ble",
+            "firmware_version": "0.9.9",
+        }
+        result = evaluate_package_compatibility(package, runtime)
+        self.assertEqual(result["status"], "INCOMPATIBLE")
+        self.assertTrue(any(
+            item["name"] == "firmware_version" and item["status"] == "FAIL"
+            for item in result["checks"]
+        ))
 
     def test_loader_accepts_vendor_extension_with_matching_model_and_namespace(self):
         with tempfile.TemporaryDirectory() as directory:
