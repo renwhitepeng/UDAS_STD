@@ -1,6 +1,6 @@
 # UDAS Core Protocol Audit
 
-> Version: 0.4.0-draft.7  
+> Version: 0.4.0-draft.8  
 > Status: Active engineering audit — not a protocol freeze  
 > Last reviewed: 2026-12-14
 
@@ -169,7 +169,7 @@ A passing CI run is evidence only for the checks executed by that run. It is not
 
 ## 8. CI evidence
 
-GitHub Actions **Run #544** completed successfully for code checkpoint `7a3c7e0ce8d9a85626ad0c1f3b54a41391609ebc`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49275834963). It passed 17 C smoke tests, 18 protocol golden-vector tests, 25 message/Protocol Info/fragment vectors, 65 Python SDK tests, 12 Kotlin parity/client/server tests, Device Model Schema, VES package/semantic validation, identifier registry checks and JSON artifact validation. The run includes fail-closed Python security enforcement, connection-scoped SecurityContextStore lifecycle tests, and the Kotlin generic Resource Client/Server. CI does not prove real BLE hardware interoperability.
+GitHub Actions **Run #561** completed successfully for code checkpoint `23ea3d0630eae190cfcb41c55b695e31fa40238d`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49276739371). It passed 17 C smoke tests, 18 protocol golden-vector tests, 25 message vectors, 9 Protocol Info vectors, 5 BLE fragmentation vectors, 65 Python SDK tests and 17 Kotlin tests. Kotlin coverage includes generic Resource Client/Server, security checks, BLE fragment sender/reassembler, Protocol Info negotiation, GATT writes, Notification reassembly and close-during-initialization race handling. Device Model Schema, VES package/semantic validation, registry and JSON checks also passed. CI does not prove real Android/iOS BLE hardware interoperability.
 
 ## 9. Change history
 
@@ -275,9 +275,11 @@ A platform-neutral Kotlin/JVM reference core has been added under `reference/kot
 - generic model-driven Property Read/Write, Operation Invoke and Event decoding in a Kotlin Resource Client;
 - a generic Kotlin Resource Server for Property/Operation dispatch, bootstrap model responses and Event emission;
 - a fail-closed Kotlin ResourceSecurityPolicy with trusted SecurityContext and bootstrap authorization;
-- parity tests that consume the repository's shared message, Protocol Info and value vectors rather than maintaining duplicate copies.
+- BLE Fragmenter/Reassembler with MTU-aware sending, monotonic Transfer IDs, bounded buffers, timeout, overlap and range checks;
+- a platform-neutral GATT Session that orchestrates connect/discovery, Protocol Info, negotiated MTU, fragment writes, Data notifications and disconnect cleanup;
+- parity tests that consume the repository's shared message, Protocol Info, value and fragmentation vectors rather than maintaining duplicate copies.
 
-The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #544 passes all 12 Kotlin parity/client/server tests against shared message, Protocol Info and value-encoding vectors, validates the example Device Model, and exercises generic Property Write, asynchronous Operation acceptance, bootstrap, Event emission and fail-closed security. This is a second language implementation of the generic protocol/resource path; Android BLE and iOS adapters remain open.
+The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #561 passes all 17 Kotlin tests, including message, Protocol Info, value and fragmentation vectors, generic Property/Operation/Event client/server behavior, fail-closed security, MTU-aware fragment writes, notification reassembly and session lifecycle. The GATT Session depends on a platform adapter interface; concrete Android BluetoothGatt and iOS CoreBluetooth adapters remain open.
 
 ### Resource security interface
 
@@ -285,4 +287,4 @@ The Python Resource Server now accepts a trusted `security_context_provider`, a 
 
 The host still owns BLE SMP state acquisition, application principal authentication, credential lifecycle/revocation and platform-specific security. The Python SDK does not manufacture trusted state. `SecurityContextStore` provides a thread-safe per-connection context holder with generation-guarded rebind, disconnect/owner-transfer invalidation and principal revocation. Tests verify that invalidated contexts cannot authorize later requests and that stale generations cannot rebind.
 
-**Next P1 gate:** implement and validate Android/iOS GATT adapters, bind trusted BLE/application state to per-connection SecurityContextStore instances, and run the same vectors through independent device/controller hardware. The SDK-level revocation and generation guards are tested; platform credential and ownership lifecycle verification remains open.
+**Next P1 gate:** implement and validate Android/iOS GATT adapters against the platform-neutral session, bind trusted BLE/application state to per-connection SecurityContextStore instances, and run the same vectors through independent device/controller hardware. The SDK-level revocation and generation guards are tested; platform credential and ownership lifecycle verification remains open.
