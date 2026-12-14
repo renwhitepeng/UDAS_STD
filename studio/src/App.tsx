@@ -11,12 +11,12 @@ import { acceptProtocolInfo, beginUdasSession, decodeUdasProtocolInfo, markUdasD
 type NativeDecode = { ok: boolean; engine: string; status_code: number; status: string; error: string | null; message: null | { protocol_major: number; message_type: string; message_type_code: number; flags: number; header_length: number; payload_length: number; transaction_id: number; fields: Array<{ field_id: number; critical: boolean; length: number; value_hex: string; payload_offset: number }> } };
 
 type Page = "Devices" | "Inspector" | "Interactions" | "Resources" | "Tests" | "Logs" | "Reports";
-type ActivityLog = { id: number; time: string; level: "INFO" as const | "WARN" | "ERROR"; category: "SYSTEM" | "PROTOCOL" | "INTERACTION" | "SECURITY" | "TRANSPORT"; message: string; transactionId?: number; code?: string };
+type ActivityLog = { id: number; time: string; level: "INFO" | "WARN" | "ERROR"; category: "SYSTEM" | "PROTOCOL" | "INTERACTION" | "SECURITY" | "TRANSPORT"; message: string; transactionId?: number; code?: string };
 type InteractionRecord = { id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESPONSE_MATCHED" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number };
 type BleDevice = { id: string; address: string; local_name: string | null; rssi: number | null; tx_power_level: number | null; service_uuids: string[] };
 type GattService = { uuid: string; primary: boolean; characteristics: Array<{ uuid: string; properties: string; descriptors: string[] }> };
 type BleNotificationEvent = { device_id: string; characteristic_uuid: string; value: number[]; received_at: string };
-type BlePacket = { id: number; direction: "RX" as const | "TX"; characteristic: string; hex: string; time: string };
+type BlePacket = { id: number; direction: "RX" | "TX"; characteristic: string; hex: string; time: string };
 
 const pages: Page[] = ["Devices", "Inspector", "Interactions", "Resources", "Tests", "Logs", "Reports"];
 
@@ -67,7 +67,7 @@ function App() {
     setSelectedFieldOffset(offset);
     addEvent(`已选择字段 ${fieldName(fieldId)}（偏移 0x${offset.toString(16).toUpperCase()}），三视图同步定位`);
   };
-  const addEvent = (message: string, level: "INFO" as const | "WARN" | "ERROR" = "INFO", category: ActivityLog["category"] = "SYSTEM", details: { transactionId?: number; code?: string } = {}) => {
+  const addEvent = (message: string, level: "INFO" | "WARN" | "ERROR" = "INFO", category: ActivityLog["category"] = "SYSTEM", details: { transactionId?: number; code?: string } = {}) => {
     const id = nextRecordId;
     setNextRecordId((value) => value + 1);
     setEvents((old) => [{ id, time: new Date().toLocaleTimeString(), level, category, message, ...details }, ...old].slice(0, 500));
