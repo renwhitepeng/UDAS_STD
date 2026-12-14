@@ -6,6 +6,8 @@ import { decodeHexResult, fieldName } from "./domain/protocol";
 type NativeDecode = { ok: boolean; engine: string; status_code: number; status: string; error: string | null; message: null | { protocol_major: number; message_type: string; message_type_code: number; flags: number; header_length: number; payload_length: number; transaction_id: number; fields: Array<{ field_id: number; critical: boolean; length: number; value_hex: string; payload_offset: number }> } };
 
 type Page = "Devices" | "Inspector" | "Interactions" | "Resources" | "Tests" | "Logs" | "Reports";
+type ActivityLog = { id: number; time: string; level: "INFO" | "WARN" | "ERROR"; category: "SYSTEM" | "PROTOCOL" | "INTERACTION" | "SECURITY" | "TRANSPORT"; message: string; transactionId?: number; code?: string };
+type InteractionRecord = { id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESPONSE_MATCHED" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number };
 const pages: Page[] = ["Devices", "Inspector", "Interactions", "Resources", "Tests", "Logs", "Reports"];
 
 function App() {
@@ -49,7 +51,7 @@ function App() {
   const inspect = () => {
     if (!parsed.ok) { addEvent(parsed.error, "ERROR"); return; }
     const result = decodeHexResult(parsed);
-    addEvent(result?.ok ? `UDAS ${result.message.messageType} 解码成功；${result.message.fields.length} 个 TLV 字段` : `协议解析失败：${result && !result.ok ? result.error : "未知错误"}`, result?.ok ? "INFO" : "WARN");
+    addEvent(result?.ok ? `UDAS ${result.message.messageType} 解码成功；${result.message.fields.length} 个 TLV 字段` : `协议解析失败：${result && !result.ok ? result.error : "未知错误"}`, result?.ok ? "INFO" : "WARN", "PROTOCOL", result?.ok ? { transactionId: result.message.transactionId } : { code: result && !result.ok ? result.code : "UNKNOWN" });\n    if (result?.ok) recordInteraction(result.message.messageType, result.message.transactionId, result.message.fields.length);
   };
 
   return <div className="app-shell">
@@ -132,14 +134,14 @@ function App() {
           </section>
         </section> : <section className="page-content">
           <div className="page-title-row"><div><h1>{page}</h1><p>{page === "Devices" ? "管理设备发现、连接状态与 GATT 资源。" : page === "Interactions" ? "追踪请求、响应、事务关联和资源操作生命周期。" : page === "Resources" ? "浏览 Device Model、Capability、Property、Operation 与 Event。" : page === "Tests" ? "执行离线向量、协议边界和一致性测试。" : page === "Logs" ? "查看传输、协议、交互、安全和系统诊断事件。" : "导出可复现的会话记录与测试证据。"}</p></div></div>
-          <section className="panel placeholder-panel"><div className="placeholder-icon">{page === "Devices" ? "⌁" : page === "Tests" ? "✓" : "▦"}</div><h2>{page} workspace</h2><p>此模块已纳入 Studio MVP 导航和产品边界，功能实现尚未开始。当前不会模拟真实设备或伪造测试结果。</p><span className="tag warning">PLANNED</span></section>
+          {page === "Interactions" ? <section className="panel interaction-panel"><div className="panel-head"><div><strong>Interaction Timeline</strong><small>本地解析观察记录 · 按 Transaction ID 关联 REQUEST / RESPONSE</small></div><span className="tag">{interactions.length} RECORDS</span></div>{interactions.length === 0 ? <div className="empty-state">尚无交互记录。请在 Inspector 输入并分析有效 UDAS 报文；离线观察不代表设备真实收发。</div> : <div className="interaction-table"><div className="interaction-row interaction-head"><span>时间</span><span>消息</span><span>Transaction ID</span><span>字段</span><span>关联状态</span></div>{interactions.map((item) => <div className="interaction-row" key={item.id}><time>{item.time}</time><strong>{item.messageType}</strong><code>{item.transactionId}</code><span>{item.fieldCount}</span><span className={`interaction-state ${item.outcome.toLowerCase()}`}>{item.outcome === "REQUEST_PENDING" ? "等待响应" : item.outcome === "RESPONSE_MATCHED" ? `已匹配 #${item.matchedRequestId}` : item.outcome === "RESPONSE_UNMATCHED" ? "未匹配请求" : item.outcome === "EVENT_OBSERVED" ? "事件观察" : "控制消息"}</span></div>)}</div>}<p className="semantic-footnote">关联仅针对当前 Studio 工作区内手动分析的报文；未连接设备时，不代表真实传输时序、请求已发送或设备已执行操作。</p></section> : <section className="panel placeholder-panel"><div className="placeholder-icon">{page === "Devices" ? "⌁" : page === "Tests" ? "✓" : "▦"}</div><h2>{page} workspace</h2><p>此模块已纳入 Studio MVP 导航和产品边界，功能实现尚未开始。当前不会模拟真实设备或伪造测试结果。</p><span className="tag warning">PLANNED</span></section>}
         </section>}
       </main>
     </div>
 
     <footer className="log-dock">
-      <div className="dock-head"><div><strong>Activity Log</strong><span className="log-count">{events.length}</span></div><div className="dock-tools"><input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="筛选日志..." /><button className="text-button" onClick={() => setEvents([])}>清空</button></div></div>
-      <div className="log-list">{events.filter((e) => !filter || e.message.toLowerCase().includes(filter.toLowerCase()) || e.level.toLowerCase().includes(filter.toLowerCase())).slice(0, 5).map((e, i) => <div className="log-entry" key={i}><time>{e.time}</time><b className={`level ${e.level.toLowerCase()}`}>{e.level}</b><span>{e.message}</span></div>)}</div>
+      <div className="dock-head"><div><strong>Structured Activity Log</strong><span className="log-count">{events.length}</span></div><div className="dock-tools"><input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="筛选日志..." /><button className="text-button" onClick={() => setEvents([])}>清空</button></div></div>
+      <div className="log-list">{events.filter((e) => !filter || [e.message, e.level, e.category, String(e.transactionId ?? ""), e.code ?? ""].some((value) => value.toLowerCase().includes(filter.toLowerCase()))).slice(0, 5).map((e) => <div className="log-entry" key={e.id}><time>{e.time}</time><b className={`level ${e.level.toLowerCase()}`}>{e.level}</b><b className="log-category">{e.category}</b>{e.transactionId !== undefined && <code className="log-transaction">TX {e.transactionId}</code>}<span>{e.message}</span>{e.code && <code className="log-code">{e.code}</code>}</div>)}</div>
     </footer>
   </div>;
 }
