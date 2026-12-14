@@ -24,6 +24,7 @@ int main(void) {
     const uint8_t protocol_info_bad_length[] = {1,9,1,0,1,0,0x00,0x10};
     const uint8_t protocol_info_zero_major[] = {1,8,0,0,1,0,0x00,0x10};
     const uint8_t protocol_info_small_limit[] = {1,8,1,0,1,0,0x00,0x08};
+    const uint8_t protocol_info_truncated[] = {1,7,1,0,1,0,0x00};
     udas_protocol_info_t info;
     udas_message_view_t view;
     udas_tlv_view_t tlv;
@@ -58,6 +59,7 @@ int main(void) {
     assert(udas_decode_protocol_info(protocol_info_extended, sizeof(protocol_info_extended), &info) == UDAS_OK);
     assert(info.extensions_length == 1u && info.extensions[0] == 0xAAu);
     assert(udas_decode_protocol_info(protocol_info_bad_version, sizeof(protocol_info_bad_version), &info) == UDAS_ERR_VERSION);
+    assert(udas_decode_protocol_info(protocol_info_truncated, sizeof(protocol_info_truncated), &info) == UDAS_ERR_TRUNCATED);
     assert(udas_decode_protocol_info(protocol_info_bad_length, sizeof(protocol_info_bad_length), &info) == UDAS_ERR_LENGTH);
     assert(udas_decode_protocol_info(protocol_info_zero_major, sizeof(protocol_info_zero_major), &info) == UDAS_ERR_HEADER);
     assert(udas_decode_protocol_info(protocol_info_small_limit, sizeof(protocol_info_small_limit), &info) == UDAS_OK);
