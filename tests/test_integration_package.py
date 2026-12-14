@@ -15,6 +15,7 @@ from validate_integration_package import (  # noqa: E402
     PackageValidationError,
     validate_uip,
 )
+from build_integration_package import build_package  # noqa: E402
 
 DEVICE_MODEL = json.loads(
     (ROOT / "examples" / "device-model-sensor.json").read_text(encoding="utf-8")
@@ -100,6 +101,33 @@ def make_package(path: Path, *, mutate_manifest=None, mutate_files=None, extra_f
 
 
 class IntegrationPackageTests(unittest.TestCase):
+
+    def test_builder_creates_a_valid_uip_archive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            profile = root / "profile.json"
+            defaults = root / "defaults.json"
+            compatibility = root / "compatibility.json"
+            output = root / "sensor.uip"
+            profile.write_text(json.dumps({"profile_id": "org.udas.ble", "profile_version": "1.0"}), encoding="utf-8")
+            defaults.write_text("{}", encoding="utf-8")
+            compatibility.write_text("{}", encoding="utf-8")
+            result = build_package(
+                device_model_path=ROOT / "examples" / "device-model-sensor.json",
+                protocol_profile_path=profile,
+                defaults_path=defaults,
+                compatibility_path=compatibility,
+                output_path=output,
+                vendor_name="Example Vendor",
+                product_name="Environment Sensor",
+                category="sensor",
+                model_numbers=["ENV-01"],
+                created_at="2026-12-14T10:00:00Z",
+            )
+            self.assertTrue(output.is_file())
+            self.assertEqual(result["status"], "VALID_WITH_WARNINGS")
+            self.assertEqual(validate_uip(output)["package_id"], "com.example.env-sensor-01")
+
     def test_manifest_schema_is_valid(self):
         schema = json.loads(
             (ROOT / "schemas" / "udas-integration-package.schema.json").read_text(encoding="utf-8")
