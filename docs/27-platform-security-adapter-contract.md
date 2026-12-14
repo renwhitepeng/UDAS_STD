@@ -150,7 +150,7 @@ Every adapter implementation MUST exercise at least these cases against the same
 | PSA-009 | Platform cannot expose a required security fact | Unknown treated as unsatisfied |
 | PSA-010 | UDAS request claims encryption/bonding | Claim ignored; local adapter state is authoritative |
 | PSA-011 | Event authorization revoked | Protected Event delivery stops |
-| PSA-012 | Revocation races with in-flight dangerous Operation | Documented serialization/cancellation/commit policy is enforced |
+| PSA-012 | Revocation races with in-flight dangerous Operation | Documented serialization/cancellation/commit policy is enforced |\n| PSA-013 | Credential revoked while principal snapshot is still being read | Late snapshot bind is rejected; connection remains unauthorised |
 
 A conformance report MUST identify OS/firmware version, BLE stack/chipset, adapter version, identity subsystem version, tested security transitions and observed results.
 
@@ -209,3 +209,8 @@ The Python reference SDK provides `PlatformSecurityAdapterManager` with the same
 - Source exceptions and unavailable snapshots remain fail-closed.
 
 The Python and Kotlin managers are platform-neutral reference implementations. A production platform adapter still must supply facts from its local BLE stack and trusted application identity subsystem, and must update that source before requesting a refresh after a credential or ownership change.
+
+
+### PSA-013 — Revocation before a principal snapshot is bound
+
+When a trusted source read is already in progress but no principal context has been bound, a credential-revocation event MUST prevent that pending snapshot from binding if it returns the revoked principal afterward. The adapter/runtime MUST invalidate the pending bind using a manager/session epoch or equivalent synchronization. The connection remains without an authorised context until a fresh post-revocation snapshot is obtained.
