@@ -41,7 +41,7 @@ class FragmentationTests(unittest.TestCase):
         with self.assertRaises(FragmentError):
             receiver.feed(b"\x80\x01\x00\x01\x00\x00\x00x")
         with self.assertRaises(FragmentError):
-            receiver.feed(b"\x03\x00\x00\x01\x00\x00\x00x")
+            receiver.feed(b"\\x02\\x01\\x00\\x01\\x00\\x01\\x00x")
         with self.assertRaises(FragmentError):
             receiver.feed(b"\x03\x01\x00\x01\x00\x00\x00x")
 
