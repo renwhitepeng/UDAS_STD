@@ -204,3 +204,25 @@ CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在
 
 - 0.2.0-draft.1：统一 Message Type、CONTROL_OPCODE、Field ID、Resource Kind、Resource ID、Capability ID、Transaction ID、Request Token 和 Operation Instance ID 的边界；补充通用资源交互映射、控制操作待冻结项及编号治理。
 - 0.1.0：初始字段与控制操作编号提案。
+
+
+## 17.10 Minimal-profile disposition — 2026-12-14
+
+The normative architecture direction for this registry is [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
+
+The ten opcode values listed above remain historical, unfrozen proposals; their presence in this registry does not make them mandatory. The minimum profile disposition is:
+
+- `SESSION_HELLO`, `SESSION_ACCEPT`, `SESSION_REJECT`: retained only as a minimal optional bootstrap handshake where Protocol Info cannot establish compatibility by itself.
+- `CAPABILITY_READ`, `CAPABILITY_DATA`: not used by the minimum profile. Device-model discovery uses a well-known read-only model Property through ordinary REQUEST/RESPONSE.
+- `EVENT_ACK`, `EVENT_REPLAY`: optional reliability extension only; BEST_EFFORT event delivery does not require them.
+- `OPERATION_STATUS`: not used for synchronous operations; asynchronous status is exposed through the Operation's declared resource/event model.
+- `FLOW_CONTROL`: not required in the minimum profile; first use bounded message sizes, bounded queues and transport limits.
+- `SESSION_CLOSE`: not required; BLE disconnect and bounded session timeout terminate the baseline session.
+
+No opcode is renumbered or recycled by this decision. Until a future registry revision formally changes their lifecycle status, these values remain marked proposal for compatibility with current registry validation. Implementations MUST NOT infer that every proposal opcode must be implemented.
+
+### 17.11 Optional fields and mechanisms
+
+REQUEST_TOKEN is present only when the resource's declared idempotency contract requires cross-retry deduplication. OPERATION_INSTANCE_ID is used only for asynchronous operations whose lifecycle extends beyond the initial response. EVENT_EPOCH and EVENT_SEQUENCE are not required for BEST_EFFORT events; ACK/replay semantics are confined to an optional reliability profile. Model pagination and snapshot tokens are optional and only used when a bounded complete model cannot be transferred as one document.
+
+The standard optional Power convention is `org.udas.core.power.state`, a Boolean PROPERTY with U8 wire encoding (0=false, 1=true). It is not a dedicated CONTROL operation and is not mandatory for devices that do not support logical power control.
