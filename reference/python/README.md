@@ -242,7 +242,7 @@ After installing and selecting a package version, connect through the registry-a
 ```python
 from udas_sdk import DeviceRuntime, PersistentPackageRegistry
 
-registry = PersistentPackageRegistry("./udas-package-store", allow_unsigned=False)
+registry = PersistentPackageRegistry("./udas-package-store", allow_unsigned=True)  # development only
 runtime = DeviceRuntime(my_transport, model_schema="schemas/device-model.schema.json")
 model = runtime.connect_registered_package(
     "peripheral-id",
@@ -256,4 +256,4 @@ finally:
     runtime.disconnect()
 ```
 
-The selected package must already be installed under the registry's trust policy. Runtime bootstraps the Device Model from the connected device and requires an exact document match with the selected UIP package before entering READY. A mismatch fails closed and disconnects. Compatibility evaluation is a separate pre-connection responsibility; this binding does not claim real BLE interoperability.
+The selected package must already be installed under the registry's trust policy. The example enables unsigned packages for development only; the current SDK MVP does not yet implement production signature verification. Runtime bootstraps the Device Model from the connected device and requires an exact document match with the selected UIP package before entering READY. A mismatch fails closed and disconnects. Compatibility evaluation is a separate pre-connection responsibility; this binding does not claim real BLE interoperability.
