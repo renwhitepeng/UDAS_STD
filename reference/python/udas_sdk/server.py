@@ -1,0 +1,192 @@
+"""Generic device-side Resource Server; application supplies resource handlers."""
+from dataclasses import dataclass
+import struct
+
+from .codec import (
+    FieldID, MessageType, ProtocolError, ResourceKind, ResultStatus,
+    TLVField, decode_message, encode_message,
+)
+from .value_codec import decode_value, encode_value
+
+
+@dataclass
+class PropertyBinding:
+    read: object = None
+    write: object = None
+    get_state_version: object = None
+
+
+@dataclass(frozen=True)
+class PropertyWriteResult:
+    value: object = None
+    state_version: int = None
+
+
+@dataclass(frozen=True)
+class OperationAccepted:
+    instance_id: bytes = None
+
+
+class ResourceError(Exception):
+    def __init__(self, domain, code, detail=""):
+        super().__init__(detail or f"UDAS remote error {domain}:{code}")
+        if not 0 <= domain <= 0xFF or not 0 <= code <= 0xFFFF:
+            raise ValueError("ResourceError domain/code are outside wire range")
+        self.domain = domain
+        self.code = code
+        self.detail = detail
+
+
+class ResourceServer:
+    def __init__(self, device_model, properties=None, operations=None):
+        self.model = device_model
+        self.properties = properties or {}
+        self.operations = operations or {}
+
+    @staticmethod
+    def _error_response(transaction_id, resource_id, error):
+        fields = [
+            TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
+            TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.FAILED,))),
+            TLVField(FieldID.ERROR_DOMAIN, bytes((error.domain,))),
+            TLVField(FieldID.ERROR_CODE, struct.pack("<H", error.code)),
+        ]
+        if error.detail:
+            fields.append(TLVField(FieldID.DETAIL, error.detail.encode("utf-8")))
+        return encode_message(MessageType.RESPONSE, transaction_id, fields)
+
+    def handle_request(self, frame):
+        message = decode_message(frame)
+        if message.message_type != MessageType.REQUEST:
+            raise ProtocolError("ResourceServer accepts REQUEST messages only")
+        transaction_id = message.transaction_id
+        resource_id = message.fields[3].value.decode("utf-8")
+        kind = ResourceKind(message.fields[2].value[0])
+        try:
+            resource = self.model.get_resource(resource_id)
+        except ProtocolError:
+            return self._error_response(
+                transaction_id, resource_id,
+                ResourceError(0x03, 0x0301, "RESOURCE_NOT_FOUND"),
+            )
+
+        if kind == ResourceKind.PROPERTY:
+            if resource["kind"] != "property":
+                return self._error_response(transaction_id, resource_id, ResourceError(0x03, 0x0302, "RESOURCE_NOT_SUPPORTED"))
+            return self._handle_property(message, resource)
+        if kind == ResourceKind.OPERATION:
+            if resource["kind"] != "operation":
+                return self._error_response(transaction_id, resource_id, ResourceError(0x03, 0x0302, "RESOURCE_NOT_SUPPORTED"))
+            return self._handle_operation(message, resource)
+        return self._error_response(transaction_id, resource_id, ResourceError(0x03, 0x0302, "RESOURCE_NOT_SUPPORTED"))
+
+    def _handle_property(self, message, resource):
+        resource_id = resource["resource_id"]
+        binding = self.properties.get(resource_id)
+        if binding is None:
+            return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0302, "RESOURCE_NOT_SUPPORTED"))
+        state_versioned = resource.get("state_versioned", False)
+        try:
+            if 4 in message.fields:
+                if not resource.get("writable", False) or binding.write is None:
+                    raise ResourceError(0x03, 0x0302, "Property is not writable")
+                expected = struct.unpack("<I", message.fields[15].value)[0] if 15 in message.fields else None
+                if expected is not None and not state_versioned:
+                    raise ResourceError(0x03, 0x0303, "STATE_VERSION is not valid for this Property")
+                value = decode_value(resource["value_schema"], message.fields[4].value)
+                write_result = binding.write(value, expected)
+                if isinstance(write_result, PropertyWriteResult):
+                    result_value = write_result.value
+                    state_version = write_result.state_version
+                else:
+                    result_value = write_result
+                    state_version = None
+                if state_versioned and state_version is None and binding.get_state_version is not None:
+                    state_version = binding.get_state_version()
+                if state_versioned and state_version is None:
+                    raise ResourceError(0x03, 0x0304, "state version unavailable after write")
+                fields = [
+                    TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
+                    TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.COMPLETED,))),
+                ]
+                if result_value is not None:
+                    fields.append(TLVField(FieldID.RESULT, encode_value(resource["value_schema"], result_value)))
+                if state_version is not None:
+                    fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", state_version)))
+                return encode_message(MessageType.RESPONSE, message.transaction_id, fields)
+
+            if not resource.get("readable", False) or binding.read is None:
+                raise ResourceError(0x03, 0x0302, "Property is not readable")
+            value = binding.read()
+            fields = [
+                TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
+                TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.COMPLETED,))),
+                TLVField(FieldID.RESULT, encode_value(resource["value_schema"], value)),
+            ]
+            if state_versioned:
+                if binding.get_state_version is None:
+                    raise ResourceError(0x03, 0x0304, "state version unavailable")
+                fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", binding.get_state_version())))
+            return encode_message(MessageType.RESPONSE, message.transaction_id, fields)
+        except ResourceError as error:
+            return self._error_response(message.transaction_id, resource_id, error)
+        except ProtocolError as error:
+            return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0303, str(error)))
+
+    def _handle_operation(self, message, resource):
+        resource_id = resource["resource_id"]
+        handler = self.operations.get(resource_id)
+        if handler is None:
+            return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0302, "RESOURCE_NOT_SUPPORTED"))
+        if resource.get("request_token_required", False) and 9 not in message.fields:
+            return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0303, "REQUEST_TOKEN required"))
+        try:
+            arguments = decode_value(resource["input_schema"], message.fields[4].value)
+            token = message.fields[9].value if 9 in message.fields else None
+            result = handler(arguments, token)
+            fields = [TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8"))]
+            if isinstance(result, OperationAccepted):
+                if resource["execution"] != "asynchronous":
+                    raise ResourceError(0x03, 0x0304, "synchronous Operation cannot return ACCEPTED")
+                fields.append(TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.ACCEPTED,))))
+                if result.instance_id is not None:
+                    instance_id = bytes(result.instance_id)
+                    if len(instance_id) != 16:
+                        raise ResourceError(0x03, 0x0303, "OPERATION_INSTANCE_ID must be 16 octets")
+                    fields.append(TLVField(FieldID.OPERATION_INSTANCE_ID, instance_id))
+            else:
+                fields.append(TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.COMPLETED,))))
+                fields.append(TLVField(FieldID.RESULT, encode_value(resource["result_schema"], result)))
+            return encode_message(MessageType.RESPONSE, message.transaction_id, fields)
+        except ResourceError as error:
+            return self._error_response(message.transaction_id, resource_id, error)
+        except ProtocolError as error:
+            return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0303, str(error)))
+
+    def emit_event(
+        self, resource_id, payload, *, event_id=None, epoch=None, sequence=None,
+        timestamp_utc_ms=None, state_version=None, operation_instance_id=None,
+    ):
+        resource = self.model.get_resource(resource_id, "event")
+        if resource.get("reliability") in ("sequenced", "replayable") and sequence is None:
+            raise ProtocolError("sequenced/replayable Event requires EVENT_SEQUENCE")
+        fields = [
+            TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
+            TLVField(FieldID.EVENT_PAYLOAD, encode_value(resource["payload_schema"], payload)),
+        ]
+        if operation_instance_id is not None:
+            instance_id = bytes(operation_instance_id)
+            if len(instance_id) != 16:
+                raise ProtocolError("OPERATION_INSTANCE_ID must be 16 octets")
+            fields.append(TLVField(FieldID.OPERATION_INSTANCE_ID, instance_id))
+        if event_id is not None:
+            fields.append(TLVField(FieldID.EVENT_ID, event_id.encode("utf-8")))
+        if epoch is not None:
+            fields.append(TLVField(FieldID.EVENT_EPOCH, struct.pack("<I", epoch)))
+        if sequence is not None:
+            fields.append(TLVField(FieldID.EVENT_SEQUENCE, struct.pack("<I", sequence)))
+        if timestamp_utc_ms is not None:
+            fields.append(TLVField(FieldID.TIMESTAMP_UTC_MS, struct.pack("<Q", timestamp_utc_ms)))
+        if state_version is not None:
+            fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", state_version)))
+        return encode_message(MessageType.EVENT, 0, fields)
