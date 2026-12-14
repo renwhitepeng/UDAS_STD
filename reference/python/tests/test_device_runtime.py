@@ -4,7 +4,7 @@ import unittest
 
 from udas_sdk import (
     DeviceModel, DeviceRuntime, PropertyBinding, ResourceServer,
-    RuntimeState, SecurityContext, SecurityContextStore,
+    RuntimeState, SecurityContext, SecurityContextStore, DiagnosticTrace,
 )
 from udas_sdk.codec import ProtocolError
 
@@ -75,6 +75,23 @@ class DeviceRuntimeTests(unittest.TestCase):
         response = runtime.property_read("org.udas.property.temperature")
         self.assertEqual(response.result, 23.5)
         self.assertEqual(len(transport.writes), 2)
+
+    def test_runtime_trace_correlates_state_protocol_and_resource_events(self):
+        trace = DiagnosticTrace(capture_raw=False)
+        runtime = DeviceRuntime(
+            LoopbackTransport(self.make_server()),
+            model_schema=ROOT / "schemas" / "device-model.schema.json",
+            trace=trace,
+        )
+        runtime.connect("sensor-traced")
+        runtime.property_read("org.udas.property.temperature")
+        events = trace.snapshot(device_id="sensor-traced")
+        categories = {item["category"] for item in events}
+        self.assertTrue({"RUNTIME", "PROTOCOL", "RESOURCE"}.issubset(categories))
+        self.assertTrue(any(item["event"] == "STATE" and item["outcome"] == "READY" for item in events))
+        self.assertTrue(any(item["event"] == "RESPONSE_RECEIVED" for item in events))
+        self.assertTrue(any(item["event"] == "PROPERTY_READ" and item["outcome"] == "COMPLETED" for item in events))
+        self.assertTrue(all("raw_hex" not in item for item in events))
 
     def test_resource_calls_are_rejected_before_bootstrap(self):
         runtime = DeviceRuntime(
