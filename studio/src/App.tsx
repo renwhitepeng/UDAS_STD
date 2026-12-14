@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { parseHex, toHexByte } from "./domain/hex";
 import { decodeHexResult, fieldName } from "./domain/protocol";
 import { correlateObservation } from "./domain/interaction";
-import { loadStudioSession, saveStudioSession } from "./domain/session";
+import { loadStudioSession, parseStudioSession, saveStudioSession, serializeStudioSession } from "./domain/session";
 
 type NativeDecode = { ok: boolean; engine: string; status_code: number; status: string; error: string | null; message: null | { protocol_major: number; message_type: string; message_type_code: number; flags: number; header_length: number; payload_length: number; transaction_id: number; fields: Array<{ field_id: number; critical: boolean; length: number; value_hex: string; payload_offset: number }> } };
 
@@ -14,6 +14,7 @@ type InteractionRecord = { id: number; time: string; messageType: string; transa
 const pages: Page[] = ["Devices", "Inspector", "Interactions", "Resources", "Tests", "Logs", "Reports"];
 
 function App() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [page, setPage] = useState<Page>("Inspector");
   const [hexInput, setHexInput] = useState("01 02 03 04");
   const [filter, setFilter] = useState("");
@@ -75,6 +76,41 @@ function App() {
     }
   };
 
+  const exportSession = () => {
+    try {
+      const snapshot = { schemaVersion: 1 as const, savedAt: new Date().toISOString(), hexInput, interactions, events };
+      const blob = new Blob([serializeStudioSession(snapshot)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `udas-studio-session-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      addEvent("会话 JSON 已导出", "INFO", "SYSTEM", { code: "SESSION_EXPORTED" });
+    } catch (error) {
+      addEvent(`会话导出失败：${error instanceof Error ? error.message : String(error)}`, "ERROR", "SYSTEM", { code: "SESSION_EXPORT_FAILED" });
+    }
+  };
+
+  const importSession = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 2_000_000) { addEvent("导入文件超过 2 MB 限制", "ERROR", "SYSTEM", { code: "SESSION_FILE_TOO_LARGE" }); return; }
+    try {
+      const session = parseStudioSession(await file.text());
+      if (!session) { addEvent("会话文件格式无效或版本不兼容，未导入", "ERROR", "SYSTEM", { code: "SESSION_IMPORT_INVALID" }); return; }
+      setHexInput(session.hexInput);
+      setSelectedFieldOffset(null);
+      setInteractions(session.interactions);
+      setEvents(session.events);
+      setNextRecordId(Math.max(2, ...session.events.map((item) => item.id), ...session.interactions.map((item) => item.id)) + 1);
+      addEvent("会话 JSON 导入成功", "INFO", "SYSTEM", { code: "SESSION_IMPORTED" });
+    } catch (error) {
+      addEvent(`会话导入失败：${error instanceof Error ? error.message : String(error)}`, "ERROR", "SYSTEM", { code: "SESSION_IMPORT_FAILED" });
+    }
+  };
+
   const restoreSession = () => {
     try {
       const session = loadStudioSession(window.localStorage);
@@ -101,7 +137,7 @@ function App() {
     <header className="topbar">
       <div className="brand"><div className="brand-mark">U</div><div><strong>UDAS Studio</strong><small>Universal Device Access Standard</small></div></div>
       <div className="top-status"><span className="status-dot" /> OFFLINE WORKSPACE <span className="version">v0.1.0-dev</span></div>
-      <div className="top-actions"><button className="button subtle" onClick={saveSession}>保存会话</button><button className="button subtle" onClick={restoreSession}>恢复会话</button><button className="button subtle" onClick={() => addEvent("帮助：会话仅保存本地 HEX、交互观察和诊断日志；不会保存密钥或真实设备凭据")}>帮助</button></div>
+      <div className="top-actions"><button className="button subtle" onClick={saveSession}>保存会话</button><button className="button subtle" onClick={restoreSession}>恢复会话</button><button className="button subtle" onClick={exportSession}>导出 JSON</button><button className="button subtle" onClick={() => fileInputRef.current?.click()}>导入 JSON</button><input ref={fileInputRef} type="file" accept="application/json,.json" onChange={importSession} style={{ display: "none" }} /><button className="button subtle" onClick={() => addEvent("帮助：会话文件包含 HEX、交互观察和诊断日志；请勿将敏感设备数据分享给他人")}>帮助</button></div>
     </header>
 
     <div className="workspace">
