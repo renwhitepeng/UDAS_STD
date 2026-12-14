@@ -7,6 +7,7 @@ on:
       - 'reference/python/**'
       - 'reference/kotlin/**'
       - 'reference/android/**'
+      - 'reference/ios/**'
       - 'schemas/**'
       - 'examples/**'
       - 'docs/**'
@@ -50,6 +51,15 @@ jobs:
           gradle-version: '8.13'
       - name: Compile and test Android adapter and shared Kotlin core
         run: gradle -p reference/android testDebugUnitTest assembleDebug
+
+  ios-adapter:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Swift
+        run: swift --version
+      - name: Test iOS CoreBluetooth adapter
+        run: swift test --package-path reference/ios
 
   c-reference:
     runs-on: ubuntu-latest
