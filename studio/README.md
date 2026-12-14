@@ -68,3 +68,8 @@ The UI is presentation only. Device I/O, protocol codec, resource operations, se
 ### Windows BLE GATT I/O
 
 The Devices workspace now includes native GATT characteristic Read, Write Request, Notify/Indicate subscribe/unsubscribe, and a bounded live HEX monitor. Writes are limited to the negotiated ATT MTU payload (`MTU - 3`) and are never silently fragmented. A successful ATT Write Request is not a UDAS business response. See [`docs/45-udas-studio-windows-gatt-io.md`](../docs/45-udas-studio-windows-gatt-io.md) for scope and limitations.
+
+
+### UDAS BLE session bootstrap domain layer
+
+Added a tested Protocol Info v1 parser and baseline session lifecycle model. It validates the fixed 8-byte prefix, optional extension tail, protocol/profile major compatibility, and the ordering requirement that the Data notification channel must be subscribed before SESSION_READY. This domain layer is not yet connected to the Devices UI/native GATT flow; see [`docs/46-udas-studio-ble-session-bootstrap.md`](../docs/46-udas-studio-ble-session-bootstrap.md).
