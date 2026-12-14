@@ -11,7 +11,7 @@ This is a platform-independent reference implementation of the generic UDAS data
 - Generic Property Read/Write, Operation Invoke, Response correlation and Event decoding
 - Device-side Resource Server dispatch using application-supplied Property/Operation handlers
 
-It deliberately contains no device-category branches. A new device is integrated by supplying its Device Model and vendor resource Schemas; the same parser and Resource Client are reused.
+It deliberately contains no device-category branches. A new device is integrated by supplying its Device Model and vendor resource Schemas; the same parser, Resource Client and Resource Server are reused. State-versioned Property handlers return an atomic value/version snapshot and perform expected-version comparison atomically in the write handler.
 
 ## Install and test
 
