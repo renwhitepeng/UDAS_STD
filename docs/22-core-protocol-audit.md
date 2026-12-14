@@ -168,11 +168,11 @@ A passing CI run is evidence only for the checks executed by that run. It is not
 
 ## 8. CI evidence
 
-GitHub Actions **Run #361** completed successfully for code commit `74c23497b56c2b2d5085558ac269d04ab11f5e4e`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49265848907).
+GitHub Actions **Run #381** completed successfully for code commit `3d850be4c0e69e32ab41fe077f9ed2bf2a62d445`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49266312747).
 
-The run passed C build/smoke tests, Device Model Schema validation, VES package and semantic validation, protocol golden vectors, identifier registry checks, Python SDK tests (**41 passed**) and JSON artifact validation.
+The run passed C build/smoke tests, Device Model Schema validation, VES package and semantic validation, protocol golden vectors, identifier registry checks, Python SDK tests (**43 passed**) and JSON artifact validation.
 
-Later commits in this audit checkpoint are documentation-only. The current code path is covered by Run #361; later documentation edits are also checked by the same workflow.
+Later commits in this audit checkpoint are documentation-only. Run #381 includes the C/Python opcode-specific Session handshake Transaction ID checks and the current reference SDK code; later documentation edits are also checked by the same workflow.
 
 ## 9. Change history
 
