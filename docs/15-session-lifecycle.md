@@ -34,7 +34,7 @@ SESSION_HELLO、SESSION_ACCEPT 和 SESSION_REJECT 仅属于显式握手 Profile 
 
 ## 15.5 事务生命周期
 
-Controller 为每个 Request 分配当前会话内唯一的非零 U32 Transaction ID。接收端完成帧/TLV 校验后可返回 RECEIVED；通过权限、Schema 和前置条件检查后返回 ACCEPTED；操作终结后返回 COMPLETED 或 FAILED。实现可合并 RECEIVED 与 ACCEPTED 的发送时机，但不得混淆其语义。
+Controller 为每个 Request 分配当前会话内唯一的非零 U32 Transaction ID。接收端可在完成帧/TLV 校验后返回非终结 RECEIVED。Property Read/Write 与同步 Operation 随后必须以一个 COMPLETED、FAILED 或 UNKNOWN RESPONSE 终结。异步 Operation 在通过权限、Schema 和前置条件检查后以 ACCEPTED 终结本次 Request 事务；其后续进度/完成通过带 OPERATION_INSTANCE_ID 的 Event 或可读 Property 表达，不得再对原 Transaction ID 发送第二个终结 RESPONSE。Property 不使用 ACCEPTED。实现可省略 RECEIVED，但不得混淆各状态语义。
 
 每个事务必须有本地超时。超时不取消设备操作，除非资源定义明确支持取消且已成功完成取消。Controller 不得在对应事务仍活动时复用 Transaction ID；终结后的具体复用策略由实现按会话内无歧义关联要求管理，不强制统一的额外隔离窗口。
 
