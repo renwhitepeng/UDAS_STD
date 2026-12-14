@@ -5,6 +5,7 @@ on:
     paths:
       - 'reference/c/**'
       - 'reference/python/**'
+      - 'reference/kotlin/**'
       - 'schemas/**'
       - 'examples/**'
       - 'docs/**'
@@ -12,6 +13,7 @@ on:
       - 'CHANGELOG.md'
       - 'tests/**'
       - 'reference/python/**'
+      - 'reference/kotlin/**'
       - '.github/workflows/udas-reference.yml'
   pull_request:
     paths:
@@ -51,5 +53,14 @@ jobs:
         env:
           PYTHONPATH: reference/python
         run: python -m unittest discover -s reference/python/tests -v
+      - name: Set up JDK for independent Kotlin reference
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: reference/kotlin/pom.xml
+      - name: Run independent Kotlin reference parity tests
+        run: mvn -f reference/kotlin/pom.xml test
       - name: Validate JSON artifacts
         run: python -c "import json,pathlib; files=list(pathlib.Path('schemas').glob('*.json'))+list(pathlib.Path('examples').glob('*.json'))+list(pathlib.Path('tests/vectors').glob('*.json')); [json.loads(p.read_text(encoding='utf-8')) for p in files]; print('validated', len(files), 'JSON files')"
