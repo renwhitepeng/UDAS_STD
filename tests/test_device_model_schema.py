@@ -79,6 +79,30 @@ class DeviceModelSchemaTests(unittest.TestCase):
         event.pop('sequence_scope', None)
         self.assertTrue(list(self.validator.iter_errors(model)))
 
+    def test_replayable_event_requires_positive_retention(self):
+        model = copy.deepcopy(MODEL)
+        event = next(r for r in model['resources'] if r['kind'] == 'event')
+        event.update({
+            'reliability': 'replayable',
+            'sequence_scope': 'per_resource',
+            'replay_supported': True,
+            'retention_count': 0,
+            'retention_ms': 0,
+        })
+        self.assertTrue(list(self.validator.iter_errors(model)))
+
+    def test_replayable_event_accepts_positive_retention(self):
+        model = copy.deepcopy(MODEL)
+        event = next(r for r in model['resources'] if r['kind'] == 'event')
+        event.update({
+            'reliability': 'replayable',
+            'sequence_scope': 'per_resource',
+            'replay_supported': True,
+            'retention_count': 16,
+            'retention_ms': 60000,
+        })
+        self.assertEqual(list(self.validator.iter_errors(model)), [])
+
     def test_temperature_logical_range_and_resolution(self):
         schema = MODEL['resources'][0]['value_schema']
         range_schema = copy.deepcopy(schema)
