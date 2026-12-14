@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 协议标识符与控制操作注册表统一
+
+- 将第 17 章升级为《UDAS 协议标识符与控制操作注册表》，明确 Message Type、CONTROL_OPCODE、Field ID、Resource Kind、Resource ID、Capability ID、Transaction ID、Request Token 和 Operation Instance ID 的边界。
+- 明确 CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value；它与 Field ID 本身不是同一编号空间。
+- 明确不采用按设备业务功能划分的 CMD 数值区间；产品业务通过厂商 Property、Operation、Event 资源表达。
+- 同步机器可读字段注册表，补充编号空间元数据和未冻结状态；修正消息帧章节中 CONTROL Transaction ID 的含糊描述。
+- 补充控制操作字段布局、事件恢复、能力分页、流控及跨实现互操作的冻结准入条件。
+
 ### UDAS 核心协议对外总规范
 
 - 新增《UDAS 核心协议规范》1.0.0-draft.1，整合通信分层、BLE GATT Profile、消息帧、事务、资源模型、数据语义、能力发现、安全、分片、版本兼容和一致性要求。
