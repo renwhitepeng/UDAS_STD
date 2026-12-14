@@ -257,3 +257,32 @@ finally:
 ```
 
 The selected package must already be installed under the registry's trust policy. The example enables unsigned packages for development only; the current SDK MVP does not yet implement production signature verification. Runtime bootstraps the Device Model from the connected device and requires an exact document match with the selected UIP package before entering READY. A mismatch fails closed and disconnects. Compatibility evaluation is a separate pre-connection responsibility; this binding does not claim real BLE interoperability.
+
+
+### Device discovery, package resolution and multi-device management
+
+The Python SDK normalizes platform discovery results and resolves them to an explicitly activated compatible UIP version. It does not implement OS BLE scanning itself.
+
+```python
+from udas_sdk import DeviceDiscovery, RuntimeManager, PersistentPackageRegistry, DiagnosticTrace
+
+devices = DeviceDiscovery(platform_scanner.scan).scan(timeout=8.0)
+registry = PersistentPackageRegistry("./udas-package-store", allow_unsigned=True)  # development only
+trace = DiagnosticTrace(capacity=4000, capture_raw=False)
+manager = RuntimeManager(
+    registry,
+    transport_factory=lambda descriptor: platform_transport_factory(descriptor),
+    model_schema="schemas/device-model.schema.json",
+    sdk_version="0.1.0",
+    trace=trace,
+)
+runtime = manager.connect(devices[0])
+value = runtime.property_read("org.udas.property.temperature")
+manager.disconnect(devices[0].device_id)
+```
+
+The resolver matches the discovered vendor ID and model ID against UIP publisher/product identity, requires an explicitly active package version, and blocks INCOMPATIBLE or INDETERMINATE compatibility results. It never silently selects the newest package. If multiple package IDs match, the host must resolve that ambiguity explicitly.
+
+`DiagnosticTrace` is bounded and does not capture raw payloads unless `capture_raw=True` is explicitly enabled. `TracingTransportAdapter` records complete logical transport frames and lifecycle outcomes. A transport write accepted event is not a UDAS operation completion.
+
+The platform scanner and transport factory remain host responsibilities. Native Android/iOS/Windows BLE scanning, GATT Protocol Info probing, MTU/fragmentation and hardware interoperability are not implemented by this platform-neutral Python layer.
