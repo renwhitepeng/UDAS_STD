@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_SCHEMA = json.loads((ROOT / "schemas/vendor-extension-package.schema.json").read_text(encoding="utf-8"))
 DEVICE_MODEL_SCHEMA = json.loads((ROOT / "schemas/device-model.schema.json").read_text(encoding="utf-8"))
 SCHEMA_REGISTRY = Registry().with_resource(DEVICE_MODEL_SCHEMA["$id"], Resource.from_contents(DEVICE_MODEL_SCHEMA))
+CORE_CAPABILITIES = {"org.udas.core.power": "1.0"}
 NAMESPACE_RE = re.compile(r"^[a-z0-9]+(?:\.[a-z0-9_-]+)+$")
 
 
