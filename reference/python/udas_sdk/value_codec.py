@@ -69,6 +69,10 @@ def validate_wire_schema(schema, path="$", allow_utf8_json=False):
         if not isinstance(maximum, int) or isinstance(maximum, bool) or maximum < 1:
             raise ProtocolError(f"{path}: string requires positive x-udas-max-bytes")
     elif logical_type in ("integer", "number"):
+        if "x-udas-scale" in schema:
+            scale = schema["x-udas-scale"]
+            if not isinstance(scale, int) or isinstance(scale, bool):
+                raise ProtocolError(f"{path}: x-udas-scale must be an integer")
         if wire_type not in set(UNSIGNED) | set(SIGNED) | set(FLOATS):
             raise ProtocolError(f"{path}: numeric Schema requires a numeric wire type")
         if logical_type == "integer" and wire_type in FLOATS:
