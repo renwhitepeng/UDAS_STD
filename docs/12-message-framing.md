@@ -33,7 +33,7 @@
 | 0x01 | REQUEST | Controller → Device | 非 0 |
 | 0x02 | RESPONSE | Device → Controller | 回显请求 ID |
 | 0x03 | EVENT | Device → Controller | 0 |
-| 0x04 | CONTROL | 双向 | 由具体控制消息定义，默认 0 |
+| 0x04 | CONTROL | 双向 | 基础握手控制使用 0；其他控制操作的关联规则按第 17 章定义，未定义前不得自行假设 |
 
 未知类型不得被误解释为已知类型；具体拒绝或忽略策略由兼容性与错误处理规范统一规定。
 
@@ -98,7 +98,7 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 
 ### CONTROL
 
-仅用于协议自身控制，例如会话初始化、能力发现、流控、事件确认和恢复查询。产品业务动作不得伪装成 CONTROL。
+仅用于协议自身控制，例如会话初始化、能力发现、流控、事件确认和恢复查询。每条 CONTROL 必须携带且仅携带一个 CONTROL_OPCODE 字段；该字段的 Field ID 为 0x0001，其 Value 为 U16 little-endian 操作码。CONTROL_OPCODE 与 Field ID 是不同编号空间。产品业务动作不得伪装成 CONTROL。SESSION_HELLO、SESSION_ACCEPT、SESSION_REJECT 在协商阶段使用 Transaction ID=0；其他 CONTROL 操作的事务关联规则以第 17 章注册表为准，尚未定义的规则在冻结前必须补齐。
 
 ## 12.6 BLE 分片边界
 
