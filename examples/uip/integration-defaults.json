@@ -1,0 +1,5 @@
+{
+  "request_timeout_ms": 5000,
+  "discovery_mode": "model_first",
+  "default_log_level": "INFO"
+}
