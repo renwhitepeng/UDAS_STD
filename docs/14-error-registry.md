@@ -50,6 +50,7 @@ RESULT_STATUS 为 FAILED 或 UNKNOWN 的线上 RESPONSE 必须包含 error_domai
 | SECURITY | 0x0403 | AUTHORIZATION_DENIED | 未获操作授权 | 否 |
 | SECURITY | 0x0404 | CREDENTIAL_EXPIRED | 凭据失效 | 更新凭据后 |
 | SECURITY | 0x0405 | REPLAY_DETECTED | 检测到重放 | 否 |
+| SECURITY | 0x0406 | BONDING_REQUIRED | 要求已建立 BLE Bonding | 建立 Bonding 后 |
 | DEVICE | 0x0501 | DEVICE_FAULT | 设备内部执行失败 | 依设备策略 |
 | DEVICE | 0x0502 | RESOURCE_EXHAUSTED | 内存、队列或硬件资源不足 | 退避后 |
 | DEVICE | 0x0503 | HARDWARE_UNAVAILABLE | 所需硬件不可用 | 状态恢复后 |
