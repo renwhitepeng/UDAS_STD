@@ -257,7 +257,7 @@ export function buildResourceRequest(request: ResourceRequest): ResourceRequestR
       fields.push(...encodeTopField(FIELD.REQUEST_TOKEN, request.requestToken));
     }
     if (request.expectedStateVersion !== undefined) {
-      if (resource.kind !== "property" || resource.state_versioned !== true) fail("STATE_VERSION", "仅 state_versioned Property 可携带 expected STATE_VERSION。");
+      if (resource.kind !== "property" || action !== "WRITE" || resource.state_versioned !== true) fail("STATE_VERSION", "仅 state_versioned Property Write 可携带 expected STATE_VERSION。");
       if (!Number.isInteger(request.expectedStateVersion) || request.expectedStateVersion < 0 || request.expectedStateVersion > 0xffffffff) fail("STATE_VERSION", "expected STATE_VERSION 必须是 U32。");
       fields.push(...encodeTopField(FIELD.STATE_VERSION, u32(request.expectedStateVersion)));
     }
