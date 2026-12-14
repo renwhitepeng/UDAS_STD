@@ -70,6 +70,33 @@ describe("schema-driven resource request encoder", () => {
     }
   });
 
+  it("encodes an object-valued UTF8_JSON root using the Field ID 1 wrapper", () => {
+    const modelProperty: ResourceDefinition = {
+      ...property,
+      value_schema: {
+        type: "object",
+        properties: { model_version: { type: "string" } },
+        required: ["model_version"],
+        "x-udas-wire-type": "UTF8_JSON"
+      }
+    };
+    const result = buildResourceRequest({
+      transactionId: 11,
+      resource: modelProperty,
+      action: "WRITE",
+      value: { model_version: "1.0" }
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      const decoded = decodeMessage(result.bytes);
+      expect(decoded.ok).toBe(true);
+      if (decoded.ok) {
+        const args = decoded.message.fields.find((field) => field.fieldId === 4);
+        expect(args?.valueHex.startsWith("01 80")).toBe(true);
+      }
+    }
+  });
+
   it("rejects schema range and step violations instead of rounding", () => {
     const outOfRange = buildResourceRequest({ transactionId: 1, resource: property, action: "WRITE", value: 130 });
     const wrongStep = buildResourceRequest({ transactionId: 1, resource: property, action: "WRITE", value: 25.35 });
