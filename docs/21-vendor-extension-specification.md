@@ -462,3 +462,21 @@ python -m unittest discover -s tests -p 'test_vendor_extension.py' -v
 A package is conformant only when both JSON Schema validation and semantic validation pass. Semantic checks include vendor namespace ownership, identity/namespace equality, unique identifiers, capability/resource association, embedded JSON Schema validity, resource-reference integrity, asynchronous Operation idempotency-token requirements and replayable Event retention declarations.
 
 Vendor Extension Package 1.1 requires an explicit `capability_refs` array on every resource. The array MUST contain at least one existing `capability_id`, MUST NOT contain duplicates, and MAY contain multiple capability references when the same resource definition is intentionally shared. A missing or dangling reference makes the package invalid. Resource ID prefix matching is not used to establish ownership.
+
+
+## 10. Standard core conventions and generic integration
+
+UDAS Core MAY define a small number of cross-category resource conventions where the meaning is stable across vendors. Such a convention is not a product-function catalogue and does not make the resource mandatory on every device.
+
+The current optional Power convention is:
+- Capability ID: `org.udas.core.power`
+- Resource ID: `org.udas.core.power.state`
+- Property value: Boolean, encoded as U8 (0=false, 1=true).
+
+A vendor device model MAY reference this UDAS-owned capability when the device implements the convention. The vendor MUST NOT redefine its meaning, schema or identifier. A device without the capability need not advertise it. Vendor-specific features remain under the vendor's own namespace and MUST use the normal Property/Operation/Event model.
+
+The proposed well-known model resource `org.udas.core.device_model` is a protocol bootstrap convention, not a vendor business capability. Its final encoding and bounds remain subject to the Core specification and golden-vector validation.
+
+The implementation goal is to reuse one transport adapter, codec, model parser and resource client across device categories. A vendor package describes product differences as data; it MUST NOT require a product-specific protocol parser when the existing model can express the behavior.
+
+See [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
