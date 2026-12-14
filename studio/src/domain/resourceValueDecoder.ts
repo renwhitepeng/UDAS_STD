@@ -110,6 +110,22 @@ function validateLogical(value: unknown, schema: Record<string, unknown>, path: 
   if (schema.enum && Array.isArray(schema.enum) && !schema.enum.some((entry) => Object.is(entry, value))) fail("VALUE_ENUM", `${path} 不在 enum 集合中。`);
 }
 
+function validateJsonSchemaValue(value: unknown, schema: Record<string, unknown>, path: string, depth = 0): void {
+  if (depth > 8) fail("NESTING_LIMIT", path + " JSON Schema 嵌套超过限制。");
+  validateLogical(value, schema, path);
+  if (schema.type === "object") {
+    if (!value || typeof value !== "object" || Array.isArray(value)) fail("VALUE_TYPE", path + " 必须是 object。");
+    const objectValue = value as Record<string, unknown>;
+    const properties = (schema.properties ?? {}) as Record<string, Record<string, unknown>>;
+    for (const key of (schema.required as string[] | undefined) ?? []) if (!(key in objectValue)) fail("REQUIRED_FIELD", path + " 缺少必需成员 " + key + "。");
+    if (schema.additionalProperties === false) for (const key of Object.keys(objectValue)) if (!(key in properties)) fail("UNKNOWN_MEMBER", path + " 包含未声明成员 " + key + "。");
+    for (const [key, childValue] of Object.entries(objectValue)) { const child = properties[key]; if (child) validateJsonSchemaValue(childValue, child, path + "." + key, depth + 1); }
+  } else if (schema.type === "array") {
+    if (!Array.isArray(value) || !schema.items || typeof schema.items !== "object") fail("VALUE_TYPE", path + " 必须是带 items Schema 的数组。");
+    for (let index = 0; index < value.length; index += 1) validateJsonSchemaValue(value[index], schema.items as Record<string, unknown>, path + "[" + index + "]", depth + 1);
+  }
+}
+
 function decodeValue(bytes: number[], schema: Record<string, unknown>, path: string, depth: number): unknown {
   if (depth > 8) fail("NESTING_LIMIT", "Schema 嵌套超过最大深度 8。");
   const wire = String(schema["x-udas-wire-type"] ?? "");
@@ -157,7 +173,8 @@ function decodeValue(bytes: number[], schema: Record<string, unknown>, path: str
   } else {
     value = decodeScalar(bytes, schema, path);
   }
-  validateLogical(value, schema, path);
+  if (wire === "UTF8_JSON") validateJsonSchemaValue(value, schema, path);
+  else validateLogical(value, schema, path);
   return value;
 }
 
