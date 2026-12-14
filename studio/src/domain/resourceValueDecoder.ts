@@ -1,5 +1,6 @@
 import type { DeviceModelResource } from "./deviceModel";
 import type { ProtocolDecodeResult } from "./protocol";
+import type { ResourceResponse } from "./resourceResponse";
 
 export type DecodedDeviceEvent = {
   resourceId: string;
@@ -185,11 +186,31 @@ function decodeValue(bytes: number[], schema: Record<string, unknown>, path: str
   return value;
 }
 
-function decodeRoot(bytes: number[], schema: Record<string, unknown>): unknown {
+export function decodeSchemaRootValue(bytes: number[], schema: Record<string, unknown>): unknown {
   if (schema["x-udas-wire-type"] === "NESTED_TLV") return decodeValue(bytes, schema, "$", 0);
   const fields = parseTlvs(bytes);
   if (fields.length !== 1 || fields[0].id !== 1) fail("ROOT_VALUE_WRAPPER", "根标量/数组必须且只能由局部 Field ID=1 包装。");
   return decodeValue(fields[0].value, schema, "$", 0);
+}
+
+export type ResourceResultDecodeResult =
+  | { ok: true; hasResult: false }
+  | { ok: true; hasResult: true; value: unknown }
+  | { ok: false; code: string; error: string };
+
+export function decodeResourceResult(response: ResourceResponse, resource: DeviceModelResource): ResourceResultDecodeResult {
+  try {
+    if (resource.resource_id !== response.resourceId) fail("RESOURCE_RESULT_MISMATCH", "RESPONSE Resource ID 与 Device Model 资源不匹配。");
+    if (resource.kind === "event") fail("RESOURCE_RESULT_KIND", "Event 不是 RESPONSE RESULT 的资源目标。");
+    if (!response.resultHex) return { ok: true, hasResult: false };
+    const schema = resource.kind === "property" ? resource.value_schema : resource.result_schema;
+    if (!schema) fail("RESOURCE_RESULT_SCHEMA_MISSING", "资源缺少 value_schema / result_schema。");
+    const bytes = response.resultHex.split(/\s+/).map((item) => Number.parseInt(item, 16));
+    return { ok: true, hasResult: true, value: decodeSchemaRootValue(bytes, schema as Record<string, unknown>) };
+  } catch (error) {
+    const value = error as Error & { code?: string };
+    return { ok: false, code: value.code ?? "RESOURCE_RESULT_DECODE", error: value.message };
+  }
 }
 
 function uintField(fields: Map<number, { valueHex: string }>, id: number, length: number): number | undefined {
@@ -231,7 +252,7 @@ export function decodeDeviceEvent(decoded: ProtocolDecodeResult, resource: Devic
         eventSequence: sequence,
         timestampUtcMs,
         operationInstanceId,
-        payload: decodeRoot(payloadBytes, resource.payload_schema as Record<string, unknown>)
+        payload: decodeSchemaRootValue(payloadBytes, resource.payload_schema as Record<string, unknown>)
       }
     };
   } catch (error) {
