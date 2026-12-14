@@ -39,11 +39,12 @@ class FragmentationTests(unittest.TestCase):
     def test_rejects_bad_flags_ranges_and_reserved_id(self):
         receiver = FragmentReassembler()
         with self.assertRaises(FragmentError):
-            receiver.feed(b"\x80\x01\x00\x01\x00\x00\x00x")
+            receiver.feed(bytes([0x80, 1, 0, 1, 0, 0, 0, 120]))
+        with self.assertRaises(FragmentError):
             receiver.feed(bytes([2, 1, 0, 1, 0, 1, 0, 120]))  # END fragment overruns Total Length
-            receiver.feed(b"\\x02\\x01\\x00\\x01\\x00\\x01\\x00x")
+        with self.assertRaises(FragmentError):
             receiver.feed(bytes([3, 0, 0, 1, 0, 0, 0, 120]))  # reserved Transfer ID zero
-            receiver.feed(b"\x03\x01\x00\x01\x00\x00\x00x")
+
 
     def test_transfer_ids_must_increase_and_cannot_be_reused(self):
         receiver = FragmentReassembler()
