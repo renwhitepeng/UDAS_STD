@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 厂商资源关联模型升级
+
+- UDAS-VES 升级为 0.3.0-draft.1，Vendor Extension Package 格式升级为 1.1。
+- Device Model 为每个资源增加必需的 capability_refs，通过显式引用建立资源与一个或多个 Capability 的关系；取消依赖 Resource ID 前缀推断归属的验证逻辑。
+- 增加悬空引用、资源 ID 与归属解耦、跨 Capability 共享资源的自动化测试。
+- 该变更不向后兼容旧版缺少 capability_refs 的包；厂商必须迁移并更新包格式版本。
+
 ### 协议标识符与控制操作注册表统一
 
 - 将第 17 章升级为《UDAS 协议标识符与控制操作注册表》，明确 Message Type、CONTROL_OPCODE、Field ID、Resource Kind、Resource ID、Capability ID、Transaction ID、Request Token 和 Operation Instance ID 的边界。
