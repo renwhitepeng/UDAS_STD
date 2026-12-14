@@ -14,7 +14,7 @@
 
 Property 表示可读取、写入或观察的设备状态。最小定义包括 value_schema、readable、writable、observable 和适用的安全策略；value_schema 按需定义类型、范围、单位和精度。update_mode、cache_ttl_ms、state_versioned、默认值及 write_semantics 等元数据仅在对该资源有意义时声明，不要求每个 Property 重复携带无实际用途的字段。
 
-Property Write 的响应必须区分拒绝、已接受和已应用。若写入异步生效，最终状态必须通过 Property 更新或 Operation/Event 表达，不能把请求接收等同于状态已改变。
+Property Write 在 UDAS 资源层是同步写入：成功响应使用 COMPLETED，表示目标 Property 值已按其 write_semantics 接受并应用到设备状态/配置；这不保证由该值触发的物理过程已经结束。若产品动作本身需要长时间执行、进度或最终结果，应定义 Operation，并通过 Property/Event 暴露后续状态；不得让 Property Write 复用异步 Operation 生命周期。
 
 ## 13.3 Operation
 
