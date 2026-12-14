@@ -112,7 +112,7 @@ Operation 的进度载荷如有需要，应独立定义 progress_schema；不得
 - 是否幂等、request_token 去重规则；
 - 超时、取消和状态查询方式；
 - 执行频率/速率限制及冷却时间；
-- 成功响应中的实际应用值或 operation_instance_id。
+- 成功响应中的实际应用值或 operation_instance_id；\n- 最大并发数、速率限制/冷却时间、结果保留期和安全授权要求。
 
 ## 20.10 兼容性规则
 
@@ -145,3 +145,23 @@ Schema 的 minimum/maximum/multipleOf 使用解码后的逻辑值；编码器根
 ## 20.12 冻结前检查
 
 每个标准资源都必须通过：类型/编码边界、最小最大值、开闭边界、步长、精度、单位/量纲、缺省/空值、枚举未知值、数组/字符串上限、跨字段约束、溢出/回绕、错误码和跨语言 golden vector 测试。
+
+## 20.13 UDAS Schema 扩展关键字
+
+UDAS 机器可读资源模型使用 JSON Schema Draft 2020-12 描述逻辑值约束，并使用 `x-udas-*` 注解描述二进制协议编码和物理量语义。标准扩展关键字包括：
+
+| 关键字 | 含义 |
+|---|---|
+| `x-udas-wire-type` | 固定线上编码类型，如 U16、I16、U32、F32、UTF8、BYTES、NESTED_TLV |
+| `x-udas-scale` | 定点数十进制 scale；解码逻辑值 = raw × 10^(-scale) |
+| `x-udas-quantity-kind` | UDAS 注册的物理量语义，如 temperature、relative_humidity、pressure |
+| `x-udas-unit` | UCUM 大小写敏感单位代码，如 Cel、%、Pa、m/s |
+| `x-udas-resolution` | 逻辑单位下的最小可表达变化量 |
+| `x-udas-rounding` | 量化策略；缺省为 reject，不得隐式舍入 |
+| `x-udas-max-bytes` | UTF-8 字符串或字节串线上最大长度 |
+
+这些关键字不是 JSON Schema 核心关键字；实现必须按 UDAS 规范解释，不能因为通用 JSON Schema Validator 忽略未知注解就认为协议约束已被验证。CI 应同时验证 JSON Schema 结构和 UDAS 扩展关键字的合法性。
+
+逻辑 `minimum`、`maximum`、`exclusiveMinimum`、`exclusiveMaximum`、`multipleOf` 作用于解码后的逻辑值。编码器必须验证逻辑值可按 wire type 和 scale 精确表示，再转换成线上值。若 wire type 为 I16 且 scale=1，则逻辑值 25.3 编码为 raw I16=253；若编码结果超出 I16 范围，必须拒绝。
+
+Operation 的 `security` 是正交维度对象，分别描述链路加密、链路认证、Bonding 和应用授权；不得将它们混为一个线性安全等级。Operation 的 `execution`、`idempotency`、`request_token_required`、`preconditions`、`effects`、`max_concurrent`、`rate_limit`、`timeout_ms`、`cancellable` 和 `result_retention_ms` 是行为契约，不是可选的厂商备注。
