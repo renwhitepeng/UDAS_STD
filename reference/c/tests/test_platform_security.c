@@ -11,6 +11,7 @@ typedef struct {
     const char *principal;
     unsigned authorize_calls;
     bool allow;
+    bool bump_generation_on_principal;
 } fixture_t;
 
 static bool read_encrypted(void *u, uint16_t h, bool *v) {
@@ -24,7 +25,9 @@ static bool read_bonded(void *u, uint16_t h, bool *v) {
 }
 static bool read_principal(void *u, uint16_t h, const char **id, bool *a, bool *c) {
     fixture_t *f=(fixture_t*)u; (void)h; if(f->fail_read)return false;
-    *id=f->principal; *a=f->principal_authenticated; *c=f->credential_valid; return true;
+    *id=f->principal; *a=f->principal_authenticated; *c=f->credential_valid;
+    if (f->bump_generation_on_principal) f->generation++;
+    return true;
 }
 static bool read_generation(void *u, uint16_t h, uint32_t *g) {
     fixture_t *f=(fixture_t*)u; (void)h; if(f->fail_read)return false; *g=f->generation; return true;
@@ -45,7 +48,7 @@ static udas_application_authorizer_t authorizer_for(fixture_t *f) {
 }
 
 int main(void) {
-    fixture_t f={true,true,true,true,true,false,7U,"device-owner",0U,true};
+    fixture_t f={true,true,true,true,true,false,7U,"device-owner",0U,true,false};
     udas_platform_security_source_t source=source_for(&f);
     udas_application_authorizer_t authorizer=authorizer_for(&f);
     udas_security_snapshot_t snapshot;
@@ -70,6 +73,9 @@ int main(void) {
     f.allow=true; f.generation++;
     assert(udas_platform_security_authorize(&snapshot,&policy,&authorizer,3U,2U)==UDAS_SECURITY_AUTHORIZATION_DENIED);
 
+    f.bump_generation_on_principal=true;
+    assert(udas_platform_security_snapshot(&source,3U,&snapshot)==UDAS_SECURITY_AUTHORIZATION_DENIED);
+    f.bump_generation_on_principal=false;
     f.fail_read=true;
     assert(udas_platform_security_snapshot(&source,3U,&snapshot)==UDAS_SECURITY_SOURCE_UNAVAILABLE);
     {
