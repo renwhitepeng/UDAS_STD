@@ -57,7 +57,7 @@ class AndroidUdasGattIo(
     private var activeOperation: PendingOperation? = null
     private var connectFuture: CompletableFuture<Void>? = null
     private var disconnectFuture: CompletableFuture<Void>? = null
-    private var closed = false
+    @Volatile private var closed = false
 
     private data class PendingOperation(
         val name: String,
@@ -161,6 +161,9 @@ class AndroidUdasGattIo(
     override fun disconnect(): CompletableFuture<Void> {
         val result = CompletableFuture<Void>()
         handler.post {
+            disconnectFuture?.let {
+                if (!it.isDone) { it.whenComplete { _, error -> if (error == null) result.complete(null) else result.completeExceptionally(error) }; return@post }
+            }
             if (gatt == null) {
                 result.complete(null)
                 return@post
@@ -249,6 +252,8 @@ class AndroidUdasGattIo(
     }
 
     private fun finishDisconnect(error: Throwable?) {
+        failAll(error ?: IllegalStateException("GATT disconnected"))
+        notificationListener = null
         val current = gatt
         gatt = null
         controlPoint = null
