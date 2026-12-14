@@ -56,6 +56,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [UDAS Studio 低保真线框与交互规范（提案）](docs/29-udas-studio-wireframes.md)
 - [UDAS Studio 页面交互契约（提案）](docs/30-udas-studio-interaction-contract.md)
 - [UDAS Integration Package 规范（提案）](docs/31-udas-integration-package-specification.md)
+- [DeviceRuntime、TransportAdapter 与多设备接入管理](docs/32-udas-device-runtime-and-transport-adapter.md)
 - [UIP Manifest JSON Schema](schemas/udas-integration-package.schema.json)
 - [UIP Python 验证器](tools/validate_integration_package.py)
 - [UIP Python 打包器](tools/build_integration_package.py)
@@ -70,6 +71,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [厂商扩展包语义验证器](tests/validate_vendor_extension.py)
 - [C 参考编解码器与 BLE 分片重组器](reference/c/README.md)
 - [Python 通用参考 SDK](reference/python/README.md)
+- Python SDK 已提供 UIP Loader/SQLite Registry、兼容性评估、DeviceDiscovery 结果归一化、PackageResolver、多设备 RuntimeManager 和可选诊断 Trace；原生 BLE 扫描/Transport 与真机互操作仍由平台适配器完成。
 - [Kotlin 独立参考实现](reference/kotlin/README.md)
 - [Android BLE 安全适配器](reference/android/README.md)
 - [iOS CoreBluetooth 安全适配器](reference/ios/README.md)
