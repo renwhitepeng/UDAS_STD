@@ -43,7 +43,9 @@ Studio attaches the response status, resource identifier and Operation Instance 
 
 The current registry defines ACCEPTED as the terminal response to the initial asynchronous Invoke transaction. The optional operation-instance lifecycle after ACCEPTED must be represented by resources/events declared in the Device Model. Studio must not introduce withdrawn OPERATION_STATUS CONTROL opcodes or assume that every device exposes a universal operation-polling resource.
 
-The next stage is to decode asynchronous operation Events against the declared model and correlate their Operation Instance IDs. No such event decoding or live request transmission is claimed by this document.
+Incoming Event decoding is now implemented against the manually loaded Device Model. The decoder resolves RESOURCE_ID, then applies the Event payload_schema to EVENT_PAYLOAD using Schema-local Nested TLV IDs; it validates required members, unknown Critical/non-critical members, sequence metadata for BEST_EFFORT versus SEQUENCED/REPLAYABLE resources, and optional Operation Instance ID. Decoded payloads and sequence metadata appear in the Interaction Timeline and diagnostic log. This is currently a receive-side semantic decoder only; it does not yet subscribe to resources at the UDAS level or correlate a complete asynchronous operation lifecycle.
+
+The next stage is to correlate asynchronous operation Events by Operation Instance ID, add transaction timeout/reconnect coordination, and build the live send path. No such full lifecycle or live resource request transmission is claimed by this document.
 
 ## 5. Validation boundary
 
