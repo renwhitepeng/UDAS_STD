@@ -20,14 +20,14 @@ UDAS 必须区分：
 
 ## 10.3 操作授权矩阵
 
-每项 Property/Operation/Event 必须声明安全要求。建议安全级别由低到高：
-1. NONE：允许未加密访问，仅限公开且非敏感信息；
-2. ENCRYPTED：要求加密链路；
-3. AUTHENTICATED：要求经过认证的加密链路；
-4. BONDED：要求存在有效 bonding，且链路满足对应安全要求；
-5. AUTHORIZED：除链路安全外，还要求应用层主体通过设备授权策略。
+每项 Property/Operation/Event 必须在机器可读 `security` 对象中分别声明以下维度，不得压缩为一个貌似有先后等级的枚举：
 
-设备必须在执行每个操作时检查权限，不得只依赖客户端 UI 隐藏功能。敏感 Property 的读取也必须执行授权检查。
+- `link_encryption`：`not_required` / `required`；
+- `link_authentication`：`not_required` / `required`；
+- `bonding`：`not_required` / `optional` / `required`；
+- `application_authorization`：`public` / `authenticated_principal` / `owner` / `administrator` / `vendor_defined`。
+
+这些维度彼此独立。例如已加密不代表对端已认证；已绑定不代表当前应用主体已获得资源授权。GATT 特征权限应落实链路层要求，UDAS 资源层仍须逐项执行应用授权。设备必须在每次操作和敏感 Property 读取时检查权限，不得只依赖客户端 UI 隐藏功能。
 
 ## 10.4 重放与请求去重
 
