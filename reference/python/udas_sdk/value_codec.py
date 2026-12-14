@@ -3,7 +3,7 @@ import base64
 import json
 import math
 import struct
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 
 from jsonschema import Draft202012Validator, ValidationError
 
@@ -123,8 +123,10 @@ def _encode_primitive(schema, value):
             raw = value
         else:
             try:
-                decimal_value = Decimal(str(value))
-                raw_decimal = decimal_value * (Decimal(10) ** int(schema["x-udas-scale"]))
+                with localcontext() as context:
+                    context.prec = 50
+                    decimal_value = Decimal(str(value))
+                    raw_decimal = decimal_value * (Decimal(10) ** int(schema["x-udas-scale"]))
             except (InvalidOperation, ValueError, TypeError) as exc:
                 raise ProtocolError("invalid fixed-point value") from exc
             if not raw_decimal.is_finite() or raw_decimal != raw_decimal.to_integral_value():
