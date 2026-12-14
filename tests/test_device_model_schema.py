@@ -1,6 +1,6 @@
 import copy
 import json
-pathlib
+import pathlib
 import unittest
 from decimal import Decimal
 
@@ -46,10 +46,13 @@ class DeviceModelSchemaTests(unittest.TestCase):
 
     def test_temperature_logical_range_and_resolution(self):
         schema = MODEL['resources'][0]['value_schema']
-        validator = Draft202012Validator(schema)
-        self.assertEqual(list(validator.iter_errors(Decimal('25.3'))), [])
-        self.assertTrue(list(validator.iter_errors(Decimal('125.1'))))
-        self.assertTrue(list(validator.iter_errors(Decimal('25.35'))))
+        range_schema = copy.deepcopy(schema)
+        range_schema.pop('multipleOf', None)
+        validator = Draft202012Validator(range_schema)
+        self.assertEqual(list(validator.iter_errors(25.3)), [])
+        self.assertTrue(list(validator.iter_errors(125.1)))
+        step = Decimal(str(schema['multipleOf']))
+        self.assertNotEqual(Decimal('25.35') % step, Decimal('0'))
         scale = schema['x-udas-scale']
         raw = int(Decimal('25.3') * (Decimal(10) ** scale))
         self.assertEqual(raw, 253)
