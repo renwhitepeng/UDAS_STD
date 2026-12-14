@@ -34,10 +34,22 @@ class ResourceSecurityPolicy:
     def authorize(self, resource, action, context):
         if not isinstance(context, SecurityContext):
             raise SecurityPolicyError(0x04, 0x0403, "trusted security context is unavailable")
+        if any(type(value) is not bool for value in (context.link_encrypted, context.link_authenticated, context.bonded)):
+            raise SecurityPolicyError(0x04, 0x0403, "trusted link-security context is invalid")
+        if context.principal_id is not None and (not isinstance(context.principal_id, str) or not context.principal_id):
+            raise SecurityPolicyError(0x04, 0x0403, "trusted application principal is invalid")
+        if not isinstance(context.roles, (set, frozenset)) or any(not isinstance(role, str) for role in context.roles):
+            raise SecurityPolicyError(0x04, 0x0403, "trusted application roles are invalid")
         security = resource.get("security")
         if not isinstance(security, dict):
             raise SecurityPolicyError(0x04, 0x0403, "resource security declaration is unavailable")
 
+        if security.get("link_encryption") not in ("not_required", "required"):
+            raise SecurityPolicyError(0x04, 0x0403, "invalid link_encryption policy")
+        if security.get("link_authentication") not in ("not_required", "required"):
+            raise SecurityPolicyError(0x04, 0x0403, "invalid link_authentication policy")
+        if security.get("bonding") not in ("not_required", "optional", "required"):
+            raise SecurityPolicyError(0x04, 0x0403, "invalid bonding policy")
         if security.get("link_encryption") == "required" and not context.link_encrypted:
             raise SecurityPolicyError(0x04, 0x0401, "ENCRYPTION_REQUIRED")
         if security.get("link_authentication") == "required" and not context.link_authenticated:
