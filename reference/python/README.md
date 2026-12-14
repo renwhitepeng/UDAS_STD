@@ -35,6 +35,14 @@ model = DeviceModel.from_file(
 )
 
 controller = ResourceClient(model)
+
+# Replace these stubs with application behavior. The IDs below must exist in model.
+def apply_level(value, expected_version):
+    raise NotImplementedError
+
+def run_cycle(arguments, request_token):
+    raise NotImplementedError
+
 device = ResourceServer(
     model,
     properties={
