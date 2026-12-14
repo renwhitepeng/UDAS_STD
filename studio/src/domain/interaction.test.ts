@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { correlateObservation, type InteractionLike } from "./interaction";
+
+describe("UDAS interaction correlation", () => {
+  const pending: InteractionLike = {
+    id: 1, messageType: "REQUEST", transactionId: 42, outcome: "REQUEST_PENDING"
+  };
+
+  it("matches a response to the latest pending request with the same Transaction ID", () => {
+    expect(correlateObservation([pending], "RESPONSE", 42))
+      .toEqual({ outcome: "RESPONSE_MATCHED", matchedRequestId: 1, late: false });
+  });
+
+  it("marks a response after timeout as late instead of unmatched", () => {
+    const unknown = { ...pending, outcome: "RESULT_UNKNOWN" as const };
+    expect(correlateObservation([unknown], "RESPONSE", 42))
+      .toEqual({ outcome: "RESPONSE_MATCHED", matchedRequestId: 1, late: true });
+  });
+
+  it("does not correlate a response with a different Transaction ID", () => {
+    expect(correlateObservation([pending], "RESPONSE", 43))
+      .toEqual({ outcome: "RESPONSE_UNMATCHED" });
+  });
+
+  it("does not match an already completed request twice", () => {
+    const completed = { ...pending, outcome: "RESPONSE_MATCHED" as const };
+    expect(correlateObservation([completed], "RESPONSE", 42))
+      .toEqual({ outcome: "RESPONSE_UNMATCHED" });
+  });
+});
