@@ -140,8 +140,34 @@ class AsyncDeviceRuntimeTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ProtocolError, "connection-scoped"):
             await runtime.connect("second-use")
 
-    async def test_state_and_callback_thread_safety(self):
+    async def test_late_callback_after_disconnect_is_ignored(self):
         transport, runtime = self.make_runtime()
-        await runtime.connect("callback-sensor")
-        self.assertEqual(runtime.state, RuntimeState.READY)
+        await runtime.connect("late-callback-sensor")
+        old_receiver = transport.receiver
+        await runtime.disconnect()
+        old_receiver(b"not-a-valid-frame")
+        await asyncio.sleep(0)
+        self.assertEqual(runtime.state, RuntimeState.DISCONNECTED)
+        self.assertIsNone(runtime.model)
+
+    async def test_cancelled_request_cleans_pending_and_does_not_retry(self):
+        transport, runtime = self.make_runtime(drop=True)
+        original_write = transport.write
+        count = {"value": 0}
+        async def selective_write(frame):
+            count["value"] += 1
+            if count["value"] == 1:
+                transport.drop_responses = False
+            else:
+                transport.drop_responses = True
+            await original_write(frame)
+        transport.write = selective_write
+        await runtime.connect("cancel-sensor")
+        task = asyncio.create_task(runtime.property_read("org.udas.property.temperature", timeout=5))
+        await asyncio.sleep(0)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        self.assertEqual(len(runtime._pending), 0)
+        self.assertEqual(len(transport.writes), 2)
         await runtime.disconnect()
