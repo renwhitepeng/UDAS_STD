@@ -104,6 +104,7 @@ The following identifiers are distinct and MUST NOT be conflated:
 | `capability_id` | A business capability contract | Manufacturer |
 | `resource_id` | A Property, Operation or Event instance definition | Manufacturer |
 | `field_id` | A field in the UDAS protocol encoding | UDAS core registry |
+| `schema_member_id` | A member in a resource's nested value Schema; local to its parent object | The resource Schema; not globally allocated |
 | `transaction_id` | Correlation identifier for a protocol transaction | UDAS core protocol |
 | `operation_instance_id` | Identifier for one accepted asynchronous operation instance | UDAS core protocol behavior |
 
@@ -194,7 +195,7 @@ All manufacturer schemas MUST follow the UDAS Data Type and Value Semantics spec
 
 At minimum:
 
-- every object Schema property MUST declare a unique schema-local x-udas-field-id (1–0x7FFF) within its parent object;
+- every object Schema property MUST declare a unique schema-local x-udas-member-id (1–0x7FFF) within its parent object;
 - x-udas-critical defaults to true and controls handling of unknown members;
 - object and array values MUST follow the nested TLV and ARRAY encodings in UDAS Value Semantics;
 
