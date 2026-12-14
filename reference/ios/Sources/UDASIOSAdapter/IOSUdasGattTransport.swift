@@ -310,11 +310,16 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
     // MARK: CBCentralManagerDelegate
 
     public func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        guard waitingForBluetoothPower else { return }
-        if central.state == .poweredOn {
-            beginConnect()
-        } else if central.state != .unknown && central.state != .resetting {
-            failConnect(IOSUdasGattError.bluetoothUnavailable(central.state))
+        if waitingForBluetoothPower {
+            if central.state == .poweredOn {
+                beginConnect()
+            } else if central.state != .unknown && central.state != .resetting {
+                failConnect(IOSUdasGattError.bluetoothUnavailable(central.state))
+            }
+            return
+        }
+        if central.state != .poweredOn, peripheral != nil {
+            abortOperations(IOSUdasGattError.bluetoothUnavailable(central.state))
         }
     }
 
