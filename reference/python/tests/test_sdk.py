@@ -1,0 +1,226 @@
+import json
+import pathlib
+import unittest
+
+from udas_sdk import (
+    DeviceModel, FieldID, MessageType, ProtocolError, ResourceClient,
+    ResultStatus, TLVField, decode_message, decode_value, encode_message,
+    encode_value, parse_protocol_info,
+)
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+MODEL_SCHEMA = json.loads((ROOT / "schemas/device-model.schema.json").read_text(encoding="utf-8"))
+SENSOR = DeviceModel.from_file(ROOT / "examples/device-model-sensor.json", MODEL_SCHEMA)
+CLIMATE_PACKAGE = json.loads((ROOT / "examples/vendor-extension-climate.json").read_text(encoding="utf-8"))
+CLIMATE = DeviceModel.from_json(CLIMATE_PACKAGE["device_model"], MODEL_SCHEMA)
+
+
+class DeviceModelTests(unittest.TestCase):
+    def test_loads_multiple_device_categories_without_category_parser(self):
+        self.assertIn("org.udas.property.temperature", SENSOR.resources)
+        self.assertIn("com.acme.climate_control.target_temperature", CLIMATE.resources)
+        self.assertEqual(SENSOR.get_resource("org.udas.event.threshold_alarm")["kind"], "event")
+        self.assertEqual(CLIMATE.get_resource("com.acme.climate_control.set_operating_mode")["kind"], "operation")
+
+    def test_shared_resource_capability_refs_are_resolved(self):
+        refs = SENSOR.capabilities_for_resource("org.udas.property.temperature")
+        self.assertEqual([item["capability_id"] for item in refs], ["org.udas.sensor.temperature"])
+
+
+class ValueCodecTests(unittest.TestCase):
+    def test_fixed_point_scalar_round_trip(self):
+        schema = SENSOR.schema_for("org.udas.property.temperature", "value")
+        encoded = encode_value(schema, 22.5)
+        self.assertEqual(decode_value(schema, encoded), 22.5)
+
+    def test_nested_object_round_trip_uses_schema_member_ids(self):
+        schema = SENSOR.schema_for("org.udas.event.threshold_alarm", "payload")
+        value = {"sensor": "temperature", "value": 24.5, "threshold": 23.0}
+        encoded = encode_value(schema, value)
+        self.assertEqual(decode_value(schema, encoded), value)
+
+    def test_operation_input_and_empty_result_round_trip(self):
+        input_schema = SENSOR.schema_for("org.udas.operation.calibrate", "input")
+        result_schema = SENSOR.schema_for("org.udas.operation.calibrate", "result")
+        encoded_input = encode_value(input_schema, {"reference_temperature": 22.5})
+        self.assertEqual(decode_value(input_schema, encoded_input), {"reference_temperature": 22.5})
+        self.assertEqual(encode_value(result_schema, {}), b"")
+        self.assertEqual(decode_value(result_schema, b""), {})
+
+    def test_vendor_enum_and_boolean_round_trip(self):
+        mode_schema = CLIMATE.schema_for("com.acme.climate_control.set_operating_mode", "input")
+        result_schema = CLIMATE.schema_for("com.acme.climate_control.set_operating_mode", "result")
+        mode = {"mode": "eco_plus"}
+        self.assertEqual(decode_value(mode_schema, encode_value(mode_schema, mode)), mode)
+        result = {"applied": True}
+        self.assertEqual(decode_value(result_schema, encode_value(result_schema, result)), result)
+
+    def test_array_count_and_item_length_round_trip(self):
+        schema = {
+            "type": "array",
+            "x-udas-wire-type": "ARRAY",
+            "maxItems": 4,
+            "items": {"type": "integer", "x-udas-wire-type": "U16"}
+        }
+        value = [1, 256, 4096]
+        self.assertEqual(decode_value(schema, encode_value(schema, value)), value)
+
+    def test_unknown_noncritical_member_is_skipped(self):
+        schema = {
+            "type": "object",
+            "x-udas-wire-type": "NESTED_TLV",
+            "properties": {
+                "value": {
+                    "type": "string", "x-udas-wire-type": "UTF8",
+                    "x-udas-max-bytes": 16, "x-udas-member-id": 1
+                }
+            },
+            "required": ["value"],
+            "additionalProperties": False
+        }
+        encoded = encode_value(schema, {"value": "ok"})
+        # Unknown local member ID 2 with Critical=0 and a one-octet value.
+        encoded += bytes.fromhex("0200010078")
+        self.assertEqual(decode_value(schema, encoded), {"value": "ok"})
+
+    def test_unknown_critical_member_is_rejected(self):
+        schema = {
+            "type": "object",
+            "x-udas-wire-type": "NESTED_TLV",
+            "properties": {
+                "value": {
+                    "type": "string", "x-udas-wire-type": "UTF8",
+                    "x-udas-max-bytes": 16, "x-udas-member-id": 1
+                }
+            },
+            "required": ["value"],
+            "additionalProperties": False
+        }
+        encoded = encode_value(schema, {"value": "ok"}) + bytes.fromhex("0280010078")
+        with self.assertRaises(ProtocolError):
+            decode_value(schema, encoded)
+
+    def test_duplicate_schema_member_id_is_rejected(self):
+        schema = {
+            "type": "object",
+            "x-udas-wire-type": "NESTED_TLV",
+            "properties": {
+                "a": {"type": "boolean", "x-udas-wire-type": "U8", "x-udas-false": 0, "x-udas-true": 1, "x-udas-member-id": 1},
+                "b": {"type": "boolean", "x-udas-wire-type": "U8", "x-udas-false": 0, "x-udas-true": 1, "x-udas-member-id": 1}
+            }
+        }
+        with self.assertRaises(ProtocolError):
+            encode_value(schema, {"a": True, "b": False})
+
+
+class ResourceClientTests(unittest.TestCase):
+    def setUp(self):
+        self.sensor_client = ResourceClient(SENSOR)
+        self.climate_client = ResourceClient(CLIMATE)
+
+    def test_property_read_request_is_generic(self):
+        frame = self.sensor_client.build_property_read("org.udas.property.temperature", 7)
+        message = decode_message(frame)
+        self.assertEqual(message.message_type, MessageType.REQUEST)
+        self.assertEqual(message.fields[2].value, b"\x01")
+        self.assertEqual(message.fields[3].value.decode(), "org.udas.property.temperature")
+        self.assertNotIn(4, message.fields)
+
+    def test_property_write_request_uses_model_schema(self):
+        resource_id = "com.acme.climate_control.target_temperature"
+        frame = self.climate_client.build_property_write(resource_id, 22.5, 8)
+        message = decode_message(frame)
+        schema = CLIMATE.schema_for(resource_id, "value")
+        self.assertEqual(decode_value(schema, message.fields[4].value), 22.5)
+
+    def test_operation_request_token_is_conditional(self):
+        resource_id = "org.udas.operation.calibrate"
+        token = bytes(range(16))
+        frame = self.sensor_client.build_operation_invoke(
+            resource_id, {"reference_temperature": 22.5}, 9, request_token=token
+        )
+        message = decode_message(frame)
+        self.assertEqual(message.fields[9].value, token)
+        with self.assertRaises(ProtocolError):
+            self.sensor_client.build_operation_invoke(
+                resource_id, {"reference_temperature": 22.5}, 10
+            )
+
+    def test_property_read_response_decodes_by_resource_schema(self):
+        resource_id = "org.udas.property.temperature"
+        schema = SENSOR.schema_for(resource_id, "value")
+        frame = encode_message(MessageType.RESPONSE, 7, [
+            TLVField(FieldID.RESULT_STATUS, b"\x03"),
+            TLVField(FieldID.RESULT, encode_value(schema, 22.5)),
+        ])
+        response = self.sensor_client.decode_response(frame, resource_id, 7, "read")
+        self.assertEqual(response.status, ResultStatus.COMPLETED)
+        self.assertEqual(response.result, 22.5)
+
+    def test_synchronous_operation_result_decodes_by_model(self):
+        resource_id = "org.udas.operation.calibrate"
+        schema = SENSOR.schema_for(resource_id, "result")
+        frame = encode_message(MessageType.RESPONSE, 9, [
+            TLVField(FieldID.RESULT_STATUS, b"\x03"),
+            TLVField(FieldID.RESULT, encode_value(schema, {})),
+        ])
+        response = self.sensor_client.decode_response(frame, resource_id, 9, "invoke")
+        self.assertEqual(response.result, {})
+
+    def test_async_operation_acceptance(self):
+        resource_id = "com.acme.climate_control.clean_filter"
+        token = bytes(range(16))
+        request = self.climate_client.build_operation_invoke(
+            resource_id, {"confirm": True}, 11, request_token=token
+        )
+        self.assertEqual(decode_message(request).message_type, MessageType.REQUEST)
+        frame = encode_message(MessageType.RESPONSE, 11, [
+            TLVField(FieldID.RESULT_STATUS, b"\x02"),
+            TLVField(FieldID.OPERATION_INSTANCE_ID, b"i" * 16),
+        ])
+        response = self.climate_client.decode_response(frame, resource_id, 11, "invoke")
+        self.assertEqual(response.status, ResultStatus.ACCEPTED)
+        self.assertEqual(response.operation_instance_id, b"i" * 16)
+
+    def test_failed_response_uses_standard_error_envelope(self):
+        resource_id = "org.udas.property.temperature"
+        frame = encode_message(MessageType.RESPONSE, 7, [
+            TLVField(FieldID.RESULT_STATUS, b"\x04"),
+            TLVField(FieldID.ERROR_DOMAIN, b"\x03"),
+            TLVField(FieldID.ERROR_CODE, b"\x03\x03"),
+        ])
+        response = self.sensor_client.decode_response(frame, resource_id, 7, "read")
+        self.assertEqual(response.error.domain, 3)
+        self.assertEqual(response.error.code, 0x0303)
+
+    def test_event_payload_decodes_by_model(self):
+        resource_id = "org.udas.event.threshold_alarm"
+        schema = SENSOR.schema_for(resource_id, "payload")
+        payload = {"sensor": "temperature", "value": 24.5, "threshold": 23.0}
+        frame = encode_message(MessageType.EVENT, 0, [
+            TLVField(FieldID.RESOURCE_ID, resource_id.encode()),
+            TLVField(FieldID.EVENT_PAYLOAD, encode_value(schema, payload)),
+        ])
+        event = self.sensor_client.decode_event(frame)
+        self.assertEqual(event.resource_id, resource_id)
+        self.assertEqual(event.payload, payload)
+
+
+class ProtocolInfoTests(unittest.TestCase):
+    def test_protocol_info_v1_and_base_compatibility(self):
+        info = parse_protocol_info(bytes.fromhex("0108010001000010"))
+        self.assertTrue(info.base_compatible)
+        self.assertEqual(info.max_logical_message, 4096)
+
+    def test_protocol_info_minor_and_optional_tail(self):
+        info = parse_protocol_info(bytes.fromhex("0109010101000010aa"))
+        self.assertTrue(info.base_compatible)
+        self.assertEqual(info.extensions, b"\xaa")
+
+    def test_small_message_limit_is_not_base_compatible(self):
+        info = parse_protocol_info(bytes.fromhex("0108010001000008"))
+        self.assertFalse(info.base_compatible)
+
+
+if __name__ == "__main__":
+    unittest.main()
