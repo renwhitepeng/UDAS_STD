@@ -53,7 +53,8 @@
 
 - Kotlin/JVM 通用参考实现扩展为完整平台无关核心：增加 MTU-aware BLE Fragmenter/Reassembler、Transfer ID/超时/重叠检查，以及 GATT Session（连接与服务发现、Protocol Info、MTU、分片写入、Notification 重组、断开清理）；具体 Android/iOS GATT Adapter 仍待平台实现。
 - Kotlin Resource Server 增加 state_versioned Property 原子值/版本快照与 expected-version compare-write 测试；Handler 必须在一次原子读取中返回值和版本，并原子比较后提交写入。
-- 新增第三品类 Lighting Device Model 示例；- 厂商集成指南增加 SDK 复现命令和硬件互操作证据清单，区分自动化单元测试与真实 BLE 设备/Controller 验收；明确新增品类优先只增加 Device Model / VES，不增加品类专用解析分支。
+- 新增第三品类 Lighting Device Model 示例；- 新增 `tools/validate_device_model.py` 独立 CLI，厂商可直接对 Device Model JSON 执行 Schema、Capability 引用和资源值 Schema 校验；纳入 CI 并验证传感器/照明示例。新增可复用硬件互操作报告模板。
+- 厂商集成指南增加 SDK 复现命令和硬件互操作证据清单，区分自动化单元测试与真实 BLE 设备/Controller 验收；明确新增品类优先只增加 Device Model / VES，不增加品类专用解析分支。
 Python 与 Kotlin 通用 Client/Server 均通过亮度 Property Write、场景 Operation 和状态 Event 测试，不增加品类专用解析分支。
 - Protocol Info 的 Base Profile 版本兼容性统一按 protocol_major/profile_major 判定；`max_logical_message` 是每设备声明的传输上限，不再把未冻结的 4096-octet 工程目标误作所有设备的最低兼容门槛。Python、Kotlin 和 Golden Vector 校验已同步。
 - 最新 GitHub Actions Run #599 全部通过：18 项 C smoke、18 项协议向量、25 项消息向量、9 项 Protocol Info 向量、5 项 BLE 分片向量、66 项 Python SDK、20 项 Kotlin 测试，以及 Device Model CLI/Schema/VES/Registry/JSON 检查。
