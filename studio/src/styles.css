@@ -71,3 +71,7 @@
 .logs-head { color: #71858f; font-size: 9px; letter-spacing: .5px; }
 .logs-row time, .logs-row code { color: #91a5ae; font-family: Consolas, monospace; }
 .logs-page .semantic-footnote { margin: 12px 14px; }
+
+
+.top-actions { display: flex; align-items: center; gap: 7px; }
+@media (max-width: 760px) { .top-actions { gap: 4px; } .top-actions .button { padding: 6px 7px; font-size: 10px; } }
