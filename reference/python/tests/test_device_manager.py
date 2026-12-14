@@ -143,6 +143,27 @@ class RuntimeManagerTests(unittest.TestCase):
         self.assertEqual(manager.list_connected(), {})
         self.assertFalse(manager.disconnect("ble-001"))
 
+    def test_bootstrapped_identity_mismatch_disconnects_and_is_not_registered(self):
+        package = FakePackage()
+        class MismatchRuntime(FakeRuntime):
+            def connect(self, device_id, *, timeout, integration_package):
+                self.connected = True
+                self.integration_package = integration_package
+                return SimpleNamespace(document={"identity": {"vendor_id": "com.other", "model_id": "other"}})
+        created = []
+        def factory(transport, *, model_schema, trace=None):
+            runtime = MismatchRuntime(transport, model_schema=model_schema, trace=trace)
+            created.append(runtime)
+            return runtime
+        manager = RuntimeManager(
+            FakeRegistry([package], active=package), lambda device: FakeTransport(),
+            model_schema="schema.json", sdk_version="0.1.0", runtime_factory=factory,
+        )
+        with self.assertRaisesRegex(ProtocolError, "bootstrapped device identity"):
+            manager.connect(descriptor())
+        self.assertTrue(created[0].disconnected)
+        self.assertEqual(manager.list_connected(), {})
+
     def test_failed_resolution_does_not_create_runtime(self):
         manager = RuntimeManager(
             FakeRegistry([], active=None), lambda device: FakeTransport(),
