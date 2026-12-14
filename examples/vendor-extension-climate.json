@@ -1,6 +1,6 @@
 {
-  "package_format_version": "1.0",
-  "udas_spec_version": "UDAS-VES-0.1.0",
+  "package_format_version": "1.1",
+  "udas_spec_version": "UDAS-VES-0.3.0-draft.1",
   "vendor_namespace": "com.acme",
   "package_id": "com.acme.home_climate_x1",
   "package_version": "1.0.0",
