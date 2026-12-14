@@ -110,3 +110,15 @@ device = ResourceServer(
 ```
 
 The host must replace the illustrative `ble_link`, `app_session` and `vendor_policy` values with trusted platform integrations. The SDK does not implement SMP pairing, key management, principal authentication or a platform BLE stack. If required context is missing, access is denied.
+
+### Connection-scoped context lifecycle
+
+For long-lived or reconnecting devices, use one `SecurityContextStore` per BLE connection as the `security_context_provider`. It is thread-safe and supports:
+
+- `invalidate()` on disconnect or transport ownership change;
+- `bind(context, expected_generation=...)` when a newly authenticated connection is ready;
+- generation checks that reject late callbacks from an older connection;
+- `revoke_principal(principal_id)` when an application identity is revoked;
+- `invalidate_for_ownership_change()` after device ownership transfer.
+
+Do not share one store across unrelated BLE connections. The host must invalidate the store before exposing a replacement connection/session, and must still obtain the underlying link and principal state from trusted platform/application sources.
