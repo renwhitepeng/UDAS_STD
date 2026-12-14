@@ -90,10 +90,10 @@
         }
       },
       "PSA-011": {
-        "status": "host_contract",
+        "status": "automated",
         "evidence": {
-          "path": "docs/27-platform-security-adapter-contract.md",
-          "needle": "Event"
+          "path": "reference/python/tests/test_sdk.py",
+          "needle": "def test_protected_event_delivery_stops_after_principal_revocation"
         }
       },
       "PSA-012": {
