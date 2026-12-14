@@ -90,7 +90,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 
 ## UDAS Studio 开发状态
 
-UDAS Studio 已启动独立桌面应用工程（Tauri 2 + React + TypeScript）。当前离线 Inspector 已支持 HEX 输入、字节/ASCII 视图、UDAS v1 固定消息头/TLV 结构检查、Protocol Tree 和本地活动日志。Studio TypeScript 解码器按 C 参考 Codec 当前规则实现，但尚未通过 Rust FFI/WASM 直接复用 C 二进制实现；跨语言黄金向量对照仍需补齐。BLE 真实设备 I/O、设备资源交互、测试执行与报告尚未接入。请以 [Studio 实施记录](docs/40-udas-studio-mvp-implementation.md) 和 [Protocol Inspector 解码器里程碑](docs/41-udas-studio-protocol-inspector.md) 为准，不将离线解析器视为完整调试客户端。
+UDAS Studio 已启动独立桌面应用工程（Tauri 2 + React + TypeScript）。当前离线 Inspector 已支持 HEX 输入、字节/ASCII 视图、UDAS v1 固定消息头/TLV 结构检查、Protocol Tree 和本地活动日志。Tauri Rust Host 已通过 C ABI 编译并调用仓库内的 C 参考 Codec，Inspector 可执行原生 C Codec 与 TypeScript 解析结果对照；原生 Host 的专用 CI 正在验证。BLE 真实设备 I/O、语义 Schema 验证、设备资源交互、测试执行与报告尚未接入。请以 [Studio 实施记录](docs/40-udas-studio-mvp-implementation.md) 和 [Protocol Inspector 解码器里程碑](docs/41-udas-studio-protocol-inspector.md) 为准，不将离线解析器视为完整调试客户端。
 
 ## 规范成熟度
 
