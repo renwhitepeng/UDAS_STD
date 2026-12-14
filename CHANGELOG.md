@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 协议版本一致性
+
+- UDAS 1.x C 基础解码器现在拒绝非 Protocol Major 1 的逻辑消息，并返回 VERSION 错误；新增负向测试，避免将未知主版本误按 1.x 结构解析。
+
 ### 通用资源值编码与最小互操作规则收敛
 
 - 将 BEST_EFFORT Event、同步 Operation、无握手基础会话及可选高级生命周期机制统一到核心规范、VES、SDK 契约和一致性测试要求。
