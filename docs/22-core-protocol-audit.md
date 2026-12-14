@@ -322,3 +322,12 @@ A consistency review found the reference SDKs treated the provisional 4096-octet
 - Added shared machine-readable vectors at `tests/vectors/platform-security-adapter.json` (PSA-001 through PSA-012) for connection establishment, unknown security facts, Bonding, security transitions, reconnect generations, stale callbacks, principal revocation, ownership transfer, remote claims, Event revocation and in-flight Operation races.
 - Added Python reference tests for vector registry integrity, no-authority initial state, invalidate-before-rebind, reconnect generation rejection, principal revocation, owner-transfer invalidation, fail-closed unknown link facts and independent Bonding enforcement.
 - These tests exercise platform-neutral lifecycle/policy primitives; they do not simulate or certify Android/iOS OS security APIs or a physical BLE stack.
+
+
+## 19. Kotlin SecurityContextStore lifecycle parity — 2026-12-14
+
+- Added `reference/kotlin/.../SecurityContextStore.kt`, a thread-safe per-connection context holder matching the Python lifecycle primitives: bind with optional expected generation, invalidate, principal revocation, ownership-change invalidation, generation inspection and nullable snapshot.
+- Added `asProvider()` for direct use by Kotlin `ResourceServer`; an empty or invalidated store yields an all-false context, preserving fail-closed behavior for protected Resources.
+- Added Kotlin tests for reconnect generation changes, stale callback rejection, principal-scoped revocation, ownership transfer, shared PSA vector registry loading and provider behavior before/after invalidation.
+- The store defensively copies the roles set when binding. It does not inspect Android/iOS/firmware BLE state and does not cancel Operations already dispatched to handlers.
+- CI is triggered by the implementation and test commits. Android/iOS and embedded adapters remain unimplemented; no hardware conformance is claimed.
