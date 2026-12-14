@@ -179,3 +179,13 @@ Later commits in this audit checkpoint are documentation-only. Run #381 includes
 - **2026-12-14:** Reclassified business CONTROL operations, reliable Event delivery and pagination as optional; made the bootstrap Device Model Property the Base Profile discovery path; implemented C bounded reassembly and the Python generic client/server SDK; added schema value golden vectors; aligned Protocol Major and handshake correlation behavior; refreshed CI evidence.
 
 A TLV boundary review found that the registry reserved top-level Field ID 0x7FFF while the nested Schema-local member range still allowed 0x7FFF. To remove this context-dependent exception, the valid range is now 1..0x7FFE at every TLV nesting level. C TLV parsing, Python SDK encode/decode, value Schema validation, golden-vector parsing and registry checks reject 0x7FFF; nested member IDs remain local to their parent Schema but share the same numeric range.
+
+
+## 11. TLV reserved range and CONTROL correlation parity — 2026-12-14
+
+Two cross-implementation boundary rules are now explicit and tested:
+
+- Field ID 0x7FFF is reserved at every TLV nesting level. All global and Schema-local member IDs use 1..0x7FFE. C TLV parsing, Python SDK encode/decode, value Schema validation, host golden-vector parsing, the machine-readable registry and negative tests use the same rule.
+- CONTROL Transaction ID is opcode/Profile-specific, not globally zero or globally nonzero. The base SESSION_HELLO / SESSION_ACCEPT / SESSION_REJECT handshake opcodes require Transaction ID=0; other CONTROL operations follow their own Profile definition. C, Python SDK and host golden-vector validation enforce this distinction, with tests proving both handshake rejection for nonzero IDs and optional CONTROL parsing without an invented blanket restriction.
+
+The latest C/Python/golden-vector checks cover these changes. Hardware interoperability remains a separate release gate.
