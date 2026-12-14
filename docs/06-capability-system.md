@@ -12,7 +12,7 @@ UDAS 不维护温度、亮度、工作模式等产品业务功能目录。厂商
 
 当前机器可读 Device Model 中，每项 Capability 必须包含 `capability_id` 和 `version`；可选包含 `required` 与 `constraints`。资源通过各 Resource 的 `capability_refs` 显式关联，不在 Capability 中重复维护资源清单。`model_version` 属于整个 Device Model，不存在单独的 `capability_version` 字段。人类可读描述、依赖说明、引入版本和弃用迁移说明由厂商配套文档提供，不是当前模型的必需线缆字段。
 
-UDAS 核心协议能力（例如会话协商、分片或事件补取）使用 UDAS 保留标识空间；产品业务 Capability 使用厂商命名空间。厂商不得定义或覆盖 UDAS 核心协议标识。
+UDAS 核心只注册具有稳定跨品类资源语义的核心 Capability convention（当前包括可选逻辑 Power）。协议版本、会话握手、BLE 分片等传输/协议机制由 Protocol Info、Profile 或单独定义的协议扩展管理，不作为设备业务 Capability。产品业务 Capability 使用厂商命名空间；厂商不得定义或覆盖 UDAS 核心标识。
 
 ## 6.3 发现与协商
 
