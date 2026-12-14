@@ -28,7 +28,7 @@ Request Token 是可选机制，仅当资源明确要求跨重试去重时使用
 
 Event 表示设备主动发布的事实，不是可写属性。每项 Event 必须在设备模型中声明 `payload_schema`；其业务触发条件由厂商说明定义，不要求增加当前核心 Device Model Schema 尚未定义的触发器字段。BEST_EFFORT 是基础事件交付方式，允许丢失，不要求序号、事件缓存、确认或补取机制；需要恢复当前状态时，Controller 可读取对应 Property。
 
-只有声明 SEQUENCED 或 REPLAYABLE 等可靠性扩展时，才需要定义 sequence_scope、序号、epoch/stream 标识及相关恢复语义。REPLAYABLE 还必须声明有限保留策略、补取方式和缓存过期行为。timestamp_quality 在事件确实携带时间戳时声明。基础设备不得因支持普通 Event 而被要求实现事件历史存储。
+只有声明 SEQUENCED 或 REPLAYABLE 等可靠性扩展时，才需要定义 sequence_scope、序号及 epoch/reset 规则；当前以 Event Resource ID 与 sequence_scope 确定序列作用域，不要求额外的全局 EVENT_STREAM_ID。REPLAYABLE 还必须声明有限保留策略、补取方式和缓存过期行为。timestamp_quality 在事件确实携带时间戳时声明。基础设备不得因支持普通 Event 而被要求实现事件历史存储。
 
 事件序号、回绕、重启后的 epoch 和确认策略属于可选可靠性扩展；其具体线缆语义必须在相应扩展规范与测试中定义后方可声明支持。
 
