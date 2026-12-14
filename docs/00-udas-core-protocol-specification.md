@@ -272,7 +272,7 @@ These are independent security dimensions. Encryption does not automatically gra
 
 Each protected Property and Operation MUST declare its required security policy. The Device MUST enforce authorization at the resource/action boundary, even where GATT characteristic permissions provide an additional transport-level gate.
 
-Secrets and security-sensitive values MUST NOT be exposed through public capability metadata or diagnostic errors.
+Secrets and security-sensitive values MUST NOT be exposed through Device Model fields, public descriptive documentation or diagnostic errors.
 
 ## 14. Fragmentation and resource limits
 
@@ -298,7 +298,7 @@ Protocol major version changes indicate incompatible protocol behavior. Minor or
 
 Unknown optional extensions MAY be ignored only where the relevant criticality and compatibility rules permit. Unknown mandatory semantics MUST NOT be silently executed or treated as understood.
 
-Manufacturer extensions MAY add business capabilities, resources, parameters, metadata and enumerations within the extension points defined by UDAS-VES. They MUST NOT:
+Manufacturer extensions MAY add business capabilities, resources, parameters and enumerations through the schema-defined extension points in UDAS-VES. Descriptive labels and help text belong in accompanying documentation or application resources; arbitrary free-form metadata fields are not part of the current Device Model Schema. They MUST NOT:
 - redefine core message types or header fields;
 - redefine registered protocol Field IDs or Control IDs;
 - change byte order or primitive encoding rules;
@@ -337,7 +337,7 @@ A production implementation:
 7. MUST safely handle unknown fields, unknown extensions and unsupported versions.
 8. MUST implement the error and disconnect/recovery behavior applicable to its profile.
 9. MUST expose manufacturer business semantics only through conforming extension definitions.
-10. SHOULD provide machine-readable device models and automated conformance evidence.
+10. MUST expose the required machine-readable Device Model through the Base Profile bootstrap Property; SHOULD publish automated conformance evidence.
 
 ## 18. Open issues before final 1.0 publication
 
