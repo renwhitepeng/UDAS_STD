@@ -1,6 +1,6 @@
 # UDAS Core Protocol Audit
 
-> Version: 0.4.0-draft.1  
+> Version: 0.4.0-draft.2  
 > Status: Active engineering audit — not a protocol freeze  
 > Last reviewed: 2026-12-14
 
@@ -181,7 +181,7 @@ Later commits in this audit checkpoint are documentation-only. Run #406 includes
 A TLV boundary review found that the registry reserved top-level Field ID 0x7FFF while the nested Schema-local member range still allowed 0x7FFF. To remove this context-dependent exception, the valid range is now 1..0x7FFE at every TLV nesting level. C TLV parsing, Python SDK encode/decode, value Schema validation, golden-vector parsing and registry checks reject 0x7FFF; nested member IDs remain local to their parent Schema but share the same numeric range.
 
 
-## 11. TLV reserved range and CONTROL correlation parity — 2026-12-14
+## 10. TLV reserved range and CONTROL correlation parity — 2026-12-14
 
 Two cross-implementation boundary rules are now explicit and tested:
 
@@ -189,3 +189,16 @@ Two cross-implementation boundary rules are now explicit and tested:
 - CONTROL Transaction ID is opcode/Profile-specific, not globally zero or globally nonzero. The base SESSION_HELLO / SESSION_ACCEPT / SESSION_REJECT handshake opcodes require Transaction ID=0; other CONTROL operations follow their own Profile definition. C, Python SDK and host golden-vector validation enforce this distinction, with tests proving both handshake rejection for nonzero IDs and optional CONTROL parsing without an invented blanket restriction.
 
 The latest C/Python/golden-vector checks cover these changes. Hardware interoperability remains a separate release gate.
+
+
+## 11. Final documentation-to-schema alignment — 2026-12-14
+
+The final cross-reference pass aligned the integrated core overview, architecture, Capability discovery, Device Resource Model, VES, SDK contract, conformance plan and generic integration principles with the executable Device Model Schema and current minimum profile. In particular:
+
+- The Base Profile requires the read-only model bootstrap Property; the returned model remains one complete bounded document, with provisional 4000/4096-octet limits.
+- Resource and Capability prose now requires only fields present in the current machine-readable schema. Capability.required defaults to false when omitted; descriptive labels and trigger semantics remain manufacturer documentation rather than invented wire fields.
+- BEST_EFFORT Event delivery, optional pagination, optional session handshake, optional Request Token deduplication and optional operation recovery are consistently distinguished from Base Profile requirements.
+- VES no longer describes prefix-based resource ownership or arbitrary free-form metadata; explicit capability_refs and strict schema validation govern model associations.
+- The data-type chapter's literal newline escapes were corrected, and the conformance plan scopes optional token/replay tests to resources that declare those features.
+
+GitHub Actions Run #406 is the current code/spec validation baseline and passed all 44 Python SDK tests plus C smoke, schema, VES, vector, registry and JSON checks. The audit remains open for real BLE hardware validation, independent Android/iOS implementations, official UUID allocation and measured size/timeout limits.
