@@ -492,12 +492,12 @@
                 },
                 "then": {
                   "not": {
-                    "anyOf": [
-                      { "required": ["sequence_scope"] },
-                      { "required": ["replay_supported"] },
-                      { "required": ["retention_count"] },
-                      { "required": ["retention_ms"] }
-                    ]
+                    "required": ["sequence_scope"]
+                  },
+                  "properties": {
+                    "replay_supported": { "const": false },
+                    "retention_count": { "const": 0 },
+                    "retention_ms": { "const": 0 }
                   }
                 }
               }
