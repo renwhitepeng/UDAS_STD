@@ -200,3 +200,44 @@ This checkpoint changes the remediation criterion: an audit finding is not autom
 The next technical gate is to align Protocol Info/model bootstrap, message schemas and the generic SDK path. The Power convention is an optional standard Property, not a new command. The ten CONTROL opcode values remain proposals; only the minimal handshake candidates may be used by the baseline, while other operations are deferred or optional as described in the decision record.
 
 The earlier finding list remains historically useful. Items concerning replay, pagination, flow control, asynchronous operation recovery and advanced fragmentation must be reassessed against the minimum-profile requirement before being treated as P1 implementation blockers. This checkpoint does not claim that all findings are closed or that device interoperability has been demonstrated.
+
+
+## 10. Normative consistency audit checkpoint — 2026-12-14
+
+This checkpoint records a repository-wide review of the current minimum-profile decisions against the detailed core chapters, device-model schema and field/control registry. It supersedes earlier implementation-order statements in Sections 3–4 where those statements treated optional mechanisms as mandatory baseline work.
+
+### 10.1 Conflicts found and corrected
+
+| Area | Conflict found | Current disposition |
+|---|---|---|
+| Operation metadata | The resource-model prose required token, cancellation, concurrency, rate-limit and retained-result metadata even though the schema and minimum-profile decision treated most as optional. | The minimum Operation contract is aligned to the schema-required input/result schemas, execution, idempotency and timeout. Advanced lifecycle metadata is optional and must be explicitly declared. |
+| Event metadata | The resource-model prose required sequence scope, event retention and timestamp quality for every Event, conflicting with BEST_EFFORT schema behavior. | BEST_EFFORT is the baseline and requires no sequence, ACK, replay or retained history. Sequence/epoch/retention apply only to explicitly declared SEQUENCED/REPLAYABLE extensions. |
+| Session lifecycle | Earlier sections required general negotiation parameters, cross-session token recovery, event replay and resource/cache declarations despite the minimum session profile. | Protocol Info compatibility validation is the baseline. Explicit handshake and advanced recovery are conditional/optional. Disconnect ends the session and unresolved outcomes remain unknown unless a declared recovery mechanism exists. |
+| Message framing | EVENT prose previously required Event Sequence for every event; CONTROL examples implied capability discovery and advanced control as baseline. | Base Event does not require sequence. CONTROL is restricted to protocol/session functions; advanced control operations are optional and not a baseline dependency. |
+| CONTROL registry | Opcode tables and operation-detail rows described pagination, event replay, operation status, flow control and close as if they were normal protocol operations. | Registry entries remain unfrozen proposals. CAPABILITY_READ/DATA are not used for baseline discovery; other advanced operations are optional and lack complete interoperable wire definitions. |
+
+### 10.2 Current finding disposition
+
+| Finding | Minimum-profile impact | Current status |
+|---|---|---|
+| CPA-001 — CONTROL correlation and handshake schemas | Does not block the baseline when Protocol Info is sufficient and no handshake is used. A Profile that requires SESSION_HELLO still needs a complete message schema and test vectors. | Conditional/open for explicit-handshake Profiles; not a baseline blocker. |
+| CPA-002 — Message-specific required-field schemas | Basic structural decoder checks exist, but complete REQUEST/RESPONSE/EVENT/CONTROL semantic schemas and required-field validation remain incomplete. | Open; baseline blocker before claiming wire-level interoperability. |
+| CPA-003 — Event stream/ACK/replay fields | Not required for BEST_EFFORT baseline events. | Reclassified as optional extension work; not a baseline blocker. |
+| CPA-004 — Capability pagination/snapshot | Not required when the complete model fits in one bounded response. | Reclassified as conditional size-driven extension work; bootstrap resource encoding/bounds remain open. |
+| CPA-005 — Fragmentation limits and receiver behavior | Fragmentation is required only when a logical message exceeds one negotiated GATT transfer; the format and final resource limits remain provisional. | Open; baseline transport blocker for messages requiring fragmentation and mandatory before freezing the BLE Profile. |
+| CPA-006 — Error response mapping | Common failure interpretation is required for independent implementations. The current registry does not yet fully define a canonical error envelope, required fields and response rules. | Open; baseline blocker before claiming interoperable error handling. |
+| CPA-007 — Resource/capability association | Explicit capability_refs and referential validation are implemented. | Closed for the current schema/validator contract; CI evidence must be kept current. |
+| CPA-008 — Protocol version/header compatibility | Header-length and reserved-field checks exist, but Protocol Info format and major/minor acceptance rules are not yet a complete normative contract. | Open; baseline bootstrap blocker before wire-format freeze. |
+| CPA-009 — Machine-readable schemas for all CONTROL opcodes | Advanced opcodes are not baseline requirements and should not be implemented merely because proposal numbers exist. | Reclassified: complete schemas are required only for any optional opcode/profile that is actually standardized; minimal explicit-handshake schema remains conditional/open. |
+
+### 10.3 Remaining cross-document decisions
+
+1. Define the exact Protocol Info fields and compatibility acceptance rule, including how the Controller determines the protocol major/profile version without a mandatory handshake.
+2. Define the well-known model Property identifier, exact on-wire value encoding, maximum model size and the error for a model that exceeds the bounded response limit. Do not add pagination until a real device requires it.
+3. Define message-specific required fields and a small canonical RESPONSE error envelope. Keep transport/platform errors local to the SDK rather than fabricating remote Error Responses.
+4. Finish the minimum fragmentation contract: negotiated ATT payload calculation, fragment transfer scope, duplicate/overlap behavior, bounded buffer/timeout and the behavior when the negotiated MTU cannot carry a fragment.
+5. Align the C decoder, golden vectors and schema-aware validation with those exact decisions. The C decoder currently validates structural framing, not complete message semantics.
+
+### 10.4 Verification boundary
+
+The changes in this checkpoint are specification alignment, not proof of cross-vendor hardware interoperability. The current schema already tests that basic BEST_EFFORT events can omit sequence_scope and that advanced operation metadata can be omitted. The next verification must run the complete repository CI against the resulting commits and add targeted tests for the normative minimum-profile contract. Android/iOS and physical-device interoperability remain unverified until independently executed and recorded.
