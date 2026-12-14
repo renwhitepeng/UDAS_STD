@@ -30,6 +30,10 @@ class BleFragmentReassembler(
 
     @Synchronized
     fun feed(fragment: ByteArray, nowMs: Long): ByteArray? {
+        if (active) {
+            val elapsed = (nowMs - lastActivityMs) and 0xFFFF_FFFFL
+            if (elapsed >= timeoutMs) clearActive()
+        }
         if (fragment.size < 8) throw ProtocolException("fragment must contain a 7-octet header and data")
         val flags = fragment[0].toInt() and 0xFF
         val transferId = u16(fragment, 1)
