@@ -228,3 +228,17 @@ The repository now includes an Android-facing source set at `reference/android/`
 - `AndroidUdasSecurityLifecycle` bridges Android connection and identity callbacks into the platform-neutral manager.
 
 Android's public Bluetooth APIs do not expose a uniform per-connection SMP encryption/authentication API across OS versions and vendor stacks. Therefore this source set is an integration adapter with explicit trusted evidence providers, not a claim that all Android devices expose those flags. It is not yet Android-SDK compiled or hardware-conformance tested. iOS and firmware source adapters remain future work.
+
+
+## 14. iOS CoreBluetooth source adapter reference
+
+The repository includes a Swift package at `reference/ios/` that provides an iOS-facing trusted snapshot source:
+
+- `IOSGattConnectionRegistry` maps app-generated opaque connection identifiers to locally registered CoreBluetooth peripheral handles. Registry entries must be created and removed by the app's CoreBluetooth connection lifecycle, never from UDAS peer data.
+- `IOSTrustedPrincipalProviding` supplies the application principal and roles from the trusted login/session/credential subsystem.
+- `IOSTrustedLinkSecurityProviding` is an optional integration hook. It may return encryption/authentication facts only when the host has trustworthy evidence bound to the exact live connection.
+- `IOSPlatformSecuritySource` normalizes the facts into the UDAS security dimensions. Missing link facts and principal data remain false/empty; no security fact is inferred from a successful CoreBluetooth connection.
+
+CoreBluetooth does not expose a supported public API for independently reading all per-peripheral SMP security facts. This adapter therefore always reports `bonded=false`; it does not infer encryption or authenticated pairing from `CBPeripheral.state`, a connection callback or UI state. A Resource requiring Bonding cannot be treated as satisfied by this CoreBluetooth-only source. Products must supply trustworthy evidence through an explicitly supported integration or leave that requirement unsatisfied.
+
+The Swift package is tested on macOS with Swift Package Manager so the CoreBluetooth source can be compiled and unit-tested in CI. This validates source-level mapping and fail-closed behavior, not iOS device runtime, real SMP evidence or physical-device interoperability. The package returns a normalized Swift snapshot; a host application must bridge it to its UDAS runtime and preserve the generation/revocation semantics in Sections 3 and 11. No Kotlin/Swift bridge is claimed by this package.
