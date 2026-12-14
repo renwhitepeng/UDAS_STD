@@ -203,16 +203,13 @@ CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在
 
 The normative architecture direction for this registry is [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
 
-The ten opcode values listed above remain historical, unfrozen proposals; their presence in this registry does not make them mandatory. The minimum profile disposition is:
+Only three optional Session Handshake candidates remain in the machine-readable registry:
 
-- `SESSION_HELLO`, `SESSION_ACCEPT`, `SESSION_REJECT`: retained only as a minimal optional bootstrap handshake where Protocol Info cannot establish compatibility by itself.
-- `CAPABILITY_READ`, `CAPABILITY_DATA`: not used by the minimum profile. Device-model discovery uses a well-known read-only model Property through ordinary REQUEST/RESPONSE.
-- `EVENT_ACK`, `EVENT_REPLAY`: optional reliability extension only; BEST_EFFORT event delivery does not require them.
-- `OPERATION_STATUS`: not used for synchronous operations; asynchronous status is exposed through the Operation's declared resource/event model.
-- `FLOW_CONTROL`: not required in the minimum profile; first use bounded message sizes, bounded queues and transport limits.
-- `SESSION_CLOSE`: not required; BLE disconnect and bounded session timeout terminate the baseline session.
+- `SESSION_HELLO`, `SESSION_ACCEPT`, `SESSION_REJECT`: optional and usable only where a Profile cannot establish compatibility from Protocol Info. Their complete wire schema must be frozen by that Profile before implementation.
+- The former `CAPABILITY_READ`, `CAPABILITY_DATA`, `EVENT_ACK`, `EVENT_REPLAY`, `OPERATION_STATUS`, `FLOW_CONTROL` and `SESSION_CLOSE` candidates have been withdrawn. Values 0x0004–0x000A are unassigned and carry no inherited meaning.
+- Device-model discovery uses the well-known read-only model Property through ordinary REQUEST/RESPONSE. Operation status, if needed, is expressed by a declared resource. The Base Profile does not define an independent control-plane flow-control, Event ACK/replay or session-close operation.
 
-No opcode is renumbered or recycled by this decision. Until a future registry revision formally changes their lifecycle status, these values remain marked proposal for compatibility with current registry validation. Implementations MUST NOT infer that every proposal opcode must be implemented.
+A future extension must demonstrate a cross-device requirement, define the complete wire schema and behavior, and then receive a fresh registry allocation. Implementations MUST NOT use the withdrawn names or former values as cross-vendor standard operations.
 
 ### 17.11.1 Optional fields and mechanisms
 
