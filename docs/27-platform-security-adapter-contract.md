@@ -179,3 +179,18 @@ This document complements [UDAS Security Requirements](10-security.md) and the [
 The Python `SecurityContextStore` and Python/Kotlin `ResourceSecurityPolicy` implementations provide reference lifecycle and enforcement primitives. They do not implement Android BluetoothGatt, iOS CoreBluetooth, a firmware SMP stack, application login, or production credential management.
 
 A passing SDK unit test or CI workflow is evidence of reference behavior only. Platform certification and UDAS release readiness still require representative hardware, independent Controller/device implementations and security review.
+
+
+## 11. Kotlin platform-neutral lifecycle coordinator
+
+The Kotlin reference core provides `PlatformSecuritySource` and `PlatformSecurityAdapterManager` as a reusable implementation of the lifecycle boundary in Section 3.
+
+- `PlatformSecuritySource.snapshot(connectionId)` is the only platform-specific input. It returns a normalized trusted `SecurityContext`, or null when the facts are unavailable. Exceptions are treated as unavailable.
+- `onConnectionEstablished` creates a fresh, initially unauthorised `SecurityContextStore` for that connection. A repeated connection identifier replaces and invalidates the prior store.
+- `onLinkSecurityChanged` and `onPrincipalAuthenticated` invalidate first, then obtain a fresh source snapshot and bind it only with the generation observed after invalidation.
+- A delayed source callback cannot rebind after disconnect, replacement connection, or another invalidation; generation mismatch is rejected.
+- `onDisconnected` invalidates before removing the store. Providers retained by old session objects therefore remain fail-closed.
+- `onCredentialRevoked` invalidates all stores whose current principal matches. Ownership change and factory reset invalidate all active stores.
+- The manager does not own BLE APIs, discover pairing state, authenticate users, or cancel in-flight Resource handlers. The host MUST update its trusted identity/credential source before requesting a refresh after ownership or credential changes.
+
+This Kotlin coordinator is platform-neutral reference code, not a concrete Android/iOS/firmware adapter. Platform-specific source implementations and representative hardware tests remain required.
