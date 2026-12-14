@@ -362,3 +362,16 @@ A consistency review found the reference SDKs treated the provisional 4096-octet
 - The adapter intentionally does not infer SMP encryption/authentication from `BOND_BONDED`, a successful GATT connection or UI/pairing claims. Unknown link facts map to false (fail closed).
 - Added Android integration notes under `reference/android/README.md`. This source set is outside the platform-neutral Maven build because it imports Android framework classes.
 - Android SDK compilation and physical-device tests are not yet run. iOS CoreBluetooth and embedded BLE/SMP source adapters remain outstanding.
+
+
+## 23. Android adapter standalone build integration — 2026-12-14
+
+The Android security-source adapter now has an independent Android library Gradle build under `reference/android`. It compiles the Android framework adapter together with the shared platform-neutral Kotlin core sources, while leaving `reference/kotlin` free of Android framework imports.
+
+- Android library build uses AGP 8.13.2, Kotlin Android plugin 2.2.20, JDK 17 and Android SDK API 36.
+- CI has a separate `android-adapter` job that installs API 36 and runs `gradle -p reference/android compileDebugKotlin`.
+- The Maven Kotlin/JVM parity job remains separate and continues to test the platform-neutral core.
+- This compile gate proves source/build integration only. It does not prove Android Bluetooth runtime behavior, trustworthy SMP evidence on a specific OEM stack, or physical-device interoperability.
+- Android unit/Robolectric tests and physical-device validation remain open.
+
+The selected AGP/Gradle/JDK combination follows the Android Gradle Plugin compatibility guidance; see the [official AGP compatibility documentation](https://developer.android.com/build/releases/about-agp).
