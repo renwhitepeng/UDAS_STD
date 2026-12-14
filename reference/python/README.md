@@ -44,8 +44,18 @@ def apply_level(value, expected_version):
 def run_cycle(arguments, request_token):
     raise NotImplementedError
 
+def trusted_security_context():
+    # Supply real BLE-stack and application-session state here.
+    raise NotImplementedError
+
+def authorize_bootstrap(context):
+    # Apply the selected Base Profile bootstrap access policy.
+    raise NotImplementedError
+
 device = ResourceServer(
     model,
+    security_context_provider=trusted_security_context,
+    bootstrap_authorizer=authorize_bootstrap,
     properties={
         "com.vendor.device.level": PropertyBinding(
             read=lambda: 3,
