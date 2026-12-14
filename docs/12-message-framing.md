@@ -88,7 +88,7 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 
 ### RESPONSE
 
-每条 RESPONSE 必须且只能包含一个 RESULT_STATUS。成功/接受状态可按资源 Schema 携带 RESULT；FAILED 或 UNKNOWN 必须同时包含 ERROR_DOMAIN 和 ERROR_CODE，不得把本地平台错误伪装为线上错误。基础错误响应不要求 retryable 或 retry_after_ms 线缆字段。RESULT 的存在及内容由请求对应资源的 result_schema 或 value_schema 决定。至少区分：
+每条 RESPONSE 必须且只能包含一个 RESULT_STATUS。PROPERTY Read 成功完成时必须携带按 value_schema 编码的 RESULT；PROPERTY Write 成功完成时 RESULT 可选（如携带则为当前 Property 值）；同步 OPERATION 成功完成时必须携带按 result_schema 编码的 RESULT。异步 OPERATION 的 ACCEPTED 响应可不携带 RESULT，并可按资源声明携带 OPERATION_INSTANCE_ID。FAILED 或 UNKNOWN 必须同时包含 ERROR_DOMAIN 和 ERROR_CODE，不得把本地平台错误伪装为线上错误。基础错误响应不要求 retryable 或 retry_after_ms 线缆字段。
 
 | 状态 | 含义 |
 |---|---|
