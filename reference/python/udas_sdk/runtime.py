@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from enum import Enum
 from queue import Queue, Empty
-from threading import Event, RLock
+from threading import RLock
 import time
 
 from .client import ResourceClient
@@ -39,6 +39,10 @@ class DeviceRuntime:
         max_logical_message=4096,
         security_context_store=None,
     ):
+        if (not isinstance(bootstrap_transaction_id, int)
+                or isinstance(bootstrap_transaction_id, bool)
+                or not 1 <= bootstrap_transaction_id <= 0xFFFFFFFF):
+            raise ProtocolError("bootstrap_transaction_id must be a non-zero U32")
         self.transport = transport
         self.model_schema = model_schema
         self.bootstrap_transaction_id = bootstrap_transaction_id
@@ -49,7 +53,7 @@ class DeviceRuntime:
         self.model = None
         self.resource_client = None
         self._lock = RLock()
-        self._next_transaction_id = max(1, bootstrap_transaction_id + 1)
+        self._next_transaction_id = 1 if bootstrap_transaction_id == 0xFFFFFFFF else bootstrap_transaction_id + 1
         self._pending = {}
         self._event_handlers = {}
         self._state_handlers = []
@@ -91,13 +95,14 @@ class DeviceRuntime:
             with self._lock:
                 self.model = model
                 self.resource_client = ResourceClient(model)
-                self._next_transaction_id = max(
-                    self._next_transaction_id, self.bootstrap_transaction_id + 1
-                )
             self._set_state(RuntimeState.READY)
             return model
         except Exception:
-            self._fail_connection()
+            try:
+                self.transport.disconnect()
+            except Exception:
+                pass
+            self._fail_connection("connect/bootstrap failed")
             raise
 
     @staticmethod
