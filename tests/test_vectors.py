@@ -22,6 +22,8 @@ def parse_tlv_sequence(raw, top_level=False, message_type=None):
         critical = bool(wire_type & 0x8000)
         if field_id == 0:
             raise ValueError('field id zero is reserved')
+        if top_level and field_id == 0x7FFF:
+            raise ValueError('top-level field id 0x7FFF is reserved')
         pos += 4
         if length > len(raw) - pos:
             raise ValueError('truncated TLV value')
