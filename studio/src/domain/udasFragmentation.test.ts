@@ -77,6 +77,16 @@ describe("UDAS BLE reassembly", () => {
     expect(receiver.feed(vectorFragments[0], 13)).toMatchObject({ ok: false, code: "FRAGMENT_STALE_TRANSFER" });
   });
 
+  it("uses 0xFFFF as the final Transfer ID and requires reconnect before a new sequence", () => {
+    const receiver = new UdasBleReassembler(4096);
+    const finalTransfer = fragmentUdasMessage([0xaa], 23, 0xffff);
+    expect(receiver.feed(finalTransfer[0], 10)).toEqual({ ok: true, complete: true, message: [0xaa] });
+    const wrapped = fragmentUdasMessage([0xbb], 23, 1);
+    expect(receiver.feed(wrapped[0], 11)).toMatchObject({ ok: false, code: "FRAGMENT_STALE_TRANSFER" });
+    receiver.reset();
+    expect(receiver.feed(wrapped[0], 12)).toEqual({ ok: true, complete: true, message: [0xbb] });
+  });
+
   it("clears an incomplete transfer on timeout and supports reset on disconnect", () => {
     const receiver = new UdasBleReassembler(4096, 50);
     receiver.feed(vectorFragments[0], 100);
