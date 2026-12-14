@@ -427,3 +427,13 @@ A cross-platform review found that credential revocation advanced the manager-wi
 - Updated the Platform Security Adapter Contract to require a global lifecycle epoch or equivalent serialization for these transitions.
 
 **Status:** implementation and CI unit-test evidence only. This does not prove cancellation of already-dispatched Operations, physical BLE/SMP behavior, or production hardware interoperability.
+
+
+## 18. PSA cross-platform evidence coverage matrix — 2026-12-14
+
+- Added `tests/vectors/platform-security-adapter-coverage.json`, an explicit 13-vector × 5-target evidence index for Python, Kotlin, Android, iOS and portable C firmware.
+- Each vector/target entry links to a source marker and labels the evidence as automated behavior testing, source mapping, shared-core testing, host-contract-only, platform-limited or outside the adapter's implemented scope.
+- Added `tools/validate_platform_security_coverage.py` and a CI step. The validator checks exact vector-set parity, complete target coverage and existence of all 65 evidence references.
+- Independently checked the current matrix against the referenced repository files: all 65 evidence markers resolve.
+
+**Important interpretation:** the coverage validator checks traceability, not runtime behavior. It does not execute the platform tests and does not upgrade host-contract-only or out-of-scope cases to passing conformance. The C adapter is a request-scoped firmware security boundary rather than a complete connection lifecycle manager; iOS CoreBluetooth reports Bonding unavailable/false. Real BLE/SMP hardware validation and in-flight Operation commit/cancellation integration remain separate release gates.
