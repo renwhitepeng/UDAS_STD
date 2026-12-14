@@ -8,6 +8,7 @@
 
 目标：
 - 每个 Runtime 实例对应一个设备连接；
+- 可从已安装 UIP Registry 选择指定版本，并将设备 bootstrap 得到的 Device Model 与包内模型进行精确匹配；
 - 统一连接状态、Device Model bootstrap、Transaction ID 分配与 RESPONSE 关联；
 - 向应用暴露 Property Read/Write、Operation Invoke 和 Event 回调；
 - 传输层可替换，资源访问 API 不随 BLE 平台变化；
@@ -78,10 +79,20 @@ Runtime 可接收一个连接专属 SecurityContextStore。显式断连或传输
 
 Runtime 不从 UDAS 报文或设备声明中推导本地安全状态。TransportAdapter 负责提供可信平台状态给宿主安全适配层；本 Runtime MVP 不读取或推断 BLE 加密、认证、Bonding 状态。
 
-## 8. 当前成熟度与后续工作
+## 8. UIP 包绑定
+
+`DeviceRuntime.connect(..., integration_package=package)` 可选接收已通过 `IntegrationPackage` Loader 验证的包。Runtime 完成设备端 Device Model bootstrap 后，会将设备模型文档与 UIP 内模型做精确相等比较；不匹配时断开连接、进入 FAILED，不创建可用 ResourceClient。该严格策略避免仅凭厂商/型号字符串就把不匹配的资源定义绑定到设备。
+
+`connect_registered_package(device_id, registry, package_id, package_version)` 从 Registry 取得指定安装版本，再执行同样的连接和模型匹配。它不会自动选择最新版本，也不会绕过 Registry 的信任策略。成功后 `runtime.integration_package` 指向当前连接绑定的包；断连或失败时清空。
+
+这一步只完成包与连接的模型绑定，不代表兼容性自动评估或真实 BLE 连接已实现。宿主仍应在连接前调用 `evaluate_package_compatibility()`，并由平台 TransportAdapter 提供真实连接。
+
+## 9. 当前成熟度与后续工作
 
 已实现：
 - 平台无关 TransportAdapter 抽象；
+- 从 Package Registry 选择指定 UIP 版本并与设备 bootstrap 模型精确匹配；
+- UIP 与远端模型不匹配时 fail-closed 断连；
 - DeviceRuntime 状态机和 Device Model bootstrap；
 - Transaction ID 分配、并发请求关联、RECEIVED 中间状态处理；
 - Property Read/Write、Operation Invoke 和 Event 本地回调；
