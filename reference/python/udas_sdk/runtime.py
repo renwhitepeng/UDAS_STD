@@ -39,6 +39,7 @@ class DeviceRuntime:
         bootstrap_transaction_id=1,
         max_logical_message=4096,
         security_context_store=None,
+        trace=None,
     ):
         if (not isinstance(bootstrap_transaction_id, int)
                 or isinstance(bootstrap_transaction_id, bool)
@@ -49,6 +50,7 @@ class DeviceRuntime:
         self.bootstrap_transaction_id = bootstrap_transaction_id
         self.max_logical_message = max_logical_message
         self.security_context_store = security_context_store
+        self.trace = trace
         self.state = RuntimeState.DISCONNECTED
         self.device_id = None
         self.model = None
@@ -64,10 +66,16 @@ class DeviceRuntime:
         with self._lock:
             self._state_handlers.append(callback)
 
+    def _record(self, category, event, **fields):
+        if self.trace is not None:
+            self.trace.record(category, event, device_id=self.device_id, **fields)
+
     def _set_state(self, state):
         with self._lock:
             self.state = RuntimeState(state)
+            current_state = self.state
             listeners = tuple(self._state_handlers)
+        self._record("RUNTIME", "STATE", outcome=current_state.value)
         for callback in listeners:
             try:
                 callback(self.state)
@@ -147,6 +155,7 @@ class DeviceRuntime:
                 raise ProtocolError(f"duplicate in-flight Transaction ID {transaction_id}")
             self._pending[transaction_id] = queue
         try:
+            self._record("PROTOCOL", "REQUEST_SUBMIT", transaction_id=transaction_id, outcome="SUBMITTED", raw=frame)
             self.transport.write(bytes(frame))
         except Exception as exc:
             with self._lock:
@@ -158,12 +167,14 @@ class DeviceRuntime:
             while True:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
+                    self._record("PROTOCOL", "REQUEST_TIMEOUT", transaction_id=transaction_id, outcome="RESULT_UNKNOWN")
                     raise TimeoutError(
                         f"UDAS request timed out; result may be unknown (Transaction ID {transaction_id})"
                     )
                 try:
                     response = queue.get(timeout=remaining)
                 except Empty as exc:
+                    self._record("PROTOCOL", "REQUEST_TIMEOUT", transaction_id=transaction_id, outcome="RESULT_UNKNOWN")
                     raise TimeoutError(
                         f"UDAS request timed out; result may be unknown (Transaction ID {transaction_id})"
                     ) from exc
@@ -174,7 +185,9 @@ class DeviceRuntime:
                     raise ProtocolError("pending request received a non-RESPONSE message")
                 # RECEIVED is an interim transport/application receipt, not completion.
                 if message.fields[6].value[0] == 0x01:
+                    self._record("PROTOCOL", "RESPONSE_RECEIVED", transaction_id=transaction_id, outcome="INTERIM", raw=response)
                     continue
+                self._record("PROTOCOL", "RESPONSE_RECEIVED", transaction_id=transaction_id, outcome="TERMINAL", raw=response)
                 return response
         finally:
             with self._lock:
@@ -195,6 +208,7 @@ class DeviceRuntime:
                 if client is None:
                     raise ProtocolError("Event received before Device Model bootstrap completed")
                 event = client.decode_event(frame)
+                self._record("RESOURCE", "EVENT", resource_id=event.resource_id, outcome="RECEIVED", raw=frame)
                 for callback in handlers:
                     try:
                         callback(event)
@@ -207,7 +221,8 @@ class DeviceRuntime:
                 pending = self._pending.get(message.transaction_id)
             if pending is not None:
                 pending.put(frame)
-        except Exception:
+        except Exception as exc:
+            self._record("PROTOCOL", "FRAME_REJECTED", outcome="IGNORED", detail=str(exc), raw=raw)
             # A malformed or uncorrelated frame is ignored by the runtime. A host
             # may wrap the transport with a diagnostic observer for raw-frame logs.
             return
@@ -226,6 +241,7 @@ class DeviceRuntime:
             queue.put(TransportError(str(reason or "connection closed")))
         if self.security_context_store is not None:
             self.security_context_store.invalidate()
+        self._record("RUNTIME", "CONNECTION_FAILED", outcome="FAILED", detail=str(reason) if reason is not None else None)
         self._set_state(RuntimeState.FAILED)
 
     def disconnect(self):
@@ -262,29 +278,38 @@ class DeviceRuntime:
         return response, transaction_id
 
     def property_read(self, resource_id, *, timeout=10.0):
+        self._record("RESOURCE", "PROPERTY_READ", resource_id=resource_id, outcome="STARTED")
         client = self._require_ready()
         response, transaction_id = self._request(
             lambda c, tx: c.build_property_read(resource_id, tx), timeout
         )
-        return client.decode_response(response, resource_id, transaction_id, "read")
+        result = client.decode_response(response, resource_id, transaction_id, "read")
+        self._record("RESOURCE", "PROPERTY_READ", transaction_id=transaction_id, resource_id=resource_id, outcome="COMPLETED")
+        return result
 
     def property_write(self, resource_id, value, *, expected_state_version=None, timeout=10.0):
+        self._record("RESOURCE", "PROPERTY_WRITE", resource_id=resource_id, outcome="STARTED")
         client = self._require_ready()
         response, transaction_id = self._request(
             lambda c, tx: c.build_property_write(
                 resource_id, value, tx, expected_state_version
             ), timeout
         )
-        return client.decode_response(response, resource_id, transaction_id, "write")
+        result = client.decode_response(response, resource_id, transaction_id, "write")
+        self._record("RESOURCE", "PROPERTY_WRITE", transaction_id=transaction_id, resource_id=resource_id, outcome="COMPLETED")
+        return result
 
     def operation_invoke(self, resource_id, arguments, *, request_token=None, timeout=10.0):
+        self._record("RESOURCE", "OPERATION_INVOKE", resource_id=resource_id, outcome="STARTED")
         client = self._require_ready()
         response, transaction_id = self._request(
             lambda c, tx: c.build_operation_invoke(
                 resource_id, arguments, tx, request_token
             ), timeout
         )
-        return client.decode_response(response, resource_id, transaction_id, "invoke")
+        result = client.decode_response(response, resource_id, transaction_id, "invoke")
+        self._record("RESOURCE", "OPERATION_INVOKE", transaction_id=transaction_id, resource_id=resource_id, outcome="COMPLETED")
+        return result
 
     def add_event_listener(self, resource_id, callback):
         self._require_ready().model.get_resource(resource_id, "event")
