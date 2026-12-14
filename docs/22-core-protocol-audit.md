@@ -169,7 +169,7 @@ A passing CI run is evidence only for the checks executed by that run. It is not
 
 ## 8. CI evidence
 
-GitHub Actions **Run #479** completed successfully for code checkpoint `875a493b4c30f1d8eb1cf0ad4e3d9fd259628438`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49272729230). It passed the C reference job, including 17 C smoke tests, 18 protocol golden-vector tests, 25 message/Protocol Info/fragment vectors, 52 Python SDK tests, Device Model Schema, VES package/semantic validation, identifier registry checks and JSON artifact validation. The CONTROL opcode reduction, registry version `0.2.0-draft.4`, and Property-versus-Operation response lifecycle regression test are included in this successful run. Subsequent changes through this audit revision are documentation-only and do not alter executable code.
+GitHub Actions **Run #84** completed successfully for code checkpoint `f2233a8f81c48c1a64b13607482866d878fb841b`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49254326475). The run executed the C reference build/smoke test, 8 Device Model Schema tests, 14 VES semantic tests (including registered core Power capability acceptance and rejection of unregistered core namespaces), the VES example validator, 6 message vectors, 4 fragment vectors, identifier registry validation (24 Field IDs, 10 CONTROL_OPCODE entries and 9 identifier spaces), and JSON parsing for 9 schema/example/vector files. All steps passed. The prior Run #479 remains the broader historical checkpoint for the Python SDK suite (52 tests); Run #84 did not rerun that Python SDK suite. Neither CI run is evidence of real BLE hardware interoperability.
 
 ## 9. Change history
 
