@@ -231,5 +231,34 @@ class PlatformSecurityAdapterManagerTests(unittest.TestCase):
         self.assertIsNone(store())
 
 
+    def test_ownership_change_and_factory_reset_reject_in_flight_snapshots(self):
+        for transition in ("ownership", "factory-reset"):
+            entered = threading.Event()
+            release = threading.Event()
+
+            def source(_):
+                entered.set()
+                self.assertTrue(release.wait(2))
+                return SecurityContext(link_encrypted=True, principal_id="old-owner")
+
+            manager = PlatformSecurityAdapterManager(source)
+            store = manager.on_connection_established("global-transition-race")
+            result = []
+            worker = threading.Thread(target=lambda: result.append(manager.refresh("global-transition-race")))
+            worker.start()
+            self.assertTrue(entered.wait(2))
+
+            if transition == "ownership":
+                self.assertEqual(manager.on_ownership_changed(), 1)
+            else:
+                self.assertEqual(manager.on_factory_reset(), 1)
+            release.set()
+            worker.join(2)
+
+            self.assertEqual(result, [False])
+            self.assertIsNone(store())
+
+
+
 if __name__ == "__main__":
     unittest.main()
