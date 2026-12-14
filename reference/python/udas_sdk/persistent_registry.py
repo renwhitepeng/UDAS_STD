@@ -157,6 +157,13 @@ class PersistentPackageRegistry(PackageRegistry):
                     if os.path.exists(temporary):
                         os.unlink(temporary)
             try:
+                validated_package = IntegrationPackage.from_file(
+                    archive_path, allow_unsigned=self.allow_unsigned
+                )
+                if (validated_package.package_id, validated_package.package_version) != key:
+                    raise ProtocolError("serialized UIP identity changed during registry install")
+                if validated_package.trust_status != package.trust_status:
+                    raise ProtocolError("serialized UIP trust status changed during registry install")
                 with self._connect() as db:
                     db.execute(
                         "INSERT INTO packages VALUES (?, ?, ?, ?, ?, ?)",
@@ -171,8 +178,8 @@ class PersistentPackageRegistry(PackageRegistry):
                 if created:
                     self._remove_archive_if_unreferenced(archive_path, relative_path)
                 raise
-            self._packages[key] = package
-            return package
+            self._packages[key] = validated_package
+            return validated_package
 
     def list_installed(self, package_id=None):
         with self._lock:
