@@ -152,3 +152,36 @@ manager.on_factory_reset()
 ```
 
 The manager invalidates before reading a new snapshot and generation-guards the bind. Credential revocation advances a manager-wide epoch so a snapshot already being read cannot bind the revoked identity afterward. Update the trusted source's underlying identity/credential state before issuing a later refresh. A missing or throwing source fails closed. Each connection must have its own store/provider; do not share one across peers.
+
+## UDAS Integration Package loader (MVP)
+
+The Python SDK can load a .uip archive and expose its validated Device Model. The first implementation includes ZIP path/size checks, manifest Schema validation, artifact size/SHA-256 verification, entrypoint checks, Device Model loading and basic Vendor Extension cross-reference checks.
+
+```python
+from udas_sdk import IntegrationPackage, PackageRegistry
+
+# Development only: unsigned packages are rejected unless explicitly enabled.
+package = IntegrationPackage.from_file(
+    "environment-sensor.uip",
+    allow_unsigned=True,
+)
+
+# The in-memory registry also requires an explicit unsigned development policy.
+registry = PackageRegistry(allow_unsigned=True)
+registry.install(package)
+
+model = registry.get(
+    "com.example.env-sensor-01",
+    "1.0.0",
+).device_model
+
+temperature = model.get_resource("org.udas.property.temperature", expected_kind="property")
+```
+
+Security and maturity boundaries:
+
+- IntegrationPackage.from_file() defaults to rejecting unsigned packages.
+- PackageRegistry() defaults to rejecting unsigned packages, even if a caller loaded one under a development policy.
+- Signature files are not cryptographically verified. Packages containing a signature or declaring signature_required are rejected by this MVP.
+- PackageRegistry is process-memory only; persistence, upgrade/rollback transactions, revocation, and runtime transport binding are not implemented.
+- A package loading successfully is not evidence of hardware interoperability or certification.
