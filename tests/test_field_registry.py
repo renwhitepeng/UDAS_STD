@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,6 +75,24 @@ def main() -> None:
         fail("baseline must not require CONTROL opcodes")
     if "org.udas.core.device_model" not in registry.get("minimum_profile_disposition", {}).get("model_discovery", ""):
         fail("model discovery must use the well-known model Property")
+
+
+    # Keep the hand-written C decoder field/message mask synchronized with
+    # the machine-readable registry without introducing code generation.
+    codec_source = (ROOT / "reference" / "c" / "src" / "udas_codec.c").read_text(encoding="utf-8")
+    mask_blocks = re.findall(r"((?:case\\s+\\d+u:\\s*)+)return\\s+(0x[0-9A-Fa-f]+)u;", codec_source)
+    c_masks = {}
+    for labels, mask_text in mask_blocks:
+        mask = int(mask_text, 16)
+        for field_text in re.findall(r"case\\s+(\\d+)u:", labels):
+            c_masks[int(field_text)] = mask
+    message_bits = {"REQUEST": 0x01, "RESPONSE": 0x02, "EVENT": 0x04, "CONTROL": 0x08}
+    expected_masks = {
+        item["field_id"]: sum(message_bits[name] for name in item["allowed_messages"])
+        for item in fields
+    }
+    if c_masks != expected_masks:
+        fail(f"C field/message masks differ from registry: C={c_masks}, registry={expected_masks}")
 
     print(
         f"validated {len(fields)} Field IDs, {len(opcodes)} CONTROL_OPCODEs, "
