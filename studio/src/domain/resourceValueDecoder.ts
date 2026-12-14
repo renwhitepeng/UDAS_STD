@@ -60,15 +60,22 @@ function decodeScalar(bytes: number[], schema: Record<string, unknown>, path: st
       if (!Number.isFinite(value)) fail("VALUE_NON_FINITE", `${path} 不允许 NaN / Infinity。`);
       return value;
     }
-    const unsigned = readUnsigned(bytes);
-    let value = unsigned;
-    if (wire.startsWith("I")) {
-      const bits = bytes.length * 8;
-      const sign = 2 ** (bits - 1);
-      if (unsigned >= sign) value = unsigned - 2 ** bits;
-    }
+    let value: number;
     if (wire === "U64" || wire === "I64") {
-      if (!Number.isSafeInteger(value)) fail("VALUE_PRECISION", `${path} 超出 JavaScript 安全整数范围，无法无损展示。`);
+      let wide = bytes.reduce((sum, byte, index) => sum | (BigInt(byte) << BigInt(8 * index)), 0n);
+      if (wire === "I64" && (wide & (1n << 63n)) !== 0n) wide -= 1n << 64n;
+      if (wide > BigInt(Number.MAX_SAFE_INTEGER) || wide < BigInt(Number.MIN_SAFE_INTEGER)) {
+        fail("VALUE_PRECISION", `${path} 超出 JavaScript 安全整数范围，无法无损展示。`);
+      }
+      value = Number(wide);
+    } else {
+      const unsigned = readUnsigned(bytes);
+      value = unsigned;
+      if (wire.startsWith("I")) {
+        const bits = bytes.length * 8;
+        const sign = 2 ** (bits - 1);
+        if (unsigned >= sign) value = unsigned - 2 ** bits;
+      }
     }
     if (schema.type === "boolean") {
       if (value !== 0 && value !== 1) fail("BOOLEAN_ENCODING", `${path} Boolean U8 只能是 0 或 1。`);
