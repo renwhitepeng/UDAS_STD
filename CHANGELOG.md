@@ -2,11 +2,12 @@
 
 ## Unreleased
 
-### 安全实施审计
+### 安全执行策略实现
 
-- 新增 UDAS Security Implementation Contract，明确链路安全与应用授权双层执行、可信安全上下文、逐资源/逐操作授权、重连与撤销、Event 访问控制、Request Token 安全边界及负向一致性测试。
-- 安全审计发现 Python ResourceServer 当前未读取可信链路状态或执行 Device Model security 策略；已记录为 CPA-010 / P1。文档已明确其不可作为生产安全执行层，运行时 enforcement 与测试仍未实现。
-- 更新核心审计记录和 README 导航；不将文档要求误报为代码已实现。
+- Python ResourceServer 已接入 ResourceSecurityPolicy，在 Property Read/Write、Operation Invoke 和 Event delivery 路径执行资源级安全检查；可信上下文由宿主 security_context_provider 注入，不接受远端消息自报状态。
+- 分别检查链路加密、链路认证、Bonding 和应用授权；新增 SECURITY 0x0406 BONDING_REQUIRED，避免把 Bonding 缺失错误映射为认证失败。
+- vendor_defined 授权回调异常时 fail closed；新增 Bonding 拒绝及授权异常负向测试，并断言处理器不会执行。
+- 更新 Security Implementation Contract、Security Requirements、错误注册表和 CPA-010 审计状态。仍需真实 BLE Stack/应用身份适配、重连/撤销生命周期和硬件安全验证。
 
 
 ### 厂商接入实施指南
