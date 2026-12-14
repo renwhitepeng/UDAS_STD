@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 设备模型、错误体系与参考实现
+
+- 新增第 13 章设备资源模型，定义 Property、Operation、Event、Capability、请求去重和事件序号语义。
+- 新增第 14 章错误注册表，建立通用、帧、会话、资源、安全和设备错误域。
+- 新增消息与设备模型 JSON Schema，以及环境传感器示例。
+- 新增初始消息测试向量和无动态内存分配的 C 语言消息头/TLV 参考解码器。
+- 为 TLV Type 定义 Critical bit（bit 15）和 15-bit Field ID，避免未知必需字段语义仅存在于带外描述中。
+- 补齐错误处理、能力系统和安全章节的提案正文。
+
 ### 消息帧与编码提案
 
 - 新增第 12 章，提出 12-octet 逻辑消息基础头、Request/Response/Event/Control 类型和会话内 Transaction ID。
