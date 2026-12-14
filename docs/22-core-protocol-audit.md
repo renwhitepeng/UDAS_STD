@@ -326,7 +326,7 @@ The Base Profile bootstrap requirement is now explicit across the core overview,
 
 The repository now includes a schema-driven Python reference SDK: Device Model bootstrap parsing, generic Property/Operation/Event Resource Client, generic device-side Resource Server, nested TLV/array value codec, state-versioned Property support and language-neutral value golden vectors. The same code path is exercised with sensor and climate Device Models.
 
-GitHub Actions **Run #350** completed successfully for code commit `9bb650e64db10e83129fdb13809f69697d40f785`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49265489485). C build/smoke tests, Device Model Schema, VES validation, semantic validation, protocol golden vectors, identifier registry, Python SDK tests (**40 passed**) and JSON artifact validation all passed.
+GitHub Actions **Run #361** completed successfully for code commit `74c23497b56c2b2d5085558ac269d04ab11f5e4e`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49265848907). C build/smoke tests, Device Model Schema, VES validation, semantic validation, protocol golden vectors, identifier registry, Python SDK tests (**41 passed**) and JSON artifact validation all passed.
 
 This closes a substantial reference-implementation gap, not the independent-implementation requirement. The Python SDK is a reference, not a second independent implementation; Android/iOS BLE adapters, third-party implementations and real hardware interoperability remain open.
 
