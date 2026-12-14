@@ -1,0 +1,102 @@
+{
+  "package_format_version": "1.0",
+  "udas_spec_version": "UDAS-VES-0.1.0",
+  "vendor_namespace": "com.acme",
+  "package_id": "com.acme.home_climate_x1",
+  "package_version": "1.0.0",
+  "device_model": {
+    "model_version": "1.0",
+    "identity": {
+      "vendor_id": "com.acme",
+      "model_id": "home_climate_x1",
+      "device_type": "climate_controller"
+    },
+    "capabilities": [
+      {
+        "capability_id": "com.acme.climate_control",
+        "version": "1.2",
+        "required": true,
+        "constraints": {}
+      }
+    ],
+    "resources": [
+      {
+        "resource_id": "com.acme.climate_control.target_temperature",
+        "kind": "property",
+        "security": {
+          "link_encryption": "required",
+          "link_authentication": "not_required",
+          "bonding": "optional",
+          "application_authorization": "authenticated_principal"
+        },
+        "value_schema": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 30,
+          "multipleOf": 0.5,
+          "x-udas-wire-type": "I16",
+          "x-udas-scale": 1,
+          "x-udas-quantity-kind": "temperature",
+          "x-udas-unit": "Cel",
+          "x-udas-resolution": 0.5
+        },
+        "readable": true,
+        "writable": true,
+        "observable": true,
+        "write_semantics": "setpoint"
+      },
+      {
+        "resource_id": "com.acme.climate_control.set_operating_mode",
+        "kind": "operation",
+        "security": {
+          "link_encryption": "required",
+          "link_authentication": "not_required",
+          "bonding": "optional",
+          "application_authorization": "authenticated_principal"
+        },
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {"type":"string","enum":["auto","cool","heat","dry","fan","eco_plus"]}
+          },
+          "required": ["mode"]
+        },
+        "result_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"applied":{"type":"boolean"}},
+          "required": ["applied"]
+        },
+        "idempotency": "idempotent",
+        "execution": "synchronous",
+        "timeout_ms": 5000,
+        "cancellable": false,
+        "request_token_required": false
+      },
+      {
+        "resource_id": "com.acme.climate_control.clean_filter",
+        "kind": "operation",
+        "security": {
+          "link_encryption": "required",
+          "link_authentication": "not_required",
+          "bonding": "optional",
+          "application_authorization": "owner"
+        },
+        "input_schema": {
+          "type":"object",
+          "additionalProperties":false,
+          "properties":{"confirm":{"type":"boolean"}},
+          "required":["confirm"]
+        },
+        "result_schema": {"type":"object","additionalProperties":false,"properties":{}},
+        "idempotency":"non_idempotent",
+        "execution":"asynchronous",
+        "timeout_ms":30000,
+        "cancellable":true,
+        "request_token_required":true,
+        "max_concurrent":1
+      }
+    ]
+  }
+}
