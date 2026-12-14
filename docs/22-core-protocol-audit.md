@@ -401,3 +401,17 @@ The selected AGP/Gradle/JDK combination follows the Android Gradle Plugin compat
 - Added independent Resource policy checks and an application authorizer callback that receives the connection handle and captured generation. Firmware must serialize security transitions against dispatch or revalidate generation at the handler commit boundary.
 - Added deterministic host tests for success, independent link/Bonding denials, credential expiry, application authorization denial and source failure; CI now compiles and runs these tests with strict C99 warnings-as-errors.
 - This is a portable C boundary reference only. MCU/RTOS target builds, vendor BLE stack bindings, hardware security behavior and physical BLE interoperability remain unverified.
+
+
+## 16. iOS lifecycle parity hardening — 2026-12-14
+
+The initial Swift/CoreBluetooth source adapter normalized trusted link and principal facts but left connection-generation and revocation lifecycle enforcement entirely to the host application. That was weaker than the executable Python/Kotlin lifecycle managers and made the adapter's own stale-callback behavior difficult to test.
+
+The iOS reference now adds:
+
+- `IOSSecurityContextStore`: a thread-safe per-connection store with monotonically advancing generation, invalidation, generation-guarded bind and principal revocation.
+- `IOSPlatformSecurityAdapterManager`: connection establishment/replacement, refresh after link-security or principal changes, disconnect invalidation, credential revocation, ownership change and factory-reset invalidation.
+- A manager-wide revocation epoch checked while holding the manager lock through bind, preventing a principal snapshot read already in flight from binding after a credential-revocation event.
+- Swift tests for lifecycle refresh/revocation/disconnect, stale-generation bind rejection and revocation-before-bind races.
+
+**Status:** the Swift source now mirrors the lifecycle semantics of the Python/Kotlin reference managers at the adapter boundary. The host still must bridge snapshots into the UDAS runtime and enforce generation validity through protected dispatch/commit. macOS Swift CI is not iOS-device BLE/SMP validation, and no Kotlin/Swift bridge or real-device interoperability is claimed.
