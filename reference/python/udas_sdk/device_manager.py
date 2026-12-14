@@ -125,6 +125,7 @@ class PackageResolver:
         descriptor = DeviceDescriptor.from_mapping(descriptor)
         matches = []
         for package in self.registry.list_installed():
+            package.assert_validated()
             manifest = package.manifest
             product = manifest["product"]
             if manifest["publisher"]["vendor_id"] != descriptor.vendor_id:
