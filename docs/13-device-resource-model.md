@@ -64,6 +64,6 @@ UDAS defines a cross-category logical Power convention without requiring every d
 
 A device that has no logical power control MUST NOT be forced to implement this resource. The convention does not mean physical power disconnection and does not define product-specific behavior during shutdown. All interaction uses the ordinary Property Read/Write mechanism; no POWER_ON/POWER_OFF opcode is defined.
 
-The well-known model-discovery resource candidate is `org.udas.core.device_model`, a read-only Property returning the complete device model. It is a bootstrap convention proposal pending final payload encoding, bounds and golden-vector validation. Small models SHOULD be returned as one bounded document; pagination is optional and only justified by actual size limits.
+The well-known bootstrap Property is `org.udas.core.device_model`. It is a profile-reserved read-only Property returning the complete device model as UTF8_JSON, accessed through the generic Property Read path. The JSON document MUST conform to schemas/device-model.schema.json. The current size proposal is at most 4000 octets for the compact UTF-8 JSON document within a 4096-octet logical message; these bounds remain provisional pending MCU/Android/iOS validation. Baseline discovery returns one complete bounded document; pagination is not required and may be defined only as a separate size-driven extension.
 
 See [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
