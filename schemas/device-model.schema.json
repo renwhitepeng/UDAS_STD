@@ -86,7 +86,6 @@
       "required": [
         "resource_id",
         "kind",
-        "schema",
         "security"
       ],
       "properties": {
@@ -101,9 +100,6 @@
             "event"
           ]
         },
-        "schema": {
-          "type": "object"
-        },
         "security": {
           "enum": [
             "none",
@@ -112,6 +108,26 @@
             "bonded",
             "authorized"
           ]
+        },
+        "value_schema": {
+          "type": "object",
+          "description": "JSON Schema 2020-12 plus UDAS x-udas-* annotations; Property only."
+        },
+        "input_schema": {
+          "type": "object",
+          "description": "JSON Schema 2020-12 plus UDAS x-udas-* annotations; Operation input."
+        },
+        "result_schema": {
+          "type": "object",
+          "description": "JSON Schema 2020-12 plus UDAS x-udas-* annotations; Operation result."
+        },
+        "progress_schema": {
+          "type": "object",
+          "description": "Optional Operation progress payload schema."
+        },
+        "payload_schema": {
+          "type": "object",
+          "description": "JSON Schema 2020-12 plus UDAS x-udas-* annotations; Event payload."
         },
         "readable": {
           "type": "boolean"
@@ -135,14 +151,127 @@
             "replayable"
           ]
         },
-        "unit": {
-          "type": "string",
-          "maxLength": 64
-        },
         "deprecated": {
           "type": "boolean"
+        },
+        "max_rate_per_second": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cancellable": {
+          "type": "boolean"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "property"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "value_schema"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "input_schema"
+                  ]
+                },
+                {
+                  "required": [
+                    "result_schema"
+                  ]
+                },
+                {
+                  "required": [
+                    "payload_schema"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "operation"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "input_schema",
+              "result_schema"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "value_schema"
+                  ]
+                },
+                {
+                  "required": [
+                    "payload_schema"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "event"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "payload_schema"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "value_schema"
+                  ]
+                },
+                {
+                  "required": [
+                    "input_schema"
+                  ]
+                },
+                {
+                  "required": [
+                    "result_schema"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   }
 }
