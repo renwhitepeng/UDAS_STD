@@ -1,0 +1,125 @@
+# UDAS Core Protocol Audit
+
+**Document:** UDAS-CPA  
+**Version:** 0.1.0-draft.1  
+**Status:** Engineering Audit — Open Findings  
+**Baseline:** main @ af63b972f7ba7868a8314029555aec832727000a  
+**Audit date:** 2026-12-14
+
+## 1. Purpose and scope
+
+This audit evaluates whether the current UDAS core documents, machine-readable registries, schemas, C reference codec, test vectors and CI define one implementable and interoperable protocol. A passing CI run is evidence only for the assertions actually exercised by that run; it is not evidence that the protocol is semantically complete or frozen.
+
+The audit is based on the repository baseline identified above. Findings are classified as:
+
+- **P0 — Release blocker:** permits unsafe interpretation, memory/resource compromise, or incompatible wire behavior in a purportedly conforming implementation.
+- **P1 — Interoperability blocker:** independent implementations can reasonably make different decisions or cannot complete a required protocol flow.
+- **P2 — Quality/clarity issue:** does not by itself block a minimal implementation, but should be resolved before final publication.
+
+No finding in this document should be interpreted as a claim that cross-vendor hardware interoperability has been demonstrated.
+
+## 2. Executive assessment
+
+The architecture has a sound separation between transport, generic resource interaction and manufacturer-defined business capabilities. The distinction between Message Type, Field ID, CONTROL_OPCODE, Resource ID, Transaction ID, Request Token and Operation Instance ID is also directionally correct.
+
+The protocol is **not ready for freeze**. Its largest gap is that several documents define identifier registries and high-level lifecycle intent without defining complete, machine-checkable message schemas and correlation rules for every protocol control exchange. The C codec currently validates only a subset of the framing contract. The current CI therefore gives a useful smoke-test signal, but not end-to-end protocol conformance.
+
+## 3. Findings
+
+### CPA-001 — CONTROL message correlation and response model is incomplete
+
+- **Severity:** P1
+- **Evidence:** `docs/12-message-framing.md` §12.5; `docs/15-session-lifecycle.md` §15.3–15.5; `docs/17-field-and-control-registry.md` §17.6.1–17.6.2.
+- **Finding:** SESSION_HELLO/ACCEPT/REJECT use Transaction ID zero, while the registry leaves correlation for post-session controls unresolved. CAPABILITY_READ/CAPABILITY_DATA is described as a request/response-like exchange but CAPABILITY_DATA is a CONTROL message and no normative correlation, multi-block identity, terminal marker or failure response is specified. OPERATION_STATUS has no defined result message mapping.
+- **Risk:** Independent clients may correlate control responses differently, accept stale capability blocks, or be unable to distinguish a final response from an intermediate block.
+- **Required resolution:** Define per-opcode request/response direction, Transaction ID rule, required/optional fields, response opcode, error behavior, block/page identity, completion marker, duplicate handling and timeout. Use one uniform transaction model for all post-handshake control requests, or explicitly justify and test an exception.
+- **Status:** Open; must be resolved before protocol freeze.
+
+### CPA-002 — Reference C decoder does not enforce the complete framing contract
+
+- **Severity:** P1
+- **Evidence:** `reference/c/src/udas_codec.c`; `reference/c/tests/test_codec.c`; `docs/12-message-framing.md` §§12.2–12.5; `docs/17-field-and-control-registry.md` §§17.3–17.6.
+- **Finding:** The decoder currently checks basic lengths, message type, Transaction ID rules for REQUEST/RESPONSE/EVENT, reserved base-header octets and TLV boundaries. It does not reject duplicate fields, unknown critical fields, fields used with disallowed message types, or malformed CONTROL messages that omit or repeat CONTROL_OPCODE or encode it with a length other than two octets. It also accepts header extensions although the base profile says senders use a 12-octet header and no extension-field semantics are defined.
+- **Risk:** The reference implementation accepts frames that a stricter implementation may reject; malformed control traffic can reach higher layers with ambiguous meaning.
+- **Required resolution:** Make the base decoder enforce the currently defined structural invariants; reject undefined header extensions until a versioned extension format exists; add negative tests and shared vectors. Keep message-specific required-field validation in a schema-aware layer.
+- **Status:** Open; implementation work required.
+
+### CPA-003 — Event stream identity and acknowledgement fields are insufficiently specified
+
+- **Severity:** P1
+- **Evidence:** `docs/15-session-lifecycle.md` §15.7; `docs/17-field-and-control-registry.md` §§17.3 and 17.6.2; `schemas/field-registry.json`.
+- **Finding:** EVENT currently carries EVENT_EPOCH and EVENT_SEQUENCE but no explicit EVENT_STREAM_ID. EVENT_ACK_SEQUENCE is only a sequence field and does not identify the stream or epoch being acknowledged. EVENT_REPLAY has no registered start/end cursor fields. The lifecycle text refers to event_stream_id or event_epoch without a consistent wire-level definition.
+- **Risk:** A controller cannot unambiguously acknowledge or replay multiple concurrent streams, distinguish a stream reset from sequence wrap, or safely resume after reconnect.
+- **Required resolution:** Define stream identity and epoch semantics, sequence width/wrap policy, contiguous ACK semantics, replay range/cursor, retention expiry response, and persistence boundaries. Register the exact wire fields and test vectors.
+- **Status:** Open; schema and registry change required.
+
+### CPA-004 — Capability discovery lacks a normative snapshot and paging contract
+
+- **Severity:** P1
+- **Evidence:** `docs/17-field-and-control-registry.md` §§17.6.2 and 17.7; `docs/00-udas-core-protocol-specification.md` §§5 and 7; `schemas/field-registry.json`.
+- **Finding:** CAPABILITY_READ and CAPABILITY_DATA are allocated, and a capability revision field exists, but page cursor, page index, snapshot identifier, page count/end marker, model digest and behavior when the model changes during pagination are not defined.
+- **Risk:** A client can combine pages from different model revisions or silently miss resources.
+- **Required resolution:** Define snapshot-consistent pagination with an immutable snapshot/revision token, opaque cursor, bounded page size, explicit end-of-list, restart behavior and optional digest. Test empty, single-page, multi-page, stale-cursor and model-changed cases.
+- **Status:** Open; schema and registry change required.
+
+### CPA-005 — Fragmentation limits and receiver state machine are not fully normative
+
+- **Severity:** P1
+- **Evidence:** `docs/19-ble-fragmentation.md`; `tests/test_vectors.py`; `tests/vectors/fragmentation.json`.
+- **Finding:** The current tests validate a simplified in-memory reassembly path, but the protocol does not yet fully specify transfer-ID allocation scope/reuse, concurrent transfer limits, timeout behavior, exact duplicate-fragment handling, out-of-order policy, resource reservation, abort semantics or recovery after a conflicting overlap. The documented 7-octet header and ATT payload assumptions also need a single unambiguous rule for the minimum legal fragment data length and negotiated MTU.
+- **Risk:** Implementations can disagree on whether out-of-order or duplicate fragments are valid and can allocate unbounded state or retain poisoned transfers.
+- **Required resolution:** Specify a bounded receiver state machine, transfer-ID scope, exact duplicate rules, overlap/conflict behavior, maximum message size, maximum concurrent transfers, aggregate buffer budget, timeout, abort/cleanup and MTU-derived fragment payload. Exercise adversarial vectors.
+- **Status:** Open; protocol and test expansion required.
+
+### CPA-006 — Error model is not fully mapped to message and lifecycle behavior
+
+- **Severity:** P1
+- **Evidence:** `docs/14-error-registry.md`; `docs/12-message-framing.md` §12.5; `docs/17-field-and-control-registry.md` §17.5.
+- **Finding:** The error registry defines domains, codes and a retryable default, but no complete normative mapping says which errors are returned as RESPONSE, which failures terminate a session, how error payload fields are required, whether retryability is an immutable property of a code or contextual metadata, or how errors apply to CONTROL exchanges and asynchronous operations.
+- **Risk:** Clients may retry unsafe operations, fail to distinguish local transport errors from remote protocol errors, or parse error responses inconsistently.
+- **Required resolution:** Define a canonical Error object and per-message error envelope; distinguish code-level retry guidance from per-occurrence retry_after/context; specify operation terminal errors and control rejection behavior. Add vectors for each error class.
+- **Status:** Open; schema and reference validation required.
+
+### CPA-007 — Vendor resource-to-capability association is inferred from identifiers
+
+- **Severity:** P2
+- **Evidence:** `schemas/device-model.schema.json`; `docs/21-vendor-extension-specification.md`; `tests/validate_vendor_extension.py`.
+- **Finding:** The semantic validator currently infers resource ownership through identifier-prefix matching rather than an explicit relationship. This couples identity naming to model graph semantics and makes shared resources or multiple-capability references difficult to express.
+- **Risk:** Vendors may create ambiguous or brittle models; validators can reject legitimate reuse or accept unintended prefix matches.
+- **Required resolution:** Introduce an explicit capability reference/association model, define whether a resource may belong to multiple capabilities, and validate referential integrity independently of identifier spelling.
+- **Status:** Open; VES/schema migration required.
+
+### CPA-008 — Protocol version and header-extension acceptance need a single rule
+
+- **Severity:** P1
+- **Evidence:** `docs/12-message-framing.md` §12.2; `reference/c/src/udas_codec.c`; `docs/15-session-lifecycle.md` §15.3–15.4.
+- **Finding:** The base header contains Protocol Major but no explicit minor version in the header; minor version is negotiated in CONTROL fields. The C decoder accepts any nonzero major and header lengths greater than 12, without a defined interpretation of extension bytes or compatibility behavior for an unknown major.
+- **Risk:** A parser may accept a message whose version semantics it does not understand, or disagree on how extension bytes are handled.
+- **Required resolution:** Define Protocol Info bootstrap version, accepted major/minor compatibility rules, exact base header length, extension mechanism and unknown-version rejection. Until extension semantics are defined, base-profile decoders should require Header Length=12.
+- **Status:** Open; framing and session rules must be aligned.
+
+### CPA-009 — CONTROL opcode schemas are not machine-readable
+
+- **Severity:** P1
+- **Evidence:** `schemas/field-registry.json`; `docs/17-field-and-control-registry.md`; `tests/test_field_registry.py`.
+- **Finding:** The JSON registry stores opcode value, name, direction, encoding and proposal status, but not each opcode's allowed session states, Transaction ID rule, required/optional field set, response mapping, idempotency, timeout or cardinality. The test verifies uniqueness and textual presence, not message validity.
+- **Risk:** Documentation and implementations can drift while registry CI remains green.
+- **Required resolution:** Add machine-readable control-message definitions and tests that validate each opcode against its schema and the field registry.
+- **Status:** Open; registry model expansion required.
+
+## 4. Priority implementation sequence
+
+1. Close CPA-002 and CPA-008 first: align the base C decoder and framing rules, then add negative vectors.
+2. Define a uniform post-handshake CONTROL transaction contract and machine-readable opcode schemas (CPA-001, CPA-009).
+3. Define event stream identity/ACK/replay and capability snapshot pagination (CPA-003, CPA-004).
+4. Specify bounded fragmentation state and adversarial tests (CPA-005).
+5. Normalize error envelopes and retry semantics (CPA-006).
+6. Migrate VES to explicit capability/resource associations (CPA-007).
+
+## 5. Freeze gate
+
+UDAS Core MUST NOT be declared frozen until all P1 findings are closed, the C reference implementation and at least two independent client implementations pass the same golden vectors, and at least two independent device/controller implementations complete interoperability testing. Hardware interoperability, BLE platform behavior, reconnect recovery and security behavior require real-device evidence; schema validation and CI alone are insufficient.
+
+## 6. Audit maintenance
+
+Each finding must be closed by a concrete specification change and corresponding machine-checkable test. A finding is not closed merely because explanatory prose has been added. If a design decision remains provisional, the affected item must remain explicitly marked Proposal and must not be represented as a frozen compatibility commitment.
