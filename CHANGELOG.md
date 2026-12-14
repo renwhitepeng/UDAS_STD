@@ -1,3 +1,13 @@
+## Unreleased
+
+### 原生 Android BLE GATT 适配器
+
+- 新增 Android `BluetoothGatt` transport adapter，接入共享 Kotlin `UdasGattIo` / `UdasGattSession`。
+- 串行化 GATT 操作，校验 UDAS Service/Characteristic 属性，协商 ATT MTU，并提供 MTU 23 安全回退。
+- 增加 CCCD 订阅确认屏障：必须收到 Descriptor Write callback 后 UDAS Session 才进入 READY。
+- 断连时清理活动/排队操作，超时不盲目重试 Control Point fragment。
+- UUID 仍由配置注入；扫描、权限 UX、自动重连和真机互操作尚未实现/验证。
+
 ## 2026-12-14 — Python AsyncDeviceRuntime MVP
 
 - 新增 `AsyncDeviceRuntime`，复用同步 Runtime 使用的 ResourceClient、Device Model、协议编解码和结果语义，支持异步连接/模型引导、Property Read/Write、Operation Invoke、Event 解码投递、Transaction ID 关联。
