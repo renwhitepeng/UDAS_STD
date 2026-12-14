@@ -36,7 +36,7 @@
         "writable": false,
         "observable": false
       },
-      "semantics": "Well-known bootstrap resource candidate returning the complete device model.",
+      "semantics": "Required Base Profile bootstrap Property returning the complete device model; it is not a vendor business capability.",
       "interaction": "generic_property_read",
       "status": "proposal_encoding_defined_pending_interoperability_validation",
       "constraints": [
