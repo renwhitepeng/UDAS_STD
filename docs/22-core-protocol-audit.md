@@ -319,3 +319,5 @@ These changes deliberately remove implied fields rather than expanding the Devic
 The VES metadata section was also aligned with the strict schema: Device Model and Vendor Extension Package 1.1 currently expose no general free-form metadata field. Descriptive labels and help text belong in accompanying documentation/application resources; vendors must not insert arbitrary keys into a model that uses additionalProperties=false.
 
 The Capability contract also now states that an omitted optional Device Model field `required` defaults to false. Only an explicitly required Capability can block operations that depend on an unknown Capability. This avoids treating an absent optional boolean as an implicit mandatory feature.
+
+The Base Profile bootstrap requirement is now explicit across the core overview, Device Resource Model, VES, architecture decision and machine-readable convention registry: every UDAS BLE Base Profile device exposes read-only org.udas.core.device_model through generic Property Read. The 4000/4096-octet bounds remain provisional. This is a required protocol bootstrap resource, not a product Capability and not a second discovery transaction.
