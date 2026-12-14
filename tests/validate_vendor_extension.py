@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_SCHEMA = json.loads((ROOT / "schemas/vendor-extension-package.schema.json").read_text(encoding="utf-8"))
-NAMESPACE_RE = re.compile(r"^[a-z0-9]+(?:\\.[a-z0-9_-]+)+$")
+NAMESPACE_RE = re.compile(r"^[a-z0-9]+(?:\.[a-z0-9_-]+)+$")
 
 
 def validate_package(package):
