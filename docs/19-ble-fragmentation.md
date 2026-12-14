@@ -42,13 +42,13 @@ ATT_MTU=23 时，特征值 Value 上限为 20 octets，分片头占 7 octets，�
 
 | 参数 | 初始候选值 | 说明 |
 |---|---:|---|
-| 最大逻辑消息 | 4096 octets | 会话协商上限可更小 |
+| 最大逻辑消息 | 至少 4096 octets | 基础 Profile 当前最低能力提案；设备可声明更大值，不得声明更小值 |
 | 最大并发重组 | 2 条/方向 | MCU 可声明更低值 |
 | 最大重组总缓存 | 8192 octets | 包含所有活动传输 |
 | 重组超时 | 5000 ms | 超时释放缓存并报告诊断 |
 | Transfer ID | U16 | 活动传输期间不得复用 |
 
-这些值为 Profile 工程起点，不是最终硬性要求。Device 必须通过 Protocol Info 或所选 Profile 明确声明实际可支持上限；只有 Profile 明确要求握手时才通过会话协商补充参数。Controller 发送数据不得超过 Device 接收上限。
+分片超时、并发重组数和缓存预算是 Profile 工程起点，须经实测冻结。4096-octet 最大逻辑消息能力是当前基础 Profile 最低要求提案，仍须经 MCU/Android/iOS 实测后冻结。Device 必须通过 Protocol Info 声明实际可支持上限；Controller 发送数据不得超过 Device 声明值。
 
 ## 19.6 可靠性与重传
 
