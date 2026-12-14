@@ -35,6 +35,7 @@ describe("UDAS BLE fragmentation", () => {
     expect(() => fragmentUdasMessage(logical, 23, 0)).toThrow();
     expect(() => fragmentUdasMessage(logical, 23, 0x10000)).toThrow();
     expect(() => fragmentUdasMessage(new Array(65536).fill(0), 23, 1)).toThrow();
+    expect(() => fragmentUdasMessage([256], 23, 1)).toThrow();
   });
 });
 
@@ -68,6 +69,7 @@ describe("UDAS BLE reassembly", () => {
     const outOfBounds = fragmentationVectors.vectors.find((vector) => vector.name === "fragment_out_of_bounds");
     expect(reserved && receiver.feed(bytes(reserved.fragments[0]), 10).ok).toBe(false);
     expect(outOfBounds && receiver.feed(bytes(outOfBounds.fragments[0]), 20).ok).toBe(false);
+    expect(receiver.feed([0, 0, 0, 0, 0, 0, 0, 256], 21).ok).toBe(false);
   });
 
   it("rejects stale IDs and allows a newer transfer to supersede an incomplete one", () => {
