@@ -133,3 +133,11 @@ The following baseline findings have received implementation changes after the a
 - **CI evidence:** GitHub Actions run #49 for commit 3e5affa9a529134c986735abafb453ff84a10c56 completed successfully, including C build/smoke tests, device-model schema, vendor package tests, semantic validation, golden vectors, identifier registry and JSON validation. Subsequent VES schema/documentation commits are queued or must be verified separately before being considered covered by CI.
 
 The remaining P1 findings (CPA-001, CPA-003, CPA-004, CPA-005, CPA-006 and CPA-009) remain open.
+
+### Verified CI closure update
+
+- GitHub Actions **Run #65** completed successfully for commit `24f15e88acf453808b36da127fb5e04b4ed888c0`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49248773950).
+- The successful run includes the updated C reference decoder and negative tests, Device Model Schema tests, Vendor Extension Package 1.1 tests, semantic validator, golden vectors, identifier registry and JSON artifact validation.
+- **CPA-007 is closed for the current schema/validator contract.** Explicit `capability_refs` is required and validated; the sample sensor model and vendor package have been migrated. This does not prove that every future vendor model is semantically correct; it establishes a machine-checkable association rule.
+- **CPA-002 remains partially open:** the reference decoder now enforces the registered-field and CONTROL_OPCODE structural rules listed above, but full per-message required-field schemas, unknown extension registry loading, and message-level semantic validation remain unimplemented.
+- **CPA-008 remains partially open:** the base header behavior is now strict, but protocol major/minor negotiation and forward-compatibility policy still require a normative contract.
