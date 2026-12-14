@@ -505,7 +505,7 @@ async fn ble_gatt_write(state: tauri::State<'_, BleHostState>, device_id: String
         let peripheral = state.connections.lock().await.get(&device_id).cloned().ok_or("device is not connected")?;
         let characteristic = peripheral.characteristics().into_iter().find(|c| c.uuid.to_string().eq_ignore_ascii_case(&characteristic_uuid)).ok_or("GATT characteristic not found")?;
         if !characteristic.properties.contains(CharPropFlags::WRITE) { return Err("GATT characteristic does not support Write Request".into()); }
-        let mtu = peripheral.mtu().await.map_err(|e| format!("read negotiated ATT MTU: {e}"))?;
+        let mtu = peripheral.mtu();
         let max_payload = mtu.saturating_sub(3) as usize;
         if value.len() > max_payload {
             return Err(format!("payload is {} bytes; negotiated ATT MTU {} permits at most {} bytes for Write Request. Raw GATT writes are not fragmented automatically.", value.len(), mtu, max_payload));
