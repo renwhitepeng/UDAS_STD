@@ -3,6 +3,7 @@ package org.udas.android
 import android.bluetooth.BluetoothDevice
 import org.udas.PlatformSecuritySource
 import org.udas.SecurityContext
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The host view of an active Android GATT connection. The device must come from
@@ -10,6 +11,27 @@ import org.udas.SecurityContext
  */
 interface AndroidGattConnectionRegistry {
     fun deviceFor(connectionId: String): BluetoothDevice?
+}
+
+/**
+ * Thread-safe in-memory registry for active GATT connections.
+ * The Android app calls register from its own connection lifecycle and unregister
+ * before notifying UDAS about disconnection. Connection IDs are app-generated opaque
+ * handles; never accept them from a remote UDAS payload.
+ */
+class InMemoryAndroidGattConnectionRegistry : AndroidGattConnectionRegistry {
+    private val devices = ConcurrentHashMap<String, BluetoothDevice>()
+
+    fun register(connectionId: String, device: BluetoothDevice) {
+        require(connectionId.isNotBlank()) { "connectionId must not be blank" }
+        devices[connectionId] = device
+    }
+
+    fun unregister(connectionId: String) {
+        devices.remove(connectionId)
+    }
+
+    override fun deviceFor(connectionId: String): BluetoothDevice? = devices[connectionId]
 }
 
 /** Unknown link facts are false (fail closed); providers must use trusted evidence. */
