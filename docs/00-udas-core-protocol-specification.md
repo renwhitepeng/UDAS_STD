@@ -228,15 +228,15 @@ Every device conforming to the UDAS BLE Base Profile MUST expose the read-only w
 
 An Operation definition MUST declare its execution model, input/result schema and applicable security and idempotency semantics. Timeout, deduplication token, concurrency/rate limits, cancellation, progress and retained asynchronous status metadata are required only when the Operation declares those optional behaviors.
 
-The protocol distinguishes at least the following outcomes:
+The wire-level response lifecycle is resource-kind-specific:
 
-- received or validated;
-- accepted for execution;
-- completed successfully;
-- failed;
-- outcome unknown.
+- RECEIVED is an optional non-terminal acknowledgement that the request passed basic frame/TLV validation.
+- A Property Read or Property Write completes synchronously. Its successful terminal response MUST be COMPLETED; Property does not use ACCEPTED.
+- A synchronous Operation completes with one terminal COMPLETED, FAILED or UNKNOWN response.
+- An asynchronous Operation uses ACCEPTED as the terminal response for the initial Request transaction. If the device declares an Operation Instance, later progress/completion is expressed through Events or readable Properties associated with that instance; the device MUST NOT send a second terminal RESPONSE on the original Transaction ID.
+- FAILED and UNKNOWN responses carry the standard error envelope. UNKNOWN means the final outcome cannot currently be established, not that the operation was not executed.
 
-The exact wire status values and legal state transitions are governed by the framing, resource-model, error-registry and session-lifecycle specifications and MUST be consistent across them.
+These rules distinguish protocol receipt, acceptance of an asynchronous Operation and completion of a synchronous resource interaction.
 
 A timeout does not prove that an operation did not execute. A Controller MUST NOT blindly retry a non-idempotent Operation. Request-token deduplication is optional; when an Operation requires it, the token MUST be distinct from the session Transaction ID and its scope, retention and duplicate-response behavior MUST be specified.
 
