@@ -169,4 +169,77 @@ class ReferenceParityTest {
         assertEquals(1L, event.epoch)
     }
 
+    @Test
+    fun genericResourceServerHandlesPropertyAndAsyncOperation() {
+        val modelSchema = readJson("schemas/device-model.schema.json")
+        val packageDoc = readJson("examples/vendor-extension-climate.json")
+        val model = DeviceModel.fromJson(mapper.writeValueAsString(packageDoc["device_model"]), modelSchema)
+        val targetId = "com.acme.climate_control.target_temperature"
+        val cleanId = "com.acme.climate_control.clean_filter"
+        val context = SecurityContext(linkEncrypted = true, principalId = "owner-1", roles = setOf("owner"))
+        val server = ResourceServer(
+            model,
+            properties = mapOf(targetId to PropertyBinding(
+                read = { mapper.readTree("21.0") },
+                write = { value, _ -> PropertyWriteResult(value) }
+            )),
+            operations = mapOf(cleanId to { _, _ -> OperationAccepted(ByteArray(16) { 9 }) }),
+            securityContextProvider = { context },
+            bootstrapAuthorizer = { it.linkEncrypted }
+        )
+        val client = ResourceClient(model)
+        val writeFrame = client.buildPropertyWrite(targetId, mapper.readTree("23.5"), 61)
+        val writeResponse = client.decodeResponse(server.handleRequest(writeFrame), targetId, 61, "write")
+        assertEquals(ResultStatus.COMPLETED, writeResponse.status)
+        assertEquals(23.5, writeResponse.result!!.doubleValue())
+
+        val invokeFrame = client.buildOperationInvoke(cleanId, mapper.readTree("""{"confirm":true}"""), 62, ByteArray(16) { it.toByte() })
+        val invokeResponse = client.decodeResponse(server.handleRequest(invokeFrame), cleanId, 62, "invoke")
+        assertEquals(ResultStatus.ACCEPTED, invokeResponse.status)
+        assertArrayEquals(ByteArray(16) { 9 }, invokeResponse.operationInstanceId)
+    }
+
+    @Test
+    fun genericResourceServerFailsClosedBeforePropertyHandler() {
+        val modelSchema = readJson("schemas/device-model.schema.json")
+        val model = DeviceModel.fromJson(mapper.writeValueAsString(readJson("examples/device-model-sensor.json")), modelSchema)
+        val resourceId = "org.udas.property.temperature"
+        var invoked = false
+        val server = ResourceServer(
+            model,
+            properties = mapOf(resourceId to PropertyBinding(read = { invoked = true; mapper.readTree("20.0") }))
+        )
+        val request = ResourceClient(model).buildPropertyRead(resourceId, 63)
+        val response = ProtocolCodec.decodeMessage(server.handleRequest(request))
+        assertEquals(ResultStatus.FAILED.wire, response.fields[FieldIds.RESULT_STATUS]!!.value[0].toInt() and 0xFF)
+        assertEquals(0x0401, (response.fields[FieldIds.ERROR_CODE]!!.value[0].toInt() and 0xFF) or
+            ((response.fields[FieldIds.ERROR_CODE]!!.value[1].toInt() and 0xFF) shl 8))
+        assertFalse(invoked)
+    }
+
+    @Test
+    fun genericResourceServerAuthorizesBootstrapAndEventDelivery() {
+        val modelSchema = readJson("schemas/device-model.schema.json")
+        val model = DeviceModel.fromJson(mapper.writeValueAsString(readJson("examples/device-model-sensor.json")), modelSchema)
+        val context = SecurityContext(linkEncrypted = true)
+        val server = ResourceServer(
+            model,
+            securityContextProvider = { context },
+            bootstrapAuthorizer = { it.linkEncrypted }
+        )
+        val bootstrap = ResourceClient.buildModelRead(64)
+        val bootstrapResponse = server.handleRequest(bootstrap)
+        val loaded = DeviceModel.fromBootstrapResponse(bootstrapResponse, modelSchema, 64)
+        assertEquals(model.modelVersion, loaded.modelVersion)
+
+        val eventFrame = server.emitEvent(
+            "org.udas.event.threshold_alarm",
+            mapper.readTree("""{"sensor":"temperature","value":24.5,"threshold":23.0}"""),
+            epoch = 1,
+            sequence = 2
+        )
+        val event = ResourceClient(model).decodeEvent(eventFrame)
+        assertEquals(2L, event.sequence)
+    }
+
 }
