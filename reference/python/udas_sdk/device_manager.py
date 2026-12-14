@@ -140,7 +140,7 @@ class PackageResolver:
         self.registry = registry
         self.sdk_version = sdk_version
         if sdk_capabilities is not None and (
-            isinstance(sdk_capabilities, (str, bytes))
+            not isinstance(sdk_capabilities, (list, tuple))
             or any(not isinstance(item, str) or not item for item in sdk_capabilities)
         ):
             raise ProtocolError("sdk_capabilities must be a sequence of non-empty strings")
