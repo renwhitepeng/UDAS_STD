@@ -32,3 +32,11 @@ The GitHub Actions workflow runs Android local unit tests and assembles the libr
 ## Build status
 
 The module, local unit tests and CI test/build gate are configured. Passing local tests validates adapter mapping and lifecycle behavior against mocked Android framework objects; it does not validate real Bluetooth controller state, SMP evidence quality, OEM-specific behavior, or physical-device interoperability. Those remain required before production use.
+
+## Native BLE GATT transport
+
+`AndroidUdasGattIo` implements the shared Kotlin `UdasGattIo` contract using Android `BluetoothGatt`. Supply an application-selected `BluetoothDevice` and an `AndroidUdasGattProfile` containing the approved UUIDs, then compose it with `UdasGattSession`.
+
+The adapter serializes GATT procedures on the main looper, validates required characteristic properties, negotiates MTU with a safe MTU-23 fallback, and waits for CCCD write acknowledgement before the session becomes READY. It does not scan, request permissions, reconnect automatically, or assign official UDAS UUIDs. GATT Write Response still confirms only a fragment write, not UDAS Operation completion.
+
+See [UDAS Native Android BLE GATT Adapter](../../docs/37-udas-native-android-ble-gatt-adapter.md). Hardware and OEM interoperability testing remains outstanding.
