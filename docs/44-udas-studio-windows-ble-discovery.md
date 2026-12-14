@@ -10,7 +10,7 @@ The response contains the platform peripheral identifier, Bluetooth address, adv
 
 ## Connection and GATT discovery
 
-The Windows host now exposes `ble_connect(device_id)` and `ble_disconnect(device_id)`. Connect resolves the previously discovered platform peripheral from the adapter, applies a 15-second connection timeout, performs GATT service/characteristic discovery with a 15-second timeout, and stores the connected peripheral in a host-managed registry. If a connection created by this call cannot complete service discovery, the host attempts to disconnect it rather than leaving a partially initialized connection behind.
+The Windows host keeps the BLE adapter and discovered peripheral handles in a managed host state so scan and connect operate on the same native adapter/peripheral instances. It exposes `ble_connect(device_id)` and `ble_disconnect(device_id)`. Connect resolves the cached discovered peripheral, applies a 15-second connection timeout, performs GATT service/characteristic discovery with a 15-second timeout, and stores the connected peripheral in a host-managed registry. If a connection created by this call cannot complete service discovery, the host attempts to disconnect it rather than leaving a partially initialized connection behind.
 
 The Devices workspace shows CONNECTED separately from DISCOVERED and renders each discovered GATT service, primary/secondary flag, characteristic UUID, property flags and descriptor UUIDs. Disconnect is explicit. The registry is in-memory and is not restored across application restarts.
 
