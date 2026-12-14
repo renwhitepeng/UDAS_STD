@@ -105,4 +105,66 @@ class ReferenceParityTest {
         }""")
         assertThrows(ProtocolException::class.java) { ValueCodec.validateWireSchema(schema) }
     }
+    @Test
+    fun genericPropertyClientBuildsAndDecodesByModel() {
+        val schema = readJson("schemas/device-model.schema.json")
+        val model = DeviceModel.fromJson(mapper.writeValueAsString(readJson("examples/device-model-sensor.json")), schema)
+        val client = ResourceClient(model)
+        val resourceId = "org.udas.property.temperature"
+        val request = ProtocolCodec.decodeMessage(client.buildPropertyRead(resourceId, 51))
+        assertEquals(MessageType.REQUEST, request.messageType)
+        assertEquals(ResourceKind.PROPERTY.wire, request.fields[FieldIds.RESOURCE_KIND]!!.value[0].toInt() and 0xFF)
+
+        val resource = model.getResource(resourceId)
+        val result = ValueCodec.encodeValue(resource["value_schema"], mapper.readTree("22.5"))
+        val responseFrame = ProtocolCodec.encodeMessage(MessageType.RESPONSE, 51, listOf(
+            TlvField(FieldIds.RESOURCE_ID, resourceId.toByteArray(Charsets.UTF_8)),
+            TlvField(FieldIds.RESULT_STATUS, byteArrayOf(ResultStatus.COMPLETED.wire.toByte())),
+            TlvField(FieldIds.RESULT, result)
+        ))
+        val response = client.decodeResponse(responseFrame, resourceId, 51, "read")
+        assertEquals(22.5, response.result!!.doubleValue())
+    }
+
+    @Test
+    fun genericOperationClientSupportsAsyncAcceptance() {
+        val modelSchema = readJson("schemas/device-model.schema.json")
+        val packageDoc = readJson("examples/vendor-extension-climate.json")
+        val model = DeviceModel.fromJson(mapper.writeValueAsString(packageDoc["device_model"]), modelSchema)
+        val client = ResourceClient(model)
+        val resourceId = "com.acme.climate_control.clean_filter"
+        val request = client.buildOperationInvoke(resourceId, mapper.readTree("""{"confirm":true}"""), 52, ByteArray(16) { it.toByte() })
+        assertEquals(MessageType.REQUEST, ProtocolCodec.decodeMessage(request).messageType)
+        val responseFrame = ProtocolCodec.encodeMessage(MessageType.RESPONSE, 52, listOf(
+            TlvField(FieldIds.RESOURCE_ID, resourceId.toByteArray(Charsets.UTF_8)),
+            TlvField(FieldIds.RESULT_STATUS, byteArrayOf(ResultStatus.ACCEPTED.wire.toByte())),
+            TlvField(FieldIds.OPERATION_INSTANCE_ID, ByteArray(16) { 7 })
+        ))
+        val response = client.decodeResponse(responseFrame, resourceId, 52, "invoke")
+        assertEquals(ResultStatus.ACCEPTED, response.status)
+        assertArrayEquals(ByteArray(16) { 7 }, response.operationInstanceId)
+    }
+
+    @Test
+    fun genericEventClientDecodesSchemaPayloadAndSequence() {
+        val modelSchema = readJson("schemas/device-model.schema.json")
+        val model = DeviceModel.fromJson(mapper.writeValueAsString(readJson("examples/device-model-sensor.json")), modelSchema)
+        val client = ResourceClient(model)
+        val resourceId = "org.udas.event.threshold_alarm"
+        val payload = mapper.readTree("""{"sensor":"temperature","value":24.5,"threshold":23.0}""")
+        val resource = model.getResource(resourceId)
+        val encodedPayload = ValueCodec.encodeValue(resource["payload_schema"], payload)
+        val frame = ProtocolCodec.encodeMessage(MessageType.EVENT, 0, listOf(
+            TlvField(FieldIds.RESOURCE_ID, resourceId.toByteArray(Charsets.UTF_8)),
+            TlvField(FieldIds.EVENT_PAYLOAD, encodedPayload),
+            TlvField(FieldIds.EVENT_EPOCH, byteArrayOf(1, 0, 0, 0)),
+            TlvField(FieldIds.EVENT_SEQUENCE, byteArrayOf(3, 0, 0, 0))
+        ))
+        val event = client.decodeEvent(frame)
+        assertEquals(resourceId, event.resourceId)
+        assertEquals(payload, event.payload)
+        assertEquals(3L, event.sequence)
+        assertEquals(1L, event.epoch)
+    }
+
 }
