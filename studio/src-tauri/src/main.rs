@@ -497,6 +497,7 @@ struct BleNotificationEvent {
 async fn ble_get_mtu(state: tauri::State<'_, BleHostState>, device_id: String) -> Result<u16, String> {
     #[cfg(target_os = "windows")]
     {
+        use btleplug::api::Peripheral as _;
         let peripheral = state.connections.lock().await.get(&device_id).cloned().ok_or("device is not connected")?;
         Ok(peripheral.mtu())
     }
