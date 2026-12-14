@@ -1,3 +1,10 @@
+## 2026-12-14 — C 固件平台安全适配器参考实现
+
+- 新增 C99 平台安全适配器，提供可信 BLE 链路状态、Bonding、主体身份、凭证状态及连接代际的回调接口。
+- 新增四维 Resource 安全策略独立检查及应用授权回调，区分加密、认证、Bonding、凭证过期和应用授权拒绝。
+- 新增 C 主机单元测试，并纳入严格 C99 warnings-as-errors CI。
+- 明确该实现是可移植边界参考，不是具体 BLE Host/SMP 驱动；MCU/RTOS 构建、芯片绑定、硬件安全行为及真机互操作尚未验证。
+
 ## 2026-12-14 — iOS CoreBluetooth 安全适配器参考实现
 
 - 新增 Swift Package Manager 模块 reference/ios，提供 app-generated connection registry、CoreBluetooth peripheral wrapper、可信应用主体提供器、可选可信链路状态提供器及 UDAS 安全上下文归一化快照。
