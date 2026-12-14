@@ -43,7 +43,7 @@ and must not deliver late callbacks from the old generation.
 
 | Platform | Native implementation shape | Required execution model |
 |---|---|---|
-| Android | Kotlin adapter over BluetoothGatt callbacks | suspend functions backed by cancellable continuations; serialize GATT operations; callbacks never block |
+| Android | Kotlin `UdasGattIo` adapter over BluetoothGatt callbacks | Current reference uses CompletableFuture plus main-looper GATT serialization; a coroutine facade may wrap it without changing callback/serialization guarantees |
 | iOS | Swift adapter over CBCentralManager/CBPeripheral delegates | async/await continuations or actor-isolated state; serialize per-peripheral operations |
 | Windows | WinRT GATT async APIs or an asyncio BLE backend | await native operations; serialize per-device GATT transactions |
 
@@ -82,8 +82,9 @@ delegate queues.
 
 ## Current implementation status
 
-- Implemented: Python async transport interface and isolated async contract tests.
-- Existing sync Python DeviceRuntime and sync BLE GATT reference remain unchanged.
-- Not implemented: AsyncDeviceRuntime, Android native GATT adapter, iOS
-  CoreBluetooth GATT adapter, Windows native GATT adapter, hardware tests.
-- This contract and fake tests do not establish OS BLE or device interoperability.
+- Implemented: Python `AsyncTransportAdapter` and Python `AsyncDeviceRuntime` reference implementations with isolated async tests.
+- Implemented: Kotlin `UdasGattSession` with explicit CCCD acknowledgement gating, plus native Android `BluetoothGatt` transport adapter `AndroidUdasGattIo`.
+- The Android adapter serializes GATT procedures on the main looper, dispatches notifications on a dedicated executor, validates required characteristics, negotiates MTU with a fallback and fails pending operations on disconnect.
+- Not implemented: iOS CoreBluetooth GATT transport adapter, Windows native GATT transport adapter, Android scanner/permission UX/automatic reconnect, instrumented radio tests and hardware interoperability.
+- The Python and Kotlin runtime/session implementations are separate language references; the Python async interface is not directly executable by Android Kotlin.
+- Contract tests and Android compilation do not establish OS BLE or device interoperability.
