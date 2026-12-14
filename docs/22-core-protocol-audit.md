@@ -290,3 +290,22 @@ The Python Resource Server now accepts a trusted `security_context_provider`, a 
 The host still owns BLE SMP state acquisition, application principal authentication, credential lifecycle/revocation and platform-specific security. The Python SDK does not manufacture trusted state. `SecurityContextStore` provides a thread-safe per-connection context holder with generation-guarded rebind, disconnect/owner-transfer invalidation and principal revocation. Tests verify that invalidated contexts cannot authorize later requests and that stale generations cannot rebind.
 
 **Next P1 gate:** implement and validate Android/iOS GATT adapters against the platform-neutral session, bind trusted BLE/application state to per-connection SecurityContextStore instances, and run the same vectors through independent device/controller hardware. The SDK-level revocation and generation guards are tested; platform credential and ownership lifecycle verification remains open.
+
+
+## 17. Platform Security Adapter contract — 2026-12-14
+
+### Platform trust boundary and lifecycle
+
+- Added `docs/27-platform-security-adapter-contract.md` as a platform-neutral contract between local BLE/platform security facilities, trusted application identity/session services and the UDAS security runtime.
+- Normalized context facts are explicitly separated: link encryption, authenticated-link evidence, Bonding, application principal/roles, credential state and connection generation. Unknown/unavailable facts fail closed; none may be accepted from UDAS wire data or UI claims.
+- Defined semantic adapter lifecycle operations for connection establishment, link-security change, principal authentication, credential revocation, disconnect, owner transfer, factory reset and request-time snapshot.
+- Defined invalidation-before-refresh ordering and generation-guarded binding so delayed callbacks from old connection lifecycles cannot restore stale authority.
+- Added Android, iOS and embedded firmware integration guidance without claiming that either mobile OS exposes every underlying SMP flag. Platforms must report unavailable facts honestly.
+- Defined request-time policy ordering and clarified that context invalidation does not cancel an already-dispatched handler. Safety-relevant Operations require explicit serialization, cancellation propagation or commit-point authorization behavior.
+- Added 12 deterministic adapter conformance cases and a vendor/platform implementation checklist.
+
+### Validation and remaining gate
+
+- GitHub Actions Run #49275703908 for commit `3640392a6f2cb03d4ff3e70c95f997bf3dc8950e` completed successfully: C reference build/smoke, Device Model Schema, VES package/semantic validation, protocol vectors, identifier registry, Python SDK tests, Kotlin parity tests and JSON artifact validation all passed.
+- This CI result validates the repository reference implementations and automated tests only. It does not validate Android BluetoothGatt, iOS CoreBluetooth, embedded SMP integrations, representative hardware or independent security review.
+- **Next P1 gate:** implement concrete platform/firmware adapters against this contract, add adapter-specific tests to the workflow, then execute the same security transition vectors on representative Controller/device hardware.
