@@ -117,6 +117,17 @@ class PackageResolverTests(unittest.TestCase):
         with self.assertRaisesRegex(ProtocolError, "multiple UIP package IDs"):
             PackageResolver(FakeRegistry([first, second], active=first), sdk_version="0.1.0").resolve(descriptor())
 
+    def test_required_capability_is_checked_against_host_sdk(self):
+        package = FakePackage()
+        package.manifest["sdk_compatibility"]["required_capabilities"] = ["resource.read"]
+        registry = FakeRegistry([package], active=package)
+        with self.assertRaisesRegex(ProtocolError, "INDETERMINATE"):
+            PackageResolver(registry, sdk_version="0.1.0").resolve(descriptor())
+        result = PackageResolver(
+            registry, sdk_version="0.1.0", sdk_capabilities=["resource.read"]
+        ).resolve(descriptor())
+        self.assertEqual(result.compatibility["status"], "COMPATIBLE")
+
     def test_incompatible_firmware_is_blocked(self):
         package = FakePackage()
         with self.assertRaisesRegex(ProtocolError, "INCOMPATIBLE"):
