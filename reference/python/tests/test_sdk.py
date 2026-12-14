@@ -15,6 +15,7 @@ MODEL_SCHEMA = json.loads((ROOT / "schemas/device-model.schema.json").read_text(
 SENSOR = DeviceModel.from_file(ROOT / "examples/device-model-sensor.json", MODEL_SCHEMA)
 CLIMATE_PACKAGE = json.loads((ROOT / "examples/vendor-extension-climate.json").read_text(encoding="utf-8"))
 CLIMATE = DeviceModel.from_json(CLIMATE_PACKAGE["device_model"], MODEL_SCHEMA)
+LIGHTING = DeviceModel.from_file(ROOT / "examples/device-model-lighting.json", MODEL_SCHEMA)
 VALUE_VECTORS = json.loads((ROOT / "tests/vectors/value-encoding.json").read_text(encoding="utf-8"))["vectors"]
 
 
@@ -594,6 +595,37 @@ class ResourceServerTests(unittest.TestCase):
         response = decode_message(ResourceServer(SENSOR).handle_request(request))
         self.assertEqual(response.fields[7].value[0], 0x04)
         self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0403)
+
+    def test_lighting_device_uses_same_generic_resource_client_and_server(self):
+        brightness_id = "com.example.lighting.brightness"
+        scene_id = "com.example.lighting.activate_scene"
+        event_id = "com.example.lighting.state_changed"
+        server = secure_server(
+            LIGHTING,
+            properties={
+                brightness_id: PropertyBinding(
+                    read=lambda: 65,
+                    write=lambda value, expected: value,
+                )
+            },
+            operations={
+                scene_id: lambda arguments, token: {"activated": True},
+            },
+        )
+        client = ResourceClient(LIGHTING)
+        write = client.build_property_write(brightness_id, 80, 201)
+        write_response = client.decode_response(server.handle_request(write), brightness_id, 201, "write")
+        self.assertEqual(write_response.status, ResultStatus.COMPLETED)
+        self.assertEqual(write_response.result, 80)
+
+        invoke = client.build_operation_invoke(scene_id, {"scene_id": "relax"}, 202)
+        invoke_response = client.decode_response(server.handle_request(invoke), scene_id, 202, "invoke")
+        self.assertEqual(invoke_response.status, ResultStatus.COMPLETED)
+        self.assertEqual(invoke_response.result, {"activated": True})
+
+        event_frame = server.emit_event(event_id, {"brightness": 80, "color_temperature": 3000})
+        event = client.decode_event(event_frame)
+        self.assertEqual(event.payload, {"brightness": 80, "color_temperature": 3000})
 
     def test_reserved_device_model_bootstrap_read_round_trip(self):
         request = ResourceClient.build_model_read(100)
