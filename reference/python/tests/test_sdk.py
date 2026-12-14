@@ -185,7 +185,7 @@ class ResourceClientTests(unittest.TestCase):
         frame = encode_message(MessageType.RESPONSE, 7, [
             TLVField(FieldID.RESULT_STATUS, b"\x03"),
             TLVField(FieldID.RESULT, encode_value(schema, 22.5)),
-            TLVField(FieldID.STATE_VERSION, b'\\x07\\x00\\x00\\x00'),
+            TLVField(FieldID.STATE_VERSION, b'\x07\x00\x00\x00'),
         ])
         response = self.sensor_client.decode_response(frame, resource_id, 7, "read")
         self.assertEqual(response.status, ResultStatus.COMPLETED)
