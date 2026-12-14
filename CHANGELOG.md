@@ -21,6 +21,7 @@
 
 ### Device Model / VES 规范一致性
 
+- 明确响应生命周期：Property Read/Write 与同步 Operation 使用 COMPLETED；RECEIVED 为可选非终结确认；异步 Operation 的 ACCEPTED 终结初始事务，后续通过 Operation Instance 关联的 Event/Property 表达，不在原 Transaction ID 上追加终结 RESPONSE。同步核心总规范、消息帧、会话、资源模型、SDK 行为和注册表。
 - 修正第 13 章对资源必需字段的过度描述，使其与 `device-model.schema.json` 的实际结构一致；名称、类别、触发器和运行时说明不再被误写成当前核心模型的必需线缆字段。
 - 修正 VES 对 Capability 必需信息、资源归属和动态可用性的描述，明确当前模型通过 `capability_refs` 建立关系，不依赖命名空间前缀。
 - 明确基础模型发现为单个有界模型响应；UDAS BLE Base Profile 设备必须暴露只读 `org.udas.core.device_model` bootstrap Property；分页仅属于单独定义的可选扩展，BLE 分片不等同于模型分页。
