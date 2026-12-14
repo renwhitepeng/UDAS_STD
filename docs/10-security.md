@@ -59,4 +59,4 @@ Device Model 中的 `security` 字段是设备必须执行的访问要求，不�
 
 标准错误映射、可信上下文、事件访问、Request Token 安全边界和一致性测试见 [UDAS Security Implementation Contract](26-security-implementation-contract.md)。
 
-**当前实现状态：** Python ResourceServer 已接入可测试的 ResourceSecurityPolicy：Property Read/Write、Operation Invoke 和 Event delivery 在处理器执行/事件发送前检查资源 security 声明；安全上下文由宿主通过 security_context_provider 注入，缺失或无效时按未满足处理，vendor_defined 授权异常按拒绝处理。该参考实现不负责 BLE 配对、链路状态采集、密钥保护或主体认证。厂商必须将 provider 绑定到可信 BLE Stack 与应用会话状态，并完成重连/撤销和真机安全验证；不得把调用方可伪造的上下文当作可信来源。
+**当前实现状态：** Python ResourceServer 已接入可测试的 ResourceSecurityPolicy：Property Read/Write、Operation Invoke 和 Event delivery 在处理器执行/事件发送前检查资源 security 声明；安全上下文由宿主通过 security_context_provider 注入，缺失或无效时按未满足处理，vendor_defined 授权异常按拒绝处理。SDK 另提供线程安全的 SecurityContextStore，支持按连接保存上下文、断连/所有权变更失效、主体撤销和连接代际校验，防止过期异步回调重新绑定旧上下文。该参考实现不负责 BLE 配对、链路状态采集、密钥保护或主体认证；厂商必须将每个 Store 限定于单一连接并绑定可信 BLE Stack 与应用会话状态，且完成平台及真机安全验证。
