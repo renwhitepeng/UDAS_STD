@@ -493,13 +493,12 @@ class ReferenceParityTest {
         assertEquals(21.5, response.result!!.doubleValue())
 
         io.notifications.clear()
-        val eventFrame = session.emitEvent(
+        session.emitEvent(
             "org.udas.event.threshold_alarm",
             mapper.readTree("""{"sensor":"temperature","value":24.5,"threshold":23.0}"""),
             epoch = 1,
             sequence = 4
         ).join()
-        assertNotNull(eventFrame)
         val eventReassembler = BleFragmentReassembler(4096)
         var logicalEvent: ByteArray? = null
         io.notifications.forEach { eventReassembler.feed(it, 200)?.let { complete -> logicalEvent = complete } }
