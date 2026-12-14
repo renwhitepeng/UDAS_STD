@@ -123,3 +123,13 @@ UDAS Core MUST NOT be declared frozen until all P1 findings are closed, the C re
 ## 6. Audit maintenance
 
 Each finding must be closed by a concrete specification change and corresponding machine-checkable test. A finding is not closed merely because explanatory prose has been added. If a design decision remains provisional, the affected item must remain explicitly marked Proposal and must not be represented as a frozen compatibility commitment.
+
+## 7. Remediation checkpoint — 2026-12-14
+
+The following baseline findings have received implementation changes after the audit baseline. These are partial closures, not a declaration that the whole protocol is complete:
+
+- **CPA-002 / CPA-008 — Partially remediated:** the C reference decoder now rejects non-12-octet base headers, non-zero reserved flags, duplicate registered fields, registered fields used with disallowed message types, unknown critical fields, and CONTROL messages without exactly one two-octet CONTROL_OPCODE. C negative tests cover these cases. Message-specific required-field schemas and negotiated version behavior remain open.
+- **CPA-007 — Remediated at schema/validator level:** UDAS-VES 0.3.0-draft.1 and Vendor Extension Package 1.1 require explicit capability_refs; the semantic validator checks referential integrity and permits deliberate multi-capability sharing. Legacy packages without the field require migration.
+- **CI evidence:** GitHub Actions run #49 for commit 3e5affa9a529134c986735abafb453ff84a10c56 completed successfully, including C build/smoke tests, device-model schema, vendor package tests, semantic validation, golden vectors, identifier registry and JSON validation. Subsequent VES schema/documentation commits are queued or must be verified separately before being considered covered by CI.
+
+The remaining P1 findings (CPA-001, CPA-003, CPA-004, CPA-005, CPA-006 and CPA-009) remain open.
