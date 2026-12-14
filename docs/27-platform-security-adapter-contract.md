@@ -157,7 +157,7 @@ A conformance report MUST identify OS/firmware version, BLE stack/chipset, adapt
 
 ## 8. Shared machine-readable vectors
 
-The shared platform-neutral cases are published in [`tests/vectors/platform-security-adapter.json`](../tests/vectors/platform-security-adapter.json). The Python reference suite consumes the lifecycle and fail-closed cases; independent Kotlin and platform adapters SHOULD consume the same vector identifiers and expected outcomes rather than maintaining divergent test definitions.
+The shared platform-neutral cases are published in [`tests/vectors/platform-security-adapter.json`](../tests/vectors/platform-security-adapter.json). The evidence index in [`tests/vectors/platform-security-adapter-coverage.json`](../tests/vectors/platform-security-adapter-coverage.json) maps every vector to Python, Kotlin, Android, iOS and C-firmware evidence. `tools/validate_platform_security_coverage.py` checks that all 13 vector IDs are represented for all five targets and that each evidence file/marker exists; CI runs this check. This validator is an evidence-index integrity check, not a test runner and not proof that every target implements the full adapter lifecycle. The matrix distinguishes automated behavior tests, source-mapping tests, shared-core tests, host-contract-only requirements, platform limitations and adapter-scope exclusions. In particular, the portable C reference does not implement a connection lifecycle manager, and CoreBluetooth cannot establish Bonding through a supported public API.
 
 ## 9. Implementation checklist
 
