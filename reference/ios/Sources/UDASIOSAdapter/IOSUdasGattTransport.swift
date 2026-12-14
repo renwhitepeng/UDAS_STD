@@ -161,7 +161,12 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
         })
     }
 
-    /// Installs a lifecycle callback for remote or local disconnect. Callback runs on the private serial queue.\n    public func setDisconnectHandler(_ handler: ((Error?) -> Void)?) {\n        queue.async { self.disconnectHandler = handler }\n    }\n\n    public func disconnect(completion: @escaping VoidCompletion) {
+    /// Installs a lifecycle callback for remote or local disconnect. Callback runs on the private serial queue.
+    public func setDisconnectHandler(_ handler: ((Error?) -> Void)?) {
+        queue.async { self.disconnectHandler = handler }
+    }
+
+    public func disconnect(completion: @escaping VoidCompletion) {
         queue.async {
             guard let peripheral = self.peripheral else {
                 completion(.success(()))
