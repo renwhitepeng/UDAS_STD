@@ -9,6 +9,7 @@
 
 ### 规范一致性与注册表校验
 
+- 收敛 CONTROL_OPCODE 注册表：仅保留三个可选 Session Handshake 候选；撤回 CAPABILITY_READ/DATA、EVENT_ACK/REPLAY、OPERATION_STATUS、FLOW_CONTROL、SESSION_CLOSE 的未完成候选分配，0x0004–0x000A 不分配；同步限定握手字段与事件确认字段的 Profile 适用范围，并增加注册表防回归测试。
 - 修正核心总规范中 Event 序号与 BEST_EFFORT 基线冲突的描述，明确 Event 使用 Transaction ID=0，序号仅用于声明 SEQUENCED/REPLAYABLE 的可选扩展。
 - 同步 CONTROL 注册表对 `org.udas.core.device_model` / `UTF8_JSON` 引导 Property 的描述，并明确仍属待互操作验证的提案。
 - 新增 C 解码器 Field ID / Message Type 掩码与机器可读注册表的一致性检查，防止手写 C switch 与 JSON 注册表漂移。
