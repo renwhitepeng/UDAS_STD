@@ -4,12 +4,14 @@ on:
   push:
     paths:
       - 'reference/c/**'
+      - 'reference/python/**'
       - 'schemas/**'
       - 'examples/**'
       - 'docs/**'
       - 'README.md'
       - 'CHANGELOG.md'
       - 'tests/**'
+      - 'reference/python/**'
       - '.github/workflows/udas-reference.yml'
   pull_request:
     paths:
@@ -43,5 +45,11 @@ jobs:
         run: python tests/test_vectors.py
       - name: Validate protocol identifier registry
         run: python tests/test_field_registry.py
+      - name: Install Python reference SDK dependencies
+        run: python -m pip install -r reference/python/requirements.txt
+      - name: Run generic Python SDK tests
+        env:
+          PYTHONPATH: reference/python
+        run: python -m unittest discover -s reference/python/tests -v
       - name: Validate JSON artifacts
         run: python -c "import json,pathlib; files=list(pathlib.Path('schemas').glob('*.json'))+list(pathlib.Path('examples').glob('*.json'))+list(pathlib.Path('tests/vectors').glob('*.json')); [json.loads(p.read_text(encoding='utf-8')) for p in files]; print('validated', len(files), 'JSON files')"
