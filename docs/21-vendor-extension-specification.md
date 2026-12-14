@@ -133,7 +133,7 @@ A device model MUST advertise the exact capability identifier and supported vers
 
 ### 5.2 Resource ownership
 
-Every resource definition MUST belong to exactly one capability definition in the package. A resource MAY be exposed by more than one device model, but its identifier and semantics MUST remain identical. Within a package, each business resource identifier MUST begin with its owning capability_id followed by a period (\`.`); this prefix rule provides an unambiguous association in the current Device Model Schema, which does not yet carry a separate resource-to-capability reference field.
+Every resource definition MUST declare one or more explicit `capability_refs` that reference capability identifiers in the same device model. A resource MAY be associated with multiple capabilities only when its resource kind, schema, security requirements and behavior are identical for every association. A capability MUST NOT be referenced more than once in the same resource. Resource ownership MUST be validated through these references; implementations MUST NOT infer ownership by matching identifier prefixes. Resource identifiers SHOULD use the capability namespace for readability, but the prefix is not the ownership mechanism.
 
 A device MAY expose only a subset of a capability's optional resources if the capability definition explicitly marks them optional. Required resources MUST be present whenever the capability is advertised.
 
@@ -461,4 +461,4 @@ python -m unittest discover -s tests -p 'test_vendor_extension.py' -v
 
 A package is conformant only when both JSON Schema validation and semantic validation pass. Semantic checks include vendor namespace ownership, identity/namespace equality, unique identifiers, capability/resource association, embedded JSON Schema validity, resource-reference integrity, asynchronous Operation idempotency-token requirements and replayable Event retention declarations.
 
-The current package format intentionally validates ownership by requiring each business resource identifier to be prefixed by exactly one declared `capability_id`. This is a proposal-level convention, not a substitute for a future explicit `capability_ref` field. A later schema revision may replace the prefix convention with an explicit reference without changing the UDAS wire protocol.
+Vendor Extension Package 1.1 requires an explicit `capability_refs` array on every resource. The array MUST contain at least one existing `capability_id`, MUST NOT contain duplicates, and MAY contain multiple capability references when the same resource definition is intentionally shared. A missing or dangling reference makes the package invalid. Resource ID prefix matching is not used to establish ownership.
