@@ -28,6 +28,12 @@ class MessageHeaderCompatibilityTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             decode_message(frame)
 
+    def test_session_handshake_control_requires_zero_transaction_id(self):
+        with self.assertRaises(ProtocolError):
+            encode_message(MessageType.CONTROL, 7, [
+                TLVField(FieldID.CONTROL_OPCODE, b"\\x01\\x00"),
+            ])
+
     def test_control_transaction_id_is_opcode_specific(self):
         # FLOW_CONTROL is an unfrozen optional proposal; this checks only that
         # the generic codec does not invent a blanket CONTROL correlation rule.
