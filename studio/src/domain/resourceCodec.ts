@@ -225,6 +225,8 @@ function encodeValue(value: unknown, schema: JsonSchema, depth: number, path: st
       if (!Array.isArray(value) || !value.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)) {
         fail("VALUE_TYPE", `${path} BYTES 值必须是 0..255 整数数组。`);
       }
+      const maxBytes = Number(schema["x-udas-max-bytes"] ?? MAX_VALUE_BYTES);
+      if (value.length > maxBytes) fail("VALUE_LENGTH", path + " BYTES 超过 x-udas-max-bytes。");
       return value as number[];
     }
     case "UTF8_JSON": {
