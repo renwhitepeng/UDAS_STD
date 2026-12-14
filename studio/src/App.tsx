@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { parseHex, toHexByte } from "./domain/hex";
-import { decodeHexResult, fieldName } from "./domain/protocol";
+import { decodeHexResult, decodeMessage, fieldName } from "./domain/protocol";
+import { fragmentUdasMessage, UdasBleReassembler } from "./domain/udasFragmentation";
 import { correlateObservation } from "./domain/interaction";
 import { parseStudioSession, serializeStudioSession } from "./domain/session";
 import { acceptProtocolInfo, beginUdasSession, decodeUdasProtocolInfo, markUdasDataChannelSubscribed, type UdasSessionSnapshot } from "./domain/udasSession";
@@ -35,6 +36,12 @@ function App() {
   const [subscribedGattUuids, setSubscribedGattUuids] = useState<string[]>([]);
   const [gattWriteHex, setGattWriteHex] = useState("");
   const [blePackets, setBlePackets] = useState<BlePacket[]>([]);
+  const [attMtu, setAttMtu] = useState<number | null>(null);
+  const reassemblerRef = useRef(new UdasBleReassembler(0xffff));
+  const txTransferIdRef = useRef(1);
+  const dataUuidRef = useRef("");
+  const sessionRef = useRef<UdasSessionSnapshot>({ state: "DISCONNECTED" });
+  const maxLogicalMessageRef = useRef(0);
   const [udasControlUuid, setUdasControlUuid] = useState("");
   const [udasDataUuid, setUdasDataUuid] = useState("");
   const [udasProtocolInfoUuid, setUdasProtocolInfoUuid] = useState("");
@@ -46,6 +53,9 @@ function App() {
     { id: 1, time: "刚刚", level: "INFO", category: "SYSTEM", message: "Studio 已启动：离线工作区就绪" },
     { id: 2, time: "刚刚", level: "WARN", category: "TRANSPORT", message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
   ]);
+  dataUuidRef.current = udasDataUuid;
+  sessionRef.current = udasSession;
+  maxLogicalMessageRef.current = udasSession.protocolInfo?.maxLogicalMessage ?? 0;
   const parsed = useMemo(() => parseHex(hexInput), [hexInput]);
   const bytes = parsed.ok ? parsed.bytes : [];
   const decoded = useMemo(() => decodeHexResult(parsed), [parsed]);
@@ -101,6 +111,9 @@ function App() {
       setUdasProtocolInfoUuid("");
       setUdasSession({ state: "GATT_CONNECTED" });
       setBlePackets([]);
+      setAttMtu(null);
+      txTransferIdRef.current = 1;
+      reassemblerRef.current.reset();
       addEvent(`GATT 连接成功并发现 ${services.length} 个服务；UDAS 握手尚未开始`, "INFO", "TRANSPORT", { code: "GATT_DISCOVERY_COMPLETED" });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -121,6 +134,9 @@ function App() {
       setUdasDataUuid("");
       setUdasProtocolInfoUuid("");
       setUdasSession({ state: "DISCONNECTED" });
+      setAttMtu(null);
+      txTransferIdRef.current = 1;
+      reassemblerRef.current.reset();
       addEvent("BLE 设备已断开连接", "INFO", "TRANSPORT", { code: "BLE_DISCONNECTED" });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -138,7 +154,43 @@ function App() {
       const hex = packet.value.map((value) => toHexByte(value)).join(" ");
       setBlePackets((old): BlePacket[] => [{ id: Date.now(), direction: "RX" as const, characteristic: packet.characteristic_uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
       const id = Date.now();
-      setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "INFO", category: "TRANSPORT", message: `收到 GATT Notify/Indicate：${packet.value.length} bytes`, code: "GATT_NOTIFICATION_RECEIVED" }, ...old].slice(0, 500));
+      setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "INFO", category: "TRANSPORT", message: "收到 GATT Notify/Indicate：" + packet.value.length + " bytes", code: "GATT_NOTIFICATION_RECEIVED" }, ...old].slice(0, 500));
+      if (packet.characteristic_uuid.toLowerCase() === dataUuidRef.current.toLowerCase() &&
+          (sessionRef.current.state === "PROFILE_READY" || sessionRef.current.state === "SESSION_READY")) {
+        const result = reassemblerRef.current.feed(packet.value, Date.now());
+        if (!result.ok) {
+          const diagnosticId = Date.now();
+          setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "WARN", category: "PROTOCOL", message: result.error, code: result.code }, ...old].slice(0, 500));
+        } else if (result.complete) {
+          if (result.message.length > maxLogicalMessageRef.current) {
+            const diagnosticId = Date.now();
+            setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "ERROR", category: "PROTOCOL", message: "重组消息长度 " + result.message.length + " 超过设备声明上限 " + maxLogicalMessageRef.current, code: "MESSAGE_LIMIT_EXCEEDED" }, ...old].slice(0, 500));
+          } else {
+            const decodedMessage = decodeMessage(result.message);
+            if (!decodedMessage.ok) {
+              const diagnosticId = Date.now();
+              setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "ERROR", category: "PROTOCOL", message: decodedMessage.error, code: decodedMessage.code }, ...old].slice(0, 500));
+            } else {
+              setHexInput(result.message.map((value) => toHexByte(value)).join(" "));
+              const message = decodedMessage.message;
+              setInteractions((old) => {
+                const correlation = correlateObservation(old, message.messageType, message.transactionId);
+                const record: InteractionRecord = {
+                  id: Date.now(), time: new Date().toLocaleTimeString(), messageType: message.messageType,
+                  transactionId: message.transactionId, fieldCount: message.fields.length,
+                  outcome: correlation.outcome, matchedRequestId: correlation.matchedRequestId
+                };
+                return [
+                  ...old.map((item) => correlation.matchedRequestId === item.id ? { ...item, outcome: "RESPONSE_MATCHED" as const } : item),
+                  record
+                ].slice(-200);
+              });
+              const diagnosticId = Date.now();
+              setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "INFO", category: "PROTOCOL", message: "完整 UDAS " + message.messageType + " 已重组并通过帧/TLV 校验；TX=" + message.transactionId, transactionId: message.transactionId, code: "UDAS_MESSAGE_DECODED" }, ...old].slice(0, 500));
+            }
+          }
+        }
+      }
     }).then((stop) => { if (disposed) stop(); else unlisten = stop; }).catch((error) => {
       const id = Date.now();
       setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "ERROR", category: "TRANSPORT", message: `BLE 通知监听初始化失败：${String(error)}`, code: "GATT_LISTENER_FAILED" }, ...old].slice(0, 500));
@@ -168,6 +220,46 @@ function App() {
       addEvent(`GATT Write Request 已完成：${parsedValue.bytes.length} bytes；不代表 UDAS 业务响应`, "INFO", "TRANSPORT", { code: "GATT_WRITE_COMPLETED" });
     } catch (error) {
       addEvent(`GATT Write Request 失败：${String(error)}`, "ERROR", "TRANSPORT", { code: "GATT_WRITE_FAILED" });
+    }
+  };
+
+  const sendUdasMessage = async () => {
+    if (!bleConnectedDeviceId || udasSession.state !== "SESSION_READY" || attMtu === null) {
+      addEvent("UDAS Session 未就绪或尚未读取协商 ATT MTU", "WARN", "PROTOCOL", { code: "UDAS_SEND_NOT_READY" });
+      return;
+    }
+    if (!udasControlUuid || txTransferIdRef.current === 0) {
+      addEvent("Control Point 未映射，或本会话 Transfer ID 已耗尽；请重新连接设备", "ERROR", "PROTOCOL", { code: "UDAS_TRANSFER_ID_EXHAUSTED" });
+      return;
+    }
+    const parsedMessage = parseHex(gattWriteHex);
+    if (!parsedMessage.ok) { addEvent(parsedMessage.error, "WARN", "PROTOCOL", { code: "UDAS_SEND_INVALID_HEX" }); return; }
+    const decodedMessage = decodeMessage(parsedMessage.bytes);
+    if (!decodedMessage.ok) { addEvent("UDAS 帧校验失败：" + decodedMessage.error, "ERROR", "PROTOCOL", { code: decodedMessage.code }); return; }
+    if (parsedMessage.bytes.length > (udasSession.protocolInfo?.maxLogicalMessage ?? 0)) {
+      addEvent("待发送消息超过设备 Protocol Info 声明的最大逻辑消息长度", "ERROR", "PROTOCOL", { code: "MESSAGE_LIMIT_EXCEEDED" });
+      return;
+    }
+    const transferId = txTransferIdRef.current;
+    let fragments: number[][];
+    try {
+      fragments = fragmentUdasMessage(parsedMessage.bytes, attMtu, transferId);
+    } catch (error) {
+      addEvent("UDAS 分片失败：" + String(error), "ERROR", "PROTOCOL", { code: "FRAGMENT_ENCODE_FAILED" });
+      return;
+    }
+    txTransferIdRef.current = transferId === 0xffff ? 0 : transferId + 1;
+    addEvent("发送 UDAS " + decodedMessage.message.messageType + "：" + parsedMessage.bytes.length + " bytes，拆分为 " + fragments.length + " 个分片，Transfer ID=" + transferId, "INFO", "PROTOCOL", { transactionId: decodedMessage.message.transactionId, code: "UDAS_TX_STARTED" });
+    try {
+      for (let index = 0; index < fragments.length; index += 1) {
+        await invoke("ble_gatt_write", { deviceId: bleConnectedDeviceId, characteristicUuid: udasControlUuid, value: fragments[index] });
+        const fragmentHex = fragments[index].map((value) => toHexByte(value)).join(" ");
+        setBlePackets((old): BlePacket[] => [{ id: Date.now(), direction: "TX", characteristic: udasControlUuid, hex: fragmentHex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
+      }
+      recordInteraction(decodedMessage.message.messageType, decodedMessage.message.transactionId, decodedMessage.message.fields.length);
+      addEvent("UDAS 分片发送完成：" + fragments.length + " 个 GATT Write Request 已获 ATT 响应；业务结果仍待 UDAS Response", "INFO", "INTERACTION", { transactionId: decodedMessage.message.transactionId, code: "UDAS_TX_ATT_CONFIRMED" });
+    } catch (error) {
+      addEvent("UDAS 分片发送中断（Transfer ID=" + transferId + "，不自动重试）：" + String(error) + "。设备业务执行状态不能据此确认。", "ERROR", "TRANSPORT", { transactionId: decodedMessage.message.transactionId, code: "UDAS_TX_PARTIAL_UNKNOWN" });
     }
   };
 
@@ -225,6 +317,10 @@ function App() {
         return;
       }
       const profileReady = acceptProtocolInfo(beginUdasSession(), bytes);
+      const negotiatedMtu = await invoke<number>("ble_get_mtu", { deviceId: bleConnectedDeviceId });
+      setAttMtu(negotiatedMtu);
+      reassemblerRef.current.reset();
+      txTransferIdRef.current = 1;
       setUdasSession(profileReady);
       if (profileReady.state !== "PROFILE_READY") {
         addEvent(profileReady.error || "UDAS Protocol/Profile 不兼容", "ERROR", "PROTOCOL", { code: "UDAS_PROFILE_INCOMPATIBLE" });
