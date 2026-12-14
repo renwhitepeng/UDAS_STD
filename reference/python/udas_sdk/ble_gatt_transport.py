@@ -210,7 +210,12 @@ class BleGattTransportAdapter(TransportAdapter):
             if receiver is not None:
                 receiver(logical)
         except Exception as exc:
-            self._fail(f"invalid UDAS Data notification: {exc}", exc)
+            # Native notification callbacks must not leak Python exceptions into
+            # an OS BLE dispatch thread; _fail still closes the link and notifies Runtime.
+            try:
+                self._fail(f"invalid UDAS Data notification: {exc}", exc)
+            except TransportError:
+                return
 
     def write(self, logical_message):
         message = bytes(logical_message)
