@@ -1,5 +1,6 @@
 """Generic device-side Resource Server; application supplies resource handlers."""
 from dataclasses import dataclass
+import json
 import struct
 
 from .codec import (
@@ -62,19 +63,19 @@ class ResourceServer:
 
     def handle_request(self, frame):
         frame = bytes(frame)
-        if len(frame) > self.max_logical_message:
-            return self._error_response(1, BOOTSTRAP_RESOURCE_ID, ResourceError(0x01, 0x0106, "MESSAGE_TOO_LARGE"))
         message = decode_message(frame)
         if message.message_type != MessageType.REQUEST:
             raise ProtocolError("ResourceServer accepts REQUEST messages only")
         transaction_id = message.transaction_id
         resource_id = message.fields[3].value.decode("utf-8")
         kind = ResourceKind(message.fields[2].value[0])
+        if len(frame) > self.max_logical_message:
+            return self._error_response(transaction_id, resource_id, ResourceError(0x01, 0x0106, "MESSAGE_TOO_LARGE"))
         if resource_id == BOOTSTRAP_RESOURCE_ID:
             if kind != ResourceKind.PROPERTY or 4 in message.fields or 15 in message.fields:
                 return self._error_response(transaction_id, resource_id, ResourceError(0x03, 0x0303, "invalid bootstrap Property request"))
             try:
-                document_bytes = __import__("json").dumps(
+                document_bytes = json.dumps(
                     self.model.document, ensure_ascii=False, separators=(",", ":"), allow_nan=False
                 ).encode("utf-8")
                 if len(document_bytes) > self.max_document_octets:
