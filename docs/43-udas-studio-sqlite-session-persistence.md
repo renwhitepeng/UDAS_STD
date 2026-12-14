@@ -29,3 +29,7 @@ JSON import/export remains the portable interchange format. SQLite is the local 
 ## Verification required
 
 The code must pass the Studio frontend and Rust native CI jobs. A Windows desktop run must additionally verify that the app-data directory is created, SQLite can be opened, save/restore survives process restart, and JSON import/export remains functional. This document does not claim those runtime checks have already passed.
+
+## Database migrations and validation
+
+SQLite schema changes are tracked with PRAGMA user_version. Version 1 is created inside a transaction; a database with a newer schema version is rejected rather than silently downgraded. The connection uses a bounded busy timeout. Native save validation independently checks the JSON schema version, required fields, UTF-8 byte size, HEX size and interaction/log collection limits before writing. Frontend validation remains a second independent boundary.
