@@ -66,6 +66,8 @@ class DeviceDescriptor:
             raise ProtocolError(f"unknown device descriptor fields: {sorted(unknown)}")
         data = dict(value)
         if data.get("capabilities") is not None:
+            if not isinstance(data["capabilities"], (list, tuple)):
+                raise ProtocolError("device capabilities must be an array")
             data["capabilities"] = tuple(data["capabilities"])
         return cls(**data)
 
