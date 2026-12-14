@@ -57,8 +57,9 @@ def parse_message(raw):
         raise ValueError('payload length mismatch')
     if msg_type in (1, 2) and txid == 0:
         raise ValueError('transaction id required')
-    if msg_type in (3, 4) and txid != 0:
-        raise ValueError('event/control transaction id must be zero')
+    if msg_type == 3 and txid != 0:
+        raise ValueError('event transaction id must be zero')
+    # CONTROL correlation is opcode/profile-specific; the base parser must not infer it.
 
     fields = parse_tlv_sequence(raw[12:], top_level=True, message_type=MESSAGE_NAMES[msg_type])
 
