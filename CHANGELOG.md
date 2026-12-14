@@ -472,3 +472,5 @@ Python 与 Kotlin 通用 Client/Server 均通过亮度 Property Write、场景 O
 ## Unreleased
 
 - Added UDAS BLE Protocol Info v1 parser and baseline session lifecycle domain model with validation tests.
+
+- Integrated the baseline UDAS BLE Session Bootstrap into Devices with manual role mapping, Protocol Info v1 validation, and Data subscription gating.
