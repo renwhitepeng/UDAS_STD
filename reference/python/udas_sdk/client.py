@@ -96,8 +96,11 @@ class ResourceClient:
 
     def build_operation_invoke(self, resource_id, arguments, transaction_id, request_token=None):
         resource = self.model.get_resource(resource_id, "operation")
-        if resource.get("request_token_required", False) and request_token is None:
+        token_required = resource.get("request_token_required", False)
+        if token_required and request_token is None:
             raise ProtocolError("this Operation requires a REQUEST_TOKEN")
+        if not token_required and request_token is not None:
+            raise ProtocolError("REQUEST_TOKEN is valid only when this Operation declares request_token_required")
         encoded_arguments = encode_value(resource["input_schema"], arguments)
         return encode_message(
             MessageType.REQUEST,
