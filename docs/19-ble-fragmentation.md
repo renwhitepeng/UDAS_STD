@@ -57,7 +57,7 @@ ATT_MTU=23 时，特征值 Value 上限为 20 octets，分片头占 7 octets，�
 
 Controller→Device 基础路径使用 GATT Write Request，每个分片的 ATT Write Response 只确认该次属性写入，不代表完整逻辑消息已通过 UDAS 校验。Device 必须在完整重组和帧校验后才处理 Request。
 
-Device→Controller 基础路径使用 Notification。Notification 不提供 ATT 层确认，因此不能假设完整消息一定被应用接收。Request Response 超时后，Controller 应按事务/Operation 状态恢复规则查询；REPLAYABLE Event 使用事件序号补取。不得仅因分片未观察到就重放非幂等 Operation。
+Device→Controller 基础路径使用 Notification。Notification 不提供 ATT 层确认，因此不能假设完整消息一定被应用接收。Request Response 超时后，Controller 必须将非幂等 Operation 的执行结果视为未知，不得盲目重发。只有该 Operation 明确声明状态查询或 Request Token 去重时，Controller 才可按相应资源/厂商扩展规则恢复；基础 Profile 不提供通用 Operation 状态查询。REPLAYABLE Event 仅在启用相应可选扩展时使用事件序号补取。不得仅因分片未观察到就重放非幂等 Operation。
 
 本 Profile 暂不定义通用分片级 ACK/重传窗口。若未来产品需要高可靠大块传输，应定义独立可协商的可靠传输扩展，明确 ACK、窗口、重试次数和拥塞控制。
 
