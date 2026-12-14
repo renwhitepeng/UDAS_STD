@@ -61,7 +61,7 @@ class VendorExtensionPackageTests(unittest.TestCase):
         package = copy.deepcopy(PACKAGE)
         refs = package['device_model']['resources'][0]['capability_refs']
         refs.append(refs[0])
-        self.assertTrue(any('duplicate capability reference' in e for e in validate_package(package)))
+        self.assertTrue(any('non-unique elements' in e for e in validate_package(package)))
 
     def test_dangling_operation_resource_reference_rejected(self):
         package = copy.deepcopy(PACKAGE)
