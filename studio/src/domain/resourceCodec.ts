@@ -73,15 +73,16 @@ function tlv(fieldId: number, value: number[], critical = true): number[] {
 }
 
 function numberBytes(value: unknown, wireType: string, scale: number): number[] {
-  if (typeof value !== "number" || !Number.isFinite(value)) fail("VALUE_TYPE", "数值字段必须是有限 number。");
+  if (typeof value === "boolean" && wireType === "U8") value = value ? 1 : 0;
+  if (typeof value !== "number" || !Number.isFinite(value)) fail("VALUE_TYPE", "数值字段必须是有限 number；Boolean 仅可编码为 U8。");
   const raw = value * Math.pow(10, scale);
   if (!Number.isSafeInteger(Math.round(raw)) || Math.abs(raw - Math.round(raw)) > 1e-8) {
-    fail("VALUE_PRECISION", "数值无法按声明的 x-udas-scale 精确编码。");
+    fail("VALUE_PRECISION", "数值无法按声明的 x-udas-scale 精确编码，或超出 JavaScript 安全整数范围。");
   }
   const n = Math.round(raw);
   const specs: Record<string, { bits: number; signed: boolean }> = {
-    U8: { bits: 8, signed: false }, U16: { bits: 16, signed: false }, U32: { bits: 32, signed: false },
-    I8: { bits: 8, signed: true }, I16: { bits: 16, signed: true }, I32: { bits: 32, signed: true }
+    U8: { bits: 8, signed: false }, U16: { bits: 16, signed: false }, U32: { bits: 32, signed: false }, U64: { bits: 64, signed: false },
+    I8: { bits: 8, signed: true }, I16: { bits: 16, signed: true }, I32: { bits: 32, signed: true }, I64: { bits: 64, signed: true }
   };
   const spec = specs[wireType];
   if (!spec) fail("WIRE_TYPE_UNSUPPORTED", `暂不支持数值 wire type：${wireType}。`);
@@ -90,6 +91,11 @@ function numberBytes(value: unknown, wireType: string, scale: number): number[] 
   if (n < min || n > max) fail("WIRE_RANGE", `编码值 ${n} 超出 ${wireType} 范围。`);
   let encoded = n;
   if (encoded < 0) encoded += 2 ** spec.bits;
+  if (spec.bits === 64) {
+    let wide = BigInt(n);
+    if (wide < 0) wide = (1n << 64n) + wide;
+    return Array.from({ length: 8 }, (_, i) => Number((wide >> BigInt(8 * i)) & 0xffn));
+  }
   return Array.from({ length: spec.bits / 8 }, (_, i) => Math.floor(encoded / (2 ** (8 * i))) & 0xff);
 }
 
@@ -162,8 +168,21 @@ function encodeValue(value: unknown, schema: JsonSchema, depth: number, path: st
   }
 
   switch (wireType) {
-    case "U8": case "U16": case "U32": case "I8": case "I16": case "I32":
+    case "U8": case "U16": case "U32": case "U64": case "I8": case "I16": case "I32": case "I64":
+      if (schema.type === "boolean" && typeof value !== "boolean") fail("VALUE_TYPE", `${path} 必须是 boolean。`);
       return numberBytes(value, wireType, scale);
+    case "F32": case "F64": {
+      if (typeof value !== "number" || !Number.isFinite(value)) fail("VALUE_TYPE", `${path} 必须是有限数值。`);
+      const buffer = new ArrayBuffer(wireType === "F32" ? 4 : 8);
+      const view = new DataView(buffer);
+      if (wireType === "F32") {
+        view.setFloat32(0, value, true);
+        if (!Number.isFinite(view.getFloat32(0, true))) fail("VALUE_RANGE", `${path} 超出 F32 范围。`);
+      } else {
+        view.setFloat64(0, value, true);
+      }
+      return Array.from(new Uint8Array(buffer));
+    }
     case "UTF8": {
       if (typeof value !== "string") fail("VALUE_TYPE", `${path} 必须是 string。`);
       const encoded = Array.from(new TextEncoder().encode(value));
@@ -221,10 +240,12 @@ export function buildResourceRequest(request: ResourceRequest): ResourceRequestR
       if (request.value === undefined) fail("MISSING_VALUE", "Operation Invoke 必须提供 input 对象。");
     }
 
-    if (resource.kind === "operation" && action === "INVOKE" && resource.idempotency === "non_idempotent" && resource.request_token_required) {
+    if (resource.request_token_required === true) {
       if (!request.requestToken || request.requestToken.length !== 16 || !request.requestToken.every((v) => Number.isInteger(v) && v >= 0 && v <= 255)) {
-        fail("REQUEST_TOKEN_REQUIRED", "该非幂等 Operation 要求 16 字节 Request Token。");
+        fail("REQUEST_TOKEN_REQUIRED", "该资源要求 16 字节 Request Token。");
       }
+    } else if (request.requestToken !== undefined) {
+      fail("REQUEST_TOKEN_UNDECLARED", "资源未声明 request_token_required，不得携带 Request Token。");
     }
 
     const fields: number[] = [];
