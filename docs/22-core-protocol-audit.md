@@ -1,6 +1,6 @@
 # UDAS Core Protocol Audit
 
-> Version: 0.4.0-draft.4  
+> Version: 0.4.0-draft.5  
 > Status: Active engineering audit — not a protocol freeze  
 > Last reviewed: 2026-12-14
 
@@ -260,3 +260,26 @@ This matches the existing Python Resource Client/Server behavior. The existing C
 - **Status:** SDK policy hook and unit-test coverage are implemented. CPA-010 remains open for trusted Android/iOS/firmware adapter integration, reconnect/revocation lifecycle verification, independent security review and representative hardware validation.
 
 The security review must not treat REQUEST_TOKEN, Event sequence numbers, encryption, authentication, Bonding and application authorization as interchangeable controls.
+
+
+## 15. Independent Kotlin core and resource security interface — 2026-12-14
+
+### Kotlin independent reference core
+
+A platform-neutral Kotlin/JVM reference core has been added under `reference/kotlin`:
+
+- 12-octet message/TLV codec and Protocol Info v1 parser;
+- schema-driven scalar, nested-object, array, BYTES and bootstrap UTF8_JSON value encoding;
+- JSON Schema 2020-12 Device Model validation and explicit Capability/Resource reference checks;
+- bootstrap RESPONSE parsing;
+- parity tests that consume the repository's shared message, Protocol Info and value vectors rather than maintaining duplicate copies.
+
+The GitHub Actions workflow now compiles and tests this implementation on JDK 17. This is a second language implementation, not yet a complete Android BLE adapter, iOS implementation or generic Kotlin Resource Client/Server. Its CI parity result must be checked before it is treated as validated evidence.
+
+### Resource security interface
+
+The Python Resource Server now accepts a trusted `security_context_provider`, a fail-closed `ResourceSecurityPolicy`, and an explicit `bootstrap_authorizer`. The default policy checks link encryption, link authentication, bonding and application authorization independently before Property/Operation handler dispatch. `vendor_defined` authorization is denied unless the host callback explicitly allows it. Protected Event emission performs the same per-connection check. Missing context fails closed for required link conditions; a missing bootstrap policy denies bootstrap access.
+
+The host still owns BLE SMP state acquisition, application principal authentication, credential lifecycle/revocation and platform-specific security. The Python SDK does not manufacture trusted state. The new tests assert both security error mapping and that denied requests do not invoke handlers.
+
+**Next P1 gate:** pass the Kotlin parity suite in CI, then implement/validate platform BLE adapters and run the same vectors through at least one independent device/controller pair. Security hardware and revocation tests remain open.
