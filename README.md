@@ -59,7 +59,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [DeviceRuntime、TransportAdapter 与多设备接入管理](docs/32-udas-device-runtime-and-transport-adapter.md)
 - [Python BLE Fragmentation Reference](docs/33-udas-ble-fragmentation-python-reference.md)
 - [Python BLE GATT Transport Reference](docs/34-udas-ble-gatt-transport-python-reference.md)
-- [异步原生传输接口契约（Android/iOS/Windows）](docs/35-udas-async-transport-contract.md)
+- [异步原生传输接口契约（Android/iOS/Windows）](docs/35-udas-async-transport-contract.md)\n- [Python AsyncDeviceRuntime 参考实现](docs/36-udas-async-device-runtime-reference.md)
 - [UIP Manifest JSON Schema](schemas/udas-integration-package.schema.json)
 - [UIP Python 验证器](tools/validate_integration_package.py)
 - [UIP Python 打包器](tools/build_integration_package.py)
@@ -74,7 +74,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [厂商扩展包语义验证器](tests/validate_vendor_extension.py)
 - [C 参考编解码器与 BLE 分片重组器](reference/c/README.md)
 - [Python 通用参考 SDK](reference/python/README.md)
-- Python SDK 已提供 UIP Loader/SQLite Registry、兼容性评估、DeviceDiscovery 结果归一化、PackageResolver、多设备 RuntimeManager、可选诊断 Trace、BLE 分片/重组、后端驱动的 GATT Transport 编排及异步传输接口契约；Windows/Android/iOS 原生 BLE 后端、异步 Runtime 与真机互操作仍待完成。
+- Python SDK 已提供 UIP Loader/SQLite Registry、兼容性评估、DeviceDiscovery 结果归一化、PackageResolver、多设备 RuntimeManager、可选诊断 Trace、BLE 分片/重组、后端驱动的 GATT Transport 编排及异步传输接口、AsyncDeviceRuntime 参考实现；Windows/Android/iOS 原生 BLE 后端与真机互操作仍待完成。
 - [Kotlin 独立参考实现](reference/kotlin/README.md)
 - [Android BLE 安全适配器](reference/android/README.md)
 - [iOS CoreBluetooth 安全适配器](reference/ios/README.md)
