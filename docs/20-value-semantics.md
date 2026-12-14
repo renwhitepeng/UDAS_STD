@@ -154,7 +154,7 @@ UDAS 机器可读资源模型使用 JSON Schema Draft 2020-12 描述逻辑值约
 | `x-udas-resolution` | 逻辑单位下的最小可表达变化量 |
 | `x-udas-rounding` | 量化策略；缺省为 reject，不得隐式舍入 |
 | `x-udas-max-bytes` | UTF-8 字符串或字节串线上最大长度 |
-| `x-udas-member-id` | 对象成员在当前父 Schema 内的本地 TLV Field ID，取值 1–0x7FFF，同一对象内唯一 |
+| `x-udas-member-id` | 对象成员在当前父 Schema 内的本地 TLV Field ID，取值 1–0x7FFE，同一对象内唯一 |
 | `x-udas-critical` | 对象成员的 Critical 标志；缺省为 true，未知关键成员拒绝、未知非关键成员跳过 |
 
 这些关键字不是 JSON Schema 核心关键字；实现必须按 UDAS 规范解释，不能因为通用 JSON Schema Validator 忽略未知注解就认为协议约束已被验证。CI 应同时验证 JSON Schema 结构和 UDAS 扩展关键字的合法性。
@@ -172,14 +172,14 @@ Operation 的 `security` 是正交维度对象，分别描述链路加密、链�
 
 - ARGUMENTS、RESULT、EVENT_PAYLOAD 的 TLV Value 均为一段连续的嵌套 TLV 序列。
 - 嵌套 TLV 沿用 2-octet Type + 2-octet Length + Value 的格式，整数均为 little-endian。
-- 嵌套 Field ID 属于当前资源 Schema 的局部命名空间，取值为 1–0x7FFF；同一个 ID 可以在不同资源或不同父对象 Schema 中重复使用，不需要进入顶层全局 Field ID 注册表。
+- 嵌套 Field ID 属于当前资源 Schema 的局部命名空间，取值为 1–0x7FFE；同一个 ID 可以在不同资源或不同父对象 Schema 中重复使用，不需要进入顶层全局 Field ID 注册表。
 - 嵌套 Type 的 bit 15 仍为 Critical；低 15 bit 为当前父 Schema 内的成员 ID。
 - 空对象编码为空的嵌套 TLV 序列（Value 长度为 0）；不得通过缺失字段或隐式 Null 表达空对象。
 
 ### 20.14.2 根值与对象成员
 
 1. 根 Schema 为标量或数组时，使用局部 Field ID=1 的单个嵌套 TLV 包装根值；该字段的 Value 按根 Schema 的 wire type 编码。
-2. 根 Schema 为 object 时，每个 properties 成员的 Schema 必须声明 x-udas-member-id。该 ID 在当前 object 内必须唯一且位于 1–0x7FFF。成员 Value 按成员自己的 Schema 编码。
+2. 根 Schema 为 object 时，每个 properties 成员的 Schema 必须声明 x-udas-member-id。该 ID 在当前 object 内必须唯一且位于 1–0x7FFE。成员 Value 按成员自己的 Schema 编码。
 3. object 成员的 x-udas-critical 缺省为 true。接收端遇到未知 Critical 成员必须拒绝该值；未知 non-critical 成员可跳过。
 4. 同一 object 中重复出现的成员 ID 必须拒绝。数组通过 ARRAY 编码表达，不通过重复 TLV 成员表达。
 5. 嵌套 object 重新建立自己的局部 Field ID 作用域；不同层级可以复用相同数值。
