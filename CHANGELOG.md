@@ -1,3 +1,7 @@
+## 2026-12-14 — Python PSA-010 测试 Schema 修正
+
+- 修正远端伪造安全声明回归测试中的输入 Schema：为测试注入的 `link_encrypted` 和 `roles` 字段补齐合法的 UDAS wire annotations 与 member IDs。测试目的仍是验证远端 payload 声明不能覆盖可信本地安全上下文。
+
 ## 2026-12-14 — UIP Builder、Manifest Schema 与 Validator MVP
 
 - 新增 `schemas/udas-integration-package.schema.json`，定义 UIP 0.1.0 Manifest 的机器可读结构。
