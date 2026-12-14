@@ -404,6 +404,17 @@ function App() {
       addEvent("资源请求超过设备 Protocol Info 声明的最大逻辑消息长度", "ERROR", "PROTOCOL", { code: "MESSAGE_LIMIT_EXCEEDED" });
       return;
     }
+    const resourceIdField = decoded.message.fields.find((field) => field.fieldId === 3);
+    const resourceKindField = decoded.message.fields.find((field) => field.fieldId === 2);
+    const encodedResourceId = resourceIdField
+      ? new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(resourceIdField.valueHex.split(" ").filter(Boolean).map((value) => Number.parseInt(value, 16))))
+      : "";
+    const encodedResourceKind = resourceKindField ? Number.parseInt(resourceKindField.valueHex, 16) : 0;
+    const expectedResourceKind = resource.kind === "property" ? 1 : resource.kind === "operation" ? 2 : 3;
+    if (encodedResourceId !== resource.resource_id || encodedResourceKind !== expectedResourceKind) {
+      addEvent("请求帧中的 RESOURCE_ID / RESOURCE_KIND 与当前 Workbench 选择不一致，已阻止发送。", "ERROR", "PROTOCOL", { transactionId: decoded.message.transactionId, code: "RESOURCE_IDENTITY_MISMATCH" });
+      return;
+    }
     if (interactionsRef.current.some((item) => item.sessionGeneration === sessionGenerationRef.current && item.transactionId === decoded.message.transactionId)) {
       addEvent("Transaction ID 已在当前 Session 使用；为避免错误关联，拒绝重复发送。", "ERROR", "INTERACTION", { transactionId: decoded.message.transactionId, code: "TRANSACTION_ID_REUSED" });
       return;
