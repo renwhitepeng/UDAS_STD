@@ -455,9 +455,9 @@ Python SDK Loader 当前状态：
 
 - **Phase A — Package Format：** 已有 0.1.0-draft Manifest Schema、ZIP 校验器和基础测试；仍需经过互操作试点后再冻结格式。
 - **Phase B — Export：** Python CLI Builder 已实现；下一步将相同构建服务接入 Studio 图形化导出向导。
-- **Phase C — Python SDK Loader：** `from_file`、模型资源装载和进程内 Registry 已实现；后续补充持久化、升级/回滚和完整兼容性评估。
-- **Phase D — Runtime Integration：** 将 SDK Loader 与 BLE Transport Adapter、Resource Client 连接。
-- **Phase E — Trust & Lifecycle：** 签名、撤销、升级、回滚、兼容策略。
+- **Phase C — Python SDK Loader：** `from_file`、模型资源装载、进程内/SQLite Registry、版本并存、显式激活/回滚和兼容性评估 MVP 已实现；完整数字签名信任和生产撤销仍未实现。
+- **Phase D — Runtime Integration：** 平台无关 DeviceRuntime、TransportAdapter 契约、UIP 模型绑定、Discovery 结果归一化、PackageResolver、多设备 RuntimeManager 和基础 Trace 已实现并由 Loopback/自动化测试验证；原生 BLE Scanner/GATT Adapter、MTU/分片、Notify 与真机互操作仍未完成。
+- **Phase E — Trust & Lifecycle：** 数字签名验证、可信根、发布者撤销、生产升级/迁移策略仍待实现；Registry 的版本激活/回滚基础能力已实现。
 - **Phase F — Vendor Pilot：** 至少两个独立厂商/设备品类的 Studio→UIP→SDK 端到端试点。
 
 每一阶段都需要机器可读测试、负向测试和明确的成熟度声明。
