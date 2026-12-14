@@ -275,3 +275,11 @@ Python 与 Kotlin 通用 Client/Server 均通过亮度 Property Write、场景 O
 - 修正最小设备模型测试中的资源选择方式，按 Resource Kind 定位 Operation/Event，避免依赖数组顺序。
 
 - UDAS-VES 文档版本更新为 0.3.0-draft.2，纳入标准 Power Capability 引用及最小生命周期元数据默认规则；Vendor Extension Package 格式仍为 1.1，未改变包格式版本。
+
+
+### 安全生命周期全局失效竞态修复
+
+- 修复 Python、Kotlin、iOS 安全适配器在所有权变更或恢复出厂设置期间，旧安全快照可能在失效后重新绑定的竞态。
+- 所有权变更与恢复出厂设置现在先推进 manager-wide lifecycle epoch，再失效活动连接上下文；正在读取的旧快照无法通过 epoch 校验。
+- 三个平台新增确定性并发测试，分别覆盖 ownership-change 与 factory-reset 两种过渡。
+- 更新 PSA 契约，明确全局生命周期事件必须使在途快照失效；自动化通过不代表真实设备验证。
