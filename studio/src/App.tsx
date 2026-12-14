@@ -43,6 +43,7 @@ function App() {
   const connectedDeviceRef = useRef<string | null>(null);
   const sessionRef = useRef<UdasSessionSnapshot>({ state: "DISCONNECTED" });
   const maxLogicalMessageRef = useRef(0);
+  const attMtuRef = useRef<number | null>(null);
   const [udasControlUuid, setUdasControlUuid] = useState("");
   const [udasDataUuid, setUdasDataUuid] = useState("");
   const [udasProtocolInfoUuid, setUdasProtocolInfoUuid] = useState("");
@@ -58,6 +59,7 @@ function App() {
   connectedDeviceRef.current = bleConnectedDeviceId;
   sessionRef.current = udasSession;
   maxLogicalMessageRef.current = udasSession.protocolInfo?.maxLogicalMessage ?? 0;
+  attMtuRef.current = attMtu;
   const parsed = useMemo(() => parseHex(hexInput), [hexInput]);
   const bytes = parsed.ok ? parsed.bytes : [];
   const decoded = useMemo(() => decodeHexResult(parsed), [parsed]);
@@ -170,6 +172,12 @@ function App() {
       if (packet.device_id === connectedDeviceRef.current &&
           packet.characteristic_uuid.toLowerCase() === dataUuidRef.current.toLowerCase() &&
           (sessionRef.current.state === "PROFILE_READY" || sessionRef.current.state === "SESSION_READY")) {
+        const negotiatedMtu = attMtuRef.current;
+        if (negotiatedMtu !== null && packet.value.length > negotiatedMtu - 3) {
+          const diagnosticId = Date.now();
+          setEvents((old): ActivityLog[] => [{ id: diagnosticId, time: new Date().toLocaleTimeString(), level: "ERROR", category: "PROTOCOL", message: "收到的 GATT 特征值长度超过 ATT_MTU - 3", code: "FRAGMENT_ATT_MTU_EXCEEDED" }, ...old].slice(0, 500));
+          return;
+        }
         const result = reassemblerRef.current.feed(packet.value, Date.now());
         if (!result.ok) {
           const diagnosticId = Date.now();
