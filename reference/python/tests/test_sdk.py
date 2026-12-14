@@ -375,6 +375,26 @@ class ResourceServerTests(unittest.TestCase):
         self.assertEqual(response.status, ResultStatus.ACCEPTED)
         self.assertEqual(response.operation_instance_id, b"o" * 16)
 
+    def test_oversized_operation_response_returns_message_too_large(self):
+        model_document = copy.deepcopy(CLIMATE.document)
+        resource_id = "com.acme.climate_control.set_operating_mode"
+        operation = next(item for item in model_document["resources"] if item["resource_id"] == resource_id)
+        operation["result_schema"] = {
+            "type": "string", "x-udas-wire-type": "UTF8", "x-udas-max-bytes": 100
+        }
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        client = ResourceClient(model)
+        server = ResourceServer(
+            model,
+            operations={resource_id: lambda arguments, token: "x" * 80},
+            max_logical_message=100,
+        )
+        request = client.build_operation_invoke(resource_id, {"mode": "cool"}, 106)
+        response = decode_message(server.handle_request(request))
+        self.assertEqual(response.fields[6].value[0], ResultStatus.FAILED)
+        self.assertEqual(response.fields[7].value[0], 0x01)
+        self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0106)
+
     def test_event_emission_round_trip(self):
         resource_id = "org.udas.event.threshold_alarm"
         server = ResourceServer(SENSOR)
