@@ -41,7 +41,7 @@ The C reference layer provides structural message decoding, Protocol Info parsin
 ### CPA-002 — Message framing and structural validation
 
 - **Severity:** P1 — baseline implementation coverage.
-- The C decoder validates Protocol Major 1, the 12-octet base header, reserved/flag bits, exact payload length, Message Type, Transaction ID rules for REQUEST/RESPONSE/EVENT, TLV boundaries, standard-field placement, standard-field uniqueness, unknown Critical fields and the single U16 CONTROL_OPCODE requirement.
+- The C decoder validates Protocol Major 1, the 12-octet base header, reserved/flag bits, exact payload length, Message Type, Transaction ID rules for REQUEST/RESPONSE/EVENT, TLV boundaries, standard-field placement, standard-field uniqueness, unknown Critical fields and the single U16 CONTROL_OPCODE requirement. Known Session handshake opcodes require Transaction ID zero; other CONTROL correlation remains opcode-specific.
 - The C decoder intentionally remains a structural framing layer; it does not parse a loaded Device Model or validate every resource-specific required field.
 - The Python SDK validates message-specific required fields, response status/error envelopes, resource schemas, nested TLV values and request/response correlation.
 - **Status:** Structural C path and schema-aware Python path implemented and CI-tested. A second independent schema-aware implementation must still pass the same value vectors.
