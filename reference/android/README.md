@@ -1,0 +1,21 @@
+# UDAS Android BLE Security Adapter
+
+This source set bridges a live Android GATT connection and the trusted application session into the platform-neutral UDAS security manager.
+
+## Integration
+
+- Register each active connection in an application-owned AndroidGattConnectionRegistry.
+- Supply AndroidTrustedPrincipalProvider from the authenticated application session and credential subsystem.
+- Supply AndroidTrustedLinkSecurityProvider only when the Android/firmware integration has trustworthy per-connection SMP encryption and authentication evidence.
+- Instantiate AndroidPlatformSecuritySource and pass it to PlatformSecurityAdapterManager from the Kotlin reference core.
+- Route GATT connect/disconnect and trusted identity/link-security transitions through AndroidUdasSecurityLifecycle.
+
+## Security limitations
+
+Android public Bluetooth APIs expose BluetoothDevice.bondState, which can report local bonding. They do not provide a uniform public API for live LE SMP encryption and authenticated-pairing flags across Android versions, controllers and vendor stacks. This adapter therefore does not infer encryption or authentication from BOND_BONDED, a successful GATT connection, pairing UI, or a UDAS message. Missing or unknown evidence maps to false, so protected resources fail closed.
+
+The principal provider must be backed by the trusted application login/session/credential system, never a screen field or peer-supplied claim. Update provider state before invoking lifecycle methods. On disconnect, remove the connection from the registry before invoking onDisconnected.
+
+## Build status
+
+This directory is an Android integration source set, not part of the platform-neutral Maven module. Generic Kotlin/JVM CI does not compile Android framework imports. Android Gradle/SDK compilation and physical-device conformance remain required before production use.
