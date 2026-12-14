@@ -29,10 +29,23 @@ class VendorExtensionPackageTests(unittest.TestCase):
         package["device_model"]["capabilities"][0]["capability_id"] = "org.other.climate"
         self.assertTrue(any("inside vendor namespace" in e for e in validate_package(package)))
 
-    def test_resource_must_belong_to_declared_capability(self):
+    def test_resource_must_reference_declared_capability(self):
         package = copy.deepcopy(PACKAGE)
-        package["device_model"]["resources"][0]["resource_id"] = "com.acme.other.temperature"
-        self.assertTrue(any("prefixed by exactly one" in e for e in validate_package(package)))
+        package["device_model"]["resources"][0]["capability_refs"] = ["com.acme.unknown"]
+        self.assertTrue(any("unknown capability reference" in e for e in validate_package(package)))
+
+    def test_resource_identifier_is_not_ownership_inference(self):
+        package = copy.deepcopy(PACKAGE)
+        package["device_model"]["resources"][0]["resource_id"] = "com.acme.shared.temperature"
+        self.assertEqual(validate_package(package), [])
+
+    def test_resource_may_be_shared_by_multiple_capabilities(self):
+        package = copy.deepcopy(PACKAGE)
+        package["device_model"]["capabilities"].append({
+            "capability_id": "com.acme.climate_advanced", "version": "1.0"
+        })
+        package["device_model"]["resources"][0]["capability_refs"].append("com.acme.climate_advanced")
+        self.assertEqual(validate_package(package), [])
 
     def test_duplicate_resource_ids_rejected(self):
         package = copy.deepcopy(PACKAGE)
