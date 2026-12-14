@@ -23,6 +23,7 @@ MAX_FILES = 256
 MAX_TOTAL_SIZE = 32 * 1024 * 1024
 MAX_FILE_SIZE = 8 * 1024 * 1024
 MAX_COMPRESSION_RATIO = 100
+_VALIDATION_TOKEN = object()
 
 
 def _unique_pairs(pairs):
@@ -58,13 +59,34 @@ def _safe_path(name: str) -> str:
 class IntegrationPackage:
     """An immutable-in-practice, validated package loaded from a .uip archive."""
 
-    def __init__(self, manifest, device_model, artifacts, trust_status):
+    def __init__(self, manifest, device_model, artifacts, trust_status, *, _validation_token=None):
         self.manifest = manifest
         self.device_model = device_model
         self.artifacts = dict(artifacts)
         self.trust_status = trust_status
         self.package_id = manifest["package_id"]
         self.package_version = manifest["package_version"]
+        self._validated = _validation_token is _VALIDATION_TOKEN
+        self._integrity_digest = self._calculate_integrity_digest() if self._validated else None
+
+    def _calculate_integrity_digest(self):
+        snapshot = {
+            "manifest": self.manifest,
+            "device_model": self.device_model.document,
+            "artifacts": {name: hashlib.sha256(payload).hexdigest()
+                          for name, payload in sorted(self.artifacts.items())},
+            "trust_status": self.trust_status,
+        }
+        encoded = json.dumps(snapshot, ensure_ascii=False, sort_keys=True,
+                             separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
+
+    def assert_validated(self):
+        if not self._validated or self._integrity_digest is None:
+            raise ProtocolError("UIP package was not created by the validating loader")
+        if self._calculate_integrity_digest() != self._integrity_digest:
+            raise ProtocolError("validated UIP package contents were modified after loading")
+        return self
 
     @classmethod
     def from_file(
@@ -219,7 +241,7 @@ class IntegrationPackage:
             raise ProtocolError("unsigned UIP package rejected by trust policy (allow_unsigned=False)")
 
         artifact_contents = {name: contents[name] for name in artifact_by_path}
-        return cls(manifest, model, artifact_contents, "UNSIGNED")
+        return cls(manifest, model, artifact_contents, "UNSIGNED", _validation_token=_VALIDATION_TOKEN)
 
 
 class PackageRegistry:
@@ -232,6 +254,7 @@ class PackageRegistry:
     def install(self, package: IntegrationPackage):
         if not isinstance(package, IntegrationPackage):
             raise ProtocolError("PackageRegistry.install requires a validated IntegrationPackage")
+        package.assert_validated()
         if package.trust_status == "UNSIGNED" and not self.allow_unsigned:
             raise ProtocolError("PackageRegistry trust policy rejects unsigned packages")
         key = (package.package_id, package.package_version)
