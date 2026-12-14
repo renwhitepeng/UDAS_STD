@@ -120,6 +120,9 @@ class ResourceClient:
                 raise ProtocolError("RESPONSE RESOURCE_ID does not match request")
 
         status = ResultStatus(message.fields[6].value[0])
+        if status == ResultStatus.RECEIVED:
+            return ResourceResponse(transaction_id, status)
+
         if status in (ResultStatus.FAILED, ResultStatus.UNKNOWN):
             detail = message.fields.get(24)
             return ResourceResponse(
