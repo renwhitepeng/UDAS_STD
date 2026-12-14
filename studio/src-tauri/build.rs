@@ -1,11 +1,10 @@
-use std::path::Path;
-
 fn ensure_windows_resource_icon() {
-    let icon_path = Path::new("icons/icon.ico");
+    let manifest_dir = std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("Cargo sets CARGO_MANIFEST_DIR"));
+    let icon_path = manifest_dir.join("icons").join("icon.ico");
     if icon_path.exists() {
         return;
     }
-    std::fs::create_dir_all("icons").expect("create Tauri icon directory");
+    std::fs::create_dir_all(manifest_dir.join("icons")).expect("create Tauri icon directory");
 
     // Generate a small, valid 32x32 32-bit ICO for Windows resource compilation.
     // The simple mark is intentionally generated at build time so the source
