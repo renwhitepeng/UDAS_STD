@@ -292,6 +292,22 @@ class ResourceClientTests(unittest.TestCase):
 
 
 class ResourceServerTests(unittest.TestCase):
+    def test_reserved_device_model_bootstrap_read_round_trip(self):
+        request = ResourceClient.build_model_read(100)
+        server = ResourceServer(SENSOR)
+        response_frame = server.handle_request(request)
+        loaded = DeviceModel.from_bootstrap_response(response_frame, MODEL_SCHEMA, 100)
+        self.assertEqual(set(loaded.resources), set(SENSOR.resources))
+
+    def test_bootstrap_size_limit_returns_message_too_large(self):
+        request = ResourceClient.build_model_read(100)
+        server = ResourceServer(SENSOR, max_document_octets=100)
+        response = decode_message(server.handle_request(request))
+        self.assertEqual(response.fields[6].value[0], ResultStatus.FAILED)
+        self.assertEqual(response.fields[7].value[0], 0x01)
+        self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0106)
+
+
     def test_property_read_request_response_round_trip(self):
         resource_id = "org.udas.property.temperature"
         client = ResourceClient(SENSOR)
