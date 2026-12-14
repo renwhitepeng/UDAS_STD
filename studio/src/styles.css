@@ -75,3 +75,22 @@
 
 .top-actions { display: flex; align-items: center; gap: 7px; }
 @media (max-width: 760px) { .top-actions { gap: 4px; } .top-actions .button { padding: 6px 7px; font-size: 10px; } }
+
+
+/* Native Windows BLE discovery workspace. */
+.devices-panel { overflow: hidden; }
+.devices-panel .panel-head { align-items: center; }
+.devices-panel .button:disabled { opacity: .55; cursor: wait; }
+.device-scan-summary { display: flex; justify-content: space-between; gap: 12px; padding: 10px 15px; color: #8fa4ad; background: #15232b; border-bottom: 1px solid #2b3d47; font-size: 9px; letter-spacing: .5px; }
+.device-list { display: grid; gap: 0; padding: 0 14px; }
+.device-card { display: grid; grid-template-columns: minmax(190px, 1.1fr) minmax(220px, 1.5fr) auto; align-items: start; gap: 18px; padding: 15px 4px; border-bottom: 1px solid #293943; }
+.device-main { display: grid; gap: 6px; min-width: 0; }
+.device-main strong { color: #dce7ec; font-size: 12px; }
+.device-main code, .device-services code { color: #8fb5bd; font: 10px Consolas, monospace; overflow-wrap: anywhere; }
+.device-main small, .device-services small { color: #7f929d; font-size: 10px; }
+.device-services { display: grid; gap: 5px; min-width: 0; }
+.device-services > span { color: #71858f; font-size: 9px; text-transform: uppercase; letter-spacing: .5px; }
+.device-card > .tag { justify-self: end; }
+.ble-error { display: grid; gap: 5px; padding: 12px 15px; color: #f0b0a7; background: #38272a; border-bottom: 1px solid #654047; font-size: 11px; }
+.ble-error span { overflow-wrap: anywhere; }
+@media (max-width: 850px) { .device-card { grid-template-columns: 1fr; gap: 10px; } .device-card > .tag { justify-self: start; } .device-scan-summary { flex-wrap: wrap; } }
