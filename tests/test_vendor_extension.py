@@ -112,7 +112,22 @@ class VendorExtensionPackageTests(unittest.TestCase):
 
     def test_best_effort_event_does_not_require_sequence_scope(self):
         package = copy.deepcopy(PACKAGE)
-        event = next(r for r in package["device_model"]["resources"] if r["kind"] == "event")
+        model = package["device_model"]
+        event = {
+            "resource_id": "com.acme.test.event",
+            "capability_refs": [model["capabilities"][0]["capability_id"]],
+            "kind": "event",
+            "payload_schema": {"type": "object"},
+            "security": {
+                "link_encryption": "required",
+                "link_authentication": "not_required",
+                "bonding": "optional",
+                "application_authorization": "public"
+            },
+            "reliability": "best_effort",
+            "sequence_scope": "per_resource"
+        }
+        model["resources"].append(event)
         event["reliability"] = "best_effort"
         event.pop("sequence_scope", None)
         event["replay_supported"] = False
