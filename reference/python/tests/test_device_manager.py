@@ -12,7 +12,7 @@ class FakePackage:
     package_version = "1.0.0"
     manifest = {
         "publisher": {"vendor_id": "com.example"},
-        "product": {"model_numbers": ["env-sensor-01"], "firmware_compatibility": ">=1.0.0"},
+        "product": {"model_numbers": ["ENV-01"], "firmware_compatibility": ">=1.0.0"},
         "sdk_compatibility": {"minimum_sdk_version": "0.1.0", "maximum_sdk_exclusive": "1.0.0"},
         "udas": {
             "profile_id": "org.udas.ble",
