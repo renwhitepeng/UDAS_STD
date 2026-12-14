@@ -1,3 +1,9 @@
+## 2026-12-14 — Studio 页面交互契约与 Integration Package 提案
+
+- 新增 `docs/30-udas-studio-interaction-contract.md`，定义全局动作、连接状态机、页面级动作契约、统一操作结果与诊断模型、日志/Trace 关联、安全交互和自动化验收要求。
+- 新增 `docs/31-udas-integration-package-specification.md`，提出 `.uip` 包目录、Manifest、Device Model/VES/Profile/GATT 映射、兼容性、测试证据等级、完整性校验、签名信任、SDK 加载契约和 Studio 导出向导。
+- 明确 UIP 当前为格式提案，不是已实现的生产包格式；Studio 导出器、JSON Schema、验证器、签名策略和 SDK Loader 均需后续实现与测试。
+
 ## 2026-12-14 — UDAS Studio 低保真线框与交互规范
 
 - 新增 `docs/29-udas-studio-wireframes.md`，采用低保真线框明确 Studio 主窗口、Devices、Inspector、Interactions、Resources、Tests、Logs、Reports 和后续 Simulator 的页面布局与交互。
