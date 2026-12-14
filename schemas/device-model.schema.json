@@ -85,6 +85,7 @@
       "additionalProperties": false,
       "required": [
         "resource_id",
+        "capability_refs",
         "kind",
         "security"
       ],
@@ -335,6 +336,16 @@
             "estimated",
             "synchronized"
           ]
+        },
+        "capability_refs": {
+          "type": "array",
+          "description": "Explicit capability associations; a resource may be shared by multiple capabilities when its semantics are identical.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(\\.[a-z0-9_-]+)+$"
+          }
         }
       },
       "allOf": [
