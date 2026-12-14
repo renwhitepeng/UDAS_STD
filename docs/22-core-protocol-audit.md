@@ -302,3 +302,16 @@ The consistency review also found that the C base decoder rejected Protocol Majo
 The first SDK test attempt failed because the new test fixtures contained escaped byte literals of the wrong length; the fixture was corrected in the next commit. GitHub Actions run [49264119895](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49264119895) then completed successfully on commit `11517a8fd14087de266e6ddea0c20ebc8db7ec38`. All workflow steps passed: C build and smoke tests, Device Model Schema, VES package/schema/semantic checks, protocol golden vectors, C/registry parity validation, Python SDK tests, and JSON artifact validation. This is automated reference evidence only; it does not establish hardware interoperability.
 
 A registry parity check was also added to `tests/test_field_registry.py`. It compares the C decoder's hand-written Field ID-to-Message Type masks against `schemas/field-registry.json`; a direct content comparison confirms the current 25 standard field entries match. This avoids code generation while making future drift fail the registry test.
+
+
+## 10. Device Model / VES schema alignment review — 2026-12-14
+
+A second documentation-to-schema pass found that the older prose required several runtime fields that the current device-model.schema.json does not define: resource display name/category/applicability/lifecycle fields, capability display metadata/dependency lists, and a machine-readable Event trigger. The schema intentionally keeps the generic runtime model smaller. Chapter 13 and VES now distinguish the required on-device fields from manufacturer documentation:
+
+- A Resource's baseline model identity/association is resource_id, capability_refs, kind and security, plus the kind-specific Schema and fields required by the current JSON Schema.
+- A Capability entry requires capability_id and version; optional required and constraints are available. Resource association is represented once through capability_refs, not a duplicated resource list.
+- Human-readable labels, capability descriptions, business trigger conditions, migration notes and runtime availability explanations are manufacturer documentation unless a future schema explicitly standardizes fields for them. A generic parser must not depend on them.
+- The baseline bootstrap response contains one complete bounded Device Model. Model pagination is optional and separately specified; BLE fragmentation only transports a logical message and does not define pagination.
+- The baseline does not mandate a generic model-change notification mechanism. Runtime changes must follow a separately specified Profile/vendor contract.
+
+These changes deliberately remove implied fields rather than expanding the Device Model schema. No new core fields, opcodes or lifecycle mechanisms were added.
