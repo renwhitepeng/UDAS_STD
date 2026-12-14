@@ -9,8 +9,7 @@ type NativeDecode = { ok: boolean; engine: string; status_code: number; status: 
 type Page = "Devices" | "Inspector" | "Interactions" | "Resources" | "Tests" | "Logs" | "Reports";
 type ActivityLog = { id: number; time: string; level: "INFO" | "WARN" | "ERROR"; category: "SYSTEM" | "PROTOCOL" | "INTERACTION" | "SECURITY" | "TRANSPORT"; message: string; transactionId?: number; code?: string };
 type InteractionRecord = { id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESPONSE_MATCHED" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number };
-type ActivityLog = { id: number; time: string; level: "INFO" | "WARN" | "ERROR"; category: "SYSTEM" | "PROTOCOL" | "INTERACTION" | "SECURITY" | "TRANSPORT"; message: string; transactionId?: number; code?: string };
-type InteractionRecord = { id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESPONSE_MATCHED" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number };
+
 const pages: Page[] = ["Devices", "Inspector", "Interactions", "Resources", "Tests", "Logs", "Reports"];
 
 function App() {
