@@ -119,7 +119,7 @@ Python SDK 新增 `DeviceDescriptor`、`DeviceDiscovery`、`PackageResolver` 和
 - `DeviceDescriptor` 必须包含设备 ID、厂商 ID、型号 ID、平台/承载及从可信设备信息读取的 UDAS Profile/Protocol 版本。设备身份不能由 UIP 反向推断。
 - `PackageResolver` 按 publisher.vendor_id + product.model_numbers 精确匹配，并且只接受 Registry 已显式激活的版本；不按版本号自动挑最新包。
 - 多个不同 package_id 命中同一设备身份时拒绝自动选择；无活动版本、固件不兼容、SDK/Profile/Protocol 不兼容或事实不足（INDETERMINATE）均阻止连接。
-- `RuntimeManager` 管理多台设备的 Runtime 实例，连接成功后才登记，失败时清理临时 Runtime；支持单设备断开、全部断开及连接列表。
+- `RuntimeManager` 管理多台设备的 Runtime 实例，连接成功后才登记，失败时清理临时 Runtime；bootstrap 后还会把设备真实 Device Model 的 vendor_id/model_id 与发现描述再次比对，不匹配立即断开；支持单设备断开、全部断开及连接列表。
 - `transport_factory(descriptor)` 由宿主提供，负责返回具体平台的 TransportAdapter。Android/iOS/Windows 扫描、GATT 读取和连接仍属于平台适配器实现范围。
 
 示例：
@@ -154,7 +154,7 @@ diagnostics = trace.snapshot(device_id=devices[0].device_id)
 诊断说明：
 
 - `DiagnosticTrace` 是有界线程安全记录器，默认不记录原始负载；只有显式 `capture_raw=True` 才保存 HEX。
-- `TracingTransportAdapter` 记录 Transport CONNECT/TX/RX/DISCONNECT 与错误；TX ACCEPTED 仅代表底层写接口接受，不代表 UDAS 业务完成。
+- `TracingTransportAdapter` 记录 Transport CONNECT/TX/RX/DISCONNECT 与错误；DeviceRuntime 同时记录 RUNTIME 状态、PROTOCOL 请求/响应/超时/帧拒绝和 RESOURCE Read/Write/Invoke/Event 生命周期；TX ACCEPTED 仅代表底层写接口接受，不代表 UDAS 业务完成。
 - 日志 detail 不应写入凭据、密钥或未经脱敏的个人数据。生产宿主还应配置文件权限、保留期限和导出脱敏策略。
 - 本版没有声称提供跨平台 BLE Scanner/GATT Adapter，也没有将协议日志伪装成设备端 Trace。
 
