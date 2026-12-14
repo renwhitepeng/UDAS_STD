@@ -30,7 +30,7 @@ Response 的错误负载至少包含 Error Domain 和 Error Code；detail 可选
 - 资源定义允许重试；
 - 资源声明幂等，或资源明确启用的请求去重 Token 能保证不会重复产生副作用；
 - 错误明确允许重试；
-- 遵守退避和 retry_after_ms；
+- 遵守错误码/资源定义明确提供的退避建议；当前基础 Profile 不要求 retry_after_ms 线缆字段；
 - 未超过资源声明的重试次数和时间窗口。
 
 BUSY、RESOURCE_EXHAUSTED 等错误通常应退避；INVALID_ARGUMENT、AUTHORIZATION_DENIED 等错误不得原样重试。
