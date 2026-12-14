@@ -279,7 +279,7 @@ function App() {
                 };
                 return [
                   ...old.map((item) => correlation.matchedRequestId === item.id
-                    ? { ...item, outcome: correlation.late ? "RESPONSE_LATE" as const : "RESPONSE_MATCHED" as const, responseStatus: response?.status, responseDetail: response?.semantics, resourceId: response?.resourceId, operationInstanceId: record.operationInstanceId }
+                    ? { ...item, outcome: correlation.late ? "RESPONSE_LATE" as const : "RESPONSE_MATCHED" as const, responseStatus: response?.status, responseDetail: record.responseDetail, resourceId: response?.resourceId, operationInstanceId: record.operationInstanceId }
                     : item),
                   record
                 ].slice(-200);
