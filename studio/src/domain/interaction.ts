@@ -41,3 +41,14 @@ export function correlateObservation(history: InteractionLike[], messageType: st
   if (messageType === "EVENT") return { outcome: "EVENT_OBSERVED" };
   return { outcome: "CONTROL_OBSERVED" };
 }
+
+
+/** Links a Device-originated Event to the accepted asynchronous Invoke that owns its Instance ID. */
+export function correlateOperationEvent(history: InteractionLike[], operationInstanceId: string, sessionGeneration: number): number | undefined {
+  return [...history].reverse().find((item) =>
+    item.sessionGeneration === sessionGeneration &&
+    item.messageType === "REQUEST" &&
+    (item as InteractionLike & { responseStatus?: string; operationInstanceId?: string }).responseStatus === "ACCEPTED" &&
+    (item as InteractionLike & { operationInstanceId?: string }).operationInstanceId === operationInstanceId
+  )?.id;
+}
