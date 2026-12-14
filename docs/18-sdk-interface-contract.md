@@ -58,7 +58,7 @@ SDK 至少暴露 SCANNING、CONNECTING、DISCOVERING_PROFILE、SUBSCRIBING、REA
 
 ## 18.6 Property API 语义
 
-readProperty 按设备模型中的 Schema 解码并返回值；单位等元数据来自资源 Schema，状态版本仅在资源声明时返回。writeProperty 必须区分请求被接收、设备接受执行和状态已应用。若属性为只读、权限不足或 Schema 校验失败，应返回明确的 SDK/UDAS 错误，不得静默忽略。
+readProperty 按设备模型中的 Schema 解码并返回值；单位等元数据来自资源 Schema，状态版本仅在资源声明时返回。对于 state_versioned Property，SDK/设备端适配器必须从同一原子快照取得值和 STATE_VERSION；写入处理器必须原子比较 expected STATE_VERSION 并提交写入，成功响应中的值和新版本必须对应同一次提交。不得通过先读取版本、再单独读取值的非原子流程伪造一致性。writeProperty 必须区分请求被接收、设备接受执行和状态已应用。若属性为只读、权限不足或 Schema 校验失败，应返回明确的 SDK/UDAS 错误，不得静默忽略。
 
 ## 18.7 Operation API 语义
 
