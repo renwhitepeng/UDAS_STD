@@ -235,7 +235,7 @@ class ResourceClientTests(unittest.TestCase):
     def test_received_status_is_exposed_as_nonterminal(self):
         resource_id = "org.udas.property.temperature"
         frame = encode_message(MessageType.RESPONSE, 7, [
-            TLVField(FieldID.RESULT_STATUS, b"\\x01"),
+            TLVField(FieldID.RESULT_STATUS, b"\x01"),
         ])
         response = self.sensor_client.decode_response(frame, resource_id, 7, "read")
         self.assertEqual(response.status, ResultStatus.RECEIVED)
@@ -423,7 +423,7 @@ class ProtocolInfoTests(unittest.TestCase):
     def test_resource_id_maximum_length_is_enforced(self):
         with self.assertRaises(ProtocolError):
             encode_message(MessageType.REQUEST, 201, [
-                TLVField(FieldID.RESOURCE_KIND, b"\\x01"),
+                TLVField(FieldID.RESOURCE_KIND, b"\x01"),
                 TLVField(FieldID.RESOURCE_ID, b"x" * 129),
             ])
 
