@@ -16,7 +16,7 @@ type NativeDecode = { ok: boolean; engine: string; status_code: number; status: 
 
 type Page = "Devices" | "Inspector" | "Interactions" | "Resources" | "Tests" | "Logs" | "Reports";
 type ActivityLog = { id: number; time: string; level: "INFO" | "WARN" | "ERROR"; category: "SYSTEM" | "PROTOCOL" | "INTERACTION" | "SECURITY" | "TRANSPORT"; message: string; transactionId?: number; code?: string };
-type InteractionRecord = { id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESULT_UNKNOWN" | "RESPONSE_MATCHED" | "RESPONSE_LATE" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number; createdAtMs: number; liveRequest?: boolean; responseStatus?: string; responseDetail?: string; resourceId?: string; operationInstanceId?: string };
+type InteractionRecord = { id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESULT_UNKNOWN" | "RESPONSE_MATCHED" | "RESPONSE_LATE" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number; createdAtMs: number; liveRequest?: boolean; sessionGeneration: number; responseStatus?: string; responseDetail?: string; resourceId?: string; operationInstanceId?: string };
 type BleDevice = { id: string; address: string; local_name: string | null; rssi: number | null; tx_power_level: number | null; service_uuids: string[] };
 type GattService = { uuid: string; primary: boolean; characteristics: Array<{ uuid: string; properties: string; descriptors: string[] }> };
 type BleNotificationEvent = { device_id: string; characteristic_uuid: string; value: number[]; received_at: string };
@@ -58,6 +58,7 @@ function App() {
   const [nextRecordId, setNextRecordId] = useState(3);
   const [interactions, setInteractions] = useState<InteractionRecord[]>([]);
   const interactionsRef = useRef<InteractionRecord[]>([]);
+  const sessionGenerationRef = useRef(0);
   const [events, setEvents] = useState<ActivityLog[]>([
     { id: 1, time: "刚刚", level: "INFO" as const, category: "SYSTEM", message: "Studio 已启动：离线工作区就绪" },
     { id: 2, time: "刚刚", level: "WARN" as const, category: "TRANSPORT" as const, message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
@@ -87,13 +88,13 @@ function App() {
     setNextRecordId((value) => value + 1);
     const now = Date.now();
     const time = new Date(now).toLocaleTimeString();
-    const correlation = correlateObservation(interactions, messageType, transactionId);
+    const correlation = correlateObservation(interactions, messageType, transactionId, sessionGenerationRef.current);
     if (correlation.matchedRequestId !== undefined) {
       setInteractions((old) => old.map((item) => item.id === correlation.matchedRequestId
         ? { ...item, outcome: correlation.late ? "RESPONSE_LATE" : "RESPONSE_MATCHED" }
         : item));
     }
-    setInteractions((old) => [{ id, time, createdAtMs: now, liveRequest, messageType, transactionId, fieldCount, outcome: correlation.outcome, matchedRequestId: correlation.matchedRequestId }, ...old].slice(0, 200));
+    setInteractions((old) => [{ id, time, createdAtMs: now, liveRequest, sessionGeneration: sessionGenerationRef.current, messageType, transactionId, fieldCount, outcome: correlation.outcome, matchedRequestId: correlation.matchedRequestId }, ...old].slice(0, 200));
     const message = correlation.late ? "收到迟到 RESPONSE，匹配已超时请求 #" + correlation.matchedRequestId
       : correlation.outcome === "RESPONSE_MATCHED" ? "RESPONSE 已匹配请求 #" + correlation.matchedRequestId
       : correlation.outcome === "RESPONSE_UNMATCHED" ? "RESPONSE 未找到当前工作区内的对应请求"
@@ -126,6 +127,7 @@ function App() {
     addEvent(`正在连接 BLE 设备 ${device.local_name || device.address}`, "INFO", "TRANSPORT", { code: "BLE_CONNECT_STARTED" });
     try {
       const services = await invoke<GattService[]>("ble_connect", { deviceId: device.id });
+      sessionGenerationRef.current += 1;
       setBleConnectedDeviceId(device.id);
       setGattServices(services);
       setUdasControlUuid("");
@@ -151,6 +153,7 @@ function App() {
   const disconnectBleDevice = async (deviceId: string) => {
     try {
       await invoke("ble_disconnect", { deviceId });
+      sessionGenerationRef.current += 1;
       setBleConnectedDeviceId(null);
       setGattServices([]);
       setSubscribedGattUuids([]);
@@ -255,10 +258,10 @@ function App() {
                 else eventResult = { ok: false, code: "EVENT_MODEL_RESOURCE_MISSING", error: eventResourceId ? "当前 Device Model 未声明 Event Resource：" + eventResourceId : "Event 缺少 RESOURCE_ID。" };
               }
               const deviceEvent = eventResult?.ok ? eventResult.event : null;
-              const correlation = correlateObservation(interactionsRef.current, message.messageType, message.transactionId);
+              const correlation = correlateObservation(interactionsRef.current, message.messageType, message.transactionId, sessionGenerationRef.current);
               setInteractions((old) => {
                 const record: InteractionRecord = {
-                  id: Date.now(), time: new Date().toLocaleTimeString(), createdAtMs: Date.now(), messageType: message.messageType,
+                  id: Date.now(), time: new Date().toLocaleTimeString(), createdAtMs: Date.now(), sessionGeneration: sessionGenerationRef.current, messageType: message.messageType,
                   transactionId: message.transactionId, fieldCount: message.fields.length,
                   outcome: correlation.outcome, matchedRequestId: correlation.matchedRequestId,
                   responseStatus: response?.status,
