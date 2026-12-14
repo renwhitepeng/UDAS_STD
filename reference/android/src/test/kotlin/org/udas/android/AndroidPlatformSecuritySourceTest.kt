@@ -125,4 +125,22 @@ class AndroidPlatformSecuritySourceTest {
         assertEquals(0, manager.activeConnectionCount())
         assertNull(store.snapshot())
     }
+    @Test
+    fun unavailableBondStatePermissionFailsClosed() {
+        val registry = InMemoryAndroidGattConnectionRegistry()
+        val denied = Mockito.mock(BluetoothDevice::class.java)
+        Mockito.`when`(denied.bondState).thenThrow(SecurityException("Bluetooth permission denied"))
+        registry.register("c1", denied)
+        val source = AndroidPlatformSecuritySource(
+            registry,
+            AndroidTrustedLinkSecurityProvider { _, _ -> AndroidLinkSecurityFacts(true, true) },
+            AndroidTrustedPrincipalProvider { AndroidPrincipalFacts("user-1") }
+        )
+
+        val snapshot = source.snapshot("c1")!!
+        assertFalse(snapshot.bonded)
+        assertTrue(snapshot.linkEncrypted)
+        assertTrue(snapshot.linkAuthenticated)
+    }
+
 }
