@@ -294,6 +294,31 @@ struct BleDeviceSummary {
     service_uuids: Vec<String>,
 }
 
+#[derive(Serialize)]
+struct GattCharacteristicSummary {
+    uuid: String,
+    properties: String,
+    descriptors: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct GattServiceSummary {
+    uuid: String,
+    primary: bool,
+    characteristics: Vec<GattCharacteristicSummary>,
+}
+
+#[cfg(target_os = "windows")]
+#[derive(Default)]
+struct BleHostState {
+    connections: tokio::sync::Mutex<std::collections::HashMap<String, btleplug::platform::Peripheral>>,
+}
+
+#[cfg(not(target_os = "windows"))]
+#[derive(Default)]
+struct BleHostState;
+
+
 #[tauri::command]
 async fn ble_scan(duration_ms: Option<u64>) -> Result<Vec<BleDeviceSummary>, String> {
     #[cfg(target_os = "windows")]
@@ -338,9 +363,106 @@ async fn ble_scan(duration_ms: Option<u64>) -> Result<Vec<BleDeviceSummary>, Str
 }
 
 
+
+#[tauri::command]
+async fn ble_connect(
+    state: tauri::State<'_, BleHostState>,
+    device_id: String,
+) -> Result<Vec<GattServiceSummary>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use btleplug::api::{Central, Manager as _, Peripheral as _};
+        use btleplug::platform::Manager;
+        let manager = Manager::new().await.map_err(|e| format!("initialize BLE manager: {e}"))?;
+        let adapters = manager.adapters().await.map_err(|e| format!("enumerate BLE adapters: {e}"))?;
+        let adapter = adapters.into_iter().next().ok_or("no Bluetooth LE adapter available")?;
+        let peripherals = adapter.peripherals().await.map_err(|e| format!("enumerate discovered peripherals: {e}"))?;
+        let peripheral = peripherals.into_iter()
+            .find(|item| item.id().to_string() == device_id)
+            .ok_or("BLE device is no longer in the adapter's discovered device list; scan again")?;
+
+        let was_connected = peripheral.is_connected().await
+            .map_err(|e| format!("read BLE connection state: {e}"))?;
+        if !was_connected {
+            match tokio::time::timeout(std::time::Duration::from_secs(15), peripheral.connect()).await {
+                Ok(Ok(())) => {}
+                Ok(Err(e)) => return Err(format!("BLE GATT connection failed: {e}")),
+                Err(_) => {
+                    let _ = peripheral.disconnect().await;
+                    return Err("BLE GATT connection timed out after 15 seconds".into());
+                }
+            }
+        }
+
+        let discovery = tokio::time::timeout(
+            std::time::Duration::from_secs(15),
+            peripheral.discover_services(),
+        ).await;
+        match discovery {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                if !was_connected { let _ = peripheral.disconnect().await; }
+                return Err(format!("GATT service discovery failed: {e}"));
+            }
+            Err(_) => {
+                if !was_connected { let _ = peripheral.disconnect().await; }
+                return Err("GATT service discovery timed out after 15 seconds".into());
+            }
+        }
+
+        let services = peripheral.services().into_iter().map(|service| GattServiceSummary {
+            uuid: service.uuid.to_string(),
+            primary: service.primary,
+            characteristics: service.characteristics.into_iter().map(|characteristic| {
+                GattCharacteristicSummary {
+                    uuid: characteristic.uuid.to_string(),
+                    properties: format!("{:?}", characteristic.properties),
+                    descriptors: characteristic.descriptors.into_iter().map(|descriptor| descriptor.uuid.to_string()).collect(),
+                }
+            }).collect(),
+        }).collect::<Vec<_>>();
+
+        state.connections.lock().await.insert(device_id, peripheral);
+        Ok(services)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = state;
+        let _ = device_id;
+        Err("native BLE connection is currently implemented for Windows only".into())
+    }
+}
+
+#[tauri::command]
+async fn ble_disconnect(
+    state: tauri::State<'_, BleHostState>,
+    device_id: String,
+) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use btleplug::api::Peripheral as _;
+        let peripheral = state.connections.lock().await.remove(&device_id)
+            .ok_or("device has no active UDAS Studio BLE connection")?;
+        match peripheral.disconnect().await {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                state.connections.lock().await.insert(device_id, peripheral);
+                Err(format!("BLE disconnect failed: {error}"))
+            }
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = state;
+        let _ = device_id;
+        Err("native BLE connection is currently implemented for Windows only".into())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![decode_message_native, session_save, session_load, ble_scan])
+        .manage(BleHostState::default())
+        .invoke_handler(tauri::generate_handler![decode_message_native, session_save, session_load, ble_scan, ble_connect, ble_disconnect])
         .run(tauri::generate_context!())
         .expect("error while running UDAS Studio");
 }
