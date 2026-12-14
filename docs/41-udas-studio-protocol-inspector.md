@@ -1,37 +1,54 @@
-# UDAS Studio Protocol Inspector — Decoder Milestone
+# UDAS Studio Protocol Inspector — Native Codec Integration
 
-**Status:** Initial offline message/TLV inspection implementation  
-**Scope:** UDAS base message envelope v1; no transport or device I/O.
+**Status:** Native C reference codec bridge implemented; CI validation pending.  
+**Scope:** UDAS base message envelope v1; offline inspection only.
 
 ## Implemented
 
 - Raw HEX input accepts spaces, commas, colons and hyphens.
 - Byte view shows offset, HEX and printable ASCII.
-- Message decoder reads the fixed 12-octet header using little-endian integer fields.
-- Validates protocol major, message type, flags, header length, reserved bytes, exact payload length and Transaction ID constraints.
-- Iterates TLV fields and validates field identifier range, field framing, known-field uniqueness, message-type placement and unknown critical fields.
-- Enforces CONTROL_OPCODE length and the required CONTROL message opcode count.
-- Protocol Tree and Decode Summary are derived from the same decoded result.
-- Decoder tests include valid EVENT/REQUEST samples and malformed-header, transaction, TLV, criticality, duplicate-field and field-placement cases.
+- TypeScript decoder provides immediate Protocol Tree rendering.
+- The Tauri Rust Host compiles the repository's `reference/c/src/udas_codec.c` directly using the `cc` build dependency.
+- The Rust Host exposes `decode_message_native` through a Tauri command and returns the C decoder's status plus decoded header/TLV fields.
+- Inspector can invoke the native C implementation and compare its result with the TypeScript view, including message type, Transaction ID, TLV identifiers, critical flags, lengths, values and byte offsets.
+- Rust unit tests cover a valid EVENT, a REQUEST with a TLV field and rejection of an unknown critical field.
+- CI now has a dedicated `studio-native` job that builds the frontend, compiles the Tauri host and runs Rust/C bridge tests.
 
-## Relationship to the C reference
+## Architecture
 
-The C implementation in `reference/c/src/udas_codec.c` remains the portable reference decoder. The Studio TypeScript decoder in `studio/src/domain/protocol.ts` is a UI-side implementation of the same current base-envelope rules, with the field-message mask aligned to the C reference.
+```
+Raw HEX
+  ├─ TypeScript decoder ──> immediate Protocol Tree
+  └─ Tauri invoke
+       └─ Rust Host
+            └─ C ABI
+                 └─ reference/c/src/udas_codec.c
+                      ├─ udas_decode_message()
+                      └─ udas_tlv_next()
+```
 
-This milestone does **not** yet call the C implementation through Rust FFI or WASM. Therefore:
-- Passing Studio tests demonstrates the TypeScript implementation's own behavior, not C binary equivalence.
-- Cross-language parity still requires shared golden vectors or direct differential tests.
-- The current decoder does not validate resource schemas, vendor extensions, application authorization, session lifecycle or semantic resource payloads.
-- It does not parse BLE fragmentation frames; input is expected to be a complete reassembled logical UDAS message.
+The C reference implementation is authoritative for the native comparison path. The TypeScript implementation remains a presentation-side fast parser; the Inspector exposes comparison rather than silently assuming the two implementations are equivalent.
 
-## Next engineering gates
+## Important boundaries
 
-1. Add shared C/TypeScript golden vectors for every message and TLV boundary rule.
-2. Add a native Rust host bridge to the C reference codec, or a WASM build from the same C source, and compare the result with the UI parser.
-3. Add semantic labels and typed value decoding only from the frozen field registry/schema; unknown extension values remain raw bytes.
-4. Add Protocol Info and BLE fragment inspection as distinct layers. Do not confuse transport fragments with logical UDAS messages.
-5. Keep offline decode separate from live device I/O and label evidence by test level.
+- This is offline logical-message decoding. BLE fragment frames must first be reassembled by the transport layer; they are not accepted as logical messages.
+- C codec structural validation does not replace message-schema validation. For example, required RESOURCE_KIND/RESOURCE_ID, RESULT_STATUS, resource-specific payload schemas and cross-field semantic rules belong to the higher semantic validation layer.
+- It does not validate Device Model/VES, session lifecycle, application authorization or cryptography.
+- A successful native decode does not prove device interoperability or certification.
+- The desktop native command is available in the Tauri application. Browser-only Vite preview cannot invoke the native command and reports the host as unavailable.
+- No live device command is transmitted from the Inspector.
 
-## Safety and evidence
+## Next gates
 
-The Inspector is offline-only. A successful local decode is not evidence of device interoperability, security authorization, or conformance certification. No command is transmitted to a device from this screen.
+1. Run CI for the Tauri native host on Windows, macOS and Linux; resolve platform-specific compiler/linker differences.
+2. Expand the shared structural parity vectors to cover every C decoder status and every TLV boundary.
+3. Add a semantic decoder stage driven by the frozen field registry and message/resource schemas; preserve raw bytes for unknown non-critical extensions.
+4. Add BLE fragment inspection as a separate transport view, with logical-message reconstruction and trace correlation.
+5. Build the synchronized HEX / Protocol Tree / Semantic View and interaction timeline.
+
+## Evidence levels
+
+- TypeScript unit tests: frontend parser behavior only.
+- Rust unit tests: native Rust-to-C FFI behavior on the CI host.
+- Fake transport tests: adapter orchestration only.
+- Real-device interoperability and formal conformance: not yet completed.
