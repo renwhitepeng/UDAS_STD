@@ -56,6 +56,9 @@ class DeviceRuntimeTests(unittest.TestCase):
             properties={
                 "org.udas.property.temperature": PropertyBinding(read=lambda: 23.5),
             },
+            operations={
+                "org.udas.operation.calibrate": lambda arguments, token: {},
+            },
             security_context_provider=lambda: SecurityContext(link_encrypted=True),
             bootstrap_authorizer=lambda context: context.link_encrypted,
         )
@@ -96,6 +99,47 @@ class DeviceRuntimeTests(unittest.TestCase):
         self.assertIsNone(store())
         self.assertGreater(store.generation, generation)
         self.assertIsNone(runtime.model)
+
+
+    def test_operation_invoke_uses_request_token_and_decodes_result(self):
+        transport = LoopbackTransport(self.make_server())
+        runtime = DeviceRuntime(
+            transport,
+            model_schema=ROOT / "schemas" / "device-model.schema.json",
+        )
+        runtime.connect("sensor-001")
+        response = runtime.operation_invoke(
+            "org.udas.operation.calibrate",
+            {"reference_temperature": 22.0},
+            request_token=b"\\x01" * 16,
+        )
+        self.assertEqual(response.result, {})
+        self.assertEqual(len(transport.writes), 2)
+
+    def test_event_listener_receives_decoded_device_event(self):
+        server = self.make_server()
+        transport = LoopbackTransport(server)
+        runtime = DeviceRuntime(
+            transport,
+            model_schema=ROOT / "schemas" / "device-model.schema.json",
+        )
+        runtime.connect("sensor-001")
+        received = []
+        runtime.add_event_listener("org.udas.event.threshold_alarm", received.append)
+        frame = server.emit_event(
+            "org.udas.event.threshold_alarm",
+            {"sensor": "sensor-001", "value": 23.5, "threshold": 30.0},
+            epoch=1,
+            sequence=7,
+        )
+        transport.receiver(frame)
+        self.assertEqual(len(received), 1)
+        self.assertEqual(received[0].sequence, 7)
+        self.assertEqual(received[0].payload["sensor"], "sensor-001")
+
+    def test_bootstrap_transaction_id_must_be_nonzero_u32(self):
+        with self.assertRaisesRegex(ProtocolError, "non-zero U32"):
+            DeviceRuntime(LoopbackTransport(), model_schema="unused", bootstrap_transaction_id=0)
 
     def test_timeout_does_not_claim_operation_failure_or_retry(self):
         transport = LoopbackTransport(self.make_server(), drop_responses=True)
