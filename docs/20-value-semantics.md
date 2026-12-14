@@ -139,7 +139,7 @@ Operation 的进度载荷如有需要，应独立定义 progress_schema；不得
 }
 ```
 
-注：上面的 JSON Schema 数值边界是逻辑值还是 raw 值必须由具体编码约定统一；UDAS 推荐 Schema 的 minimum/maximum 使用逻辑值，而编码器按 scale 转换 raw。正式机器定义必须避免同一 Schema 混用两种数值域。
+Schema 的 minimum/maximum/multipleOf 使用解码后的逻辑值；编码器根据 x-udas-scale 转换为线上 raw 整数。
 
 ## 20.12 冻结前检查
 
