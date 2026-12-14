@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
 
 class ReferenceParityTest {
     private val mapper = ObjectMapper(JsonFactory.builder()
@@ -293,6 +294,61 @@ class ReferenceParityTest {
         val actual = fragmenter.fragment(logical).map { hex(it) }
         assertEquals(expected, actual)
         assertTrue(actual.all { it.length / 2 <= 20 })
+    }
+
+    @Test
+    fun gattSessionNegotiatesProtocolFragmentsWritesAndReassemblesNotifications() {
+        class FakeGattIo : UdasGattIo {
+            val writes = mutableListOf<Pair<ByteArray, Boolean>>()
+            var notificationListener: ((ByteArray) -> Unit)? = null
+            var disconnected = false
+            override fun negotiatedMtu(): Int = 23
+            override fun readProtocolInfo(): CompletableFuture<ByteArray> =
+                CompletableFuture.completedFuture("0108010001000010".chunked(2).map { it.toInt(16).toByte() }.toByteArray())
+            override fun writeControlPoint(value: ByteArray, withResponse: Boolean): CompletableFuture<Void> {
+                writes += value.copyOf() to withResponse
+                return CompletableFuture<Void>().also { it.complete(null) }
+            }
+            override fun setDataNotificationListener(listener: ((ByteArray) -> Unit)?) {
+                notificationListener = listener
+            }
+            override fun disconnect(): CompletableFuture<Void> {
+                disconnected = true
+                return CompletableFuture<Void>().also { it.complete(null) }
+            }
+            fun notify(value: ByteArray) { notificationListener?.invoke(value) }
+        }
+
+        val transport = FakeGattIo()
+        val session = UdasGattSession(transport)
+        var received: UdasMessage? = null
+        session.setMessageListener { message, _ -> received = message }
+        val info = session.initialize().join()
+        assertEquals(1, info.protocolMajor)
+        assertEquals(UdasSessionState.READY, session.state)
+
+        val request = ProtocolCodec.encodeMessage(MessageType.REQUEST, 71, listOf(
+            TlvField(FieldIds.RESOURCE_KIND, byteArrayOf(ResourceKind.PROPERTY.wire.toByte())),
+            TlvField(FieldIds.RESOURCE_ID, "org.udas.property.temperature".toByteArray(Charsets.UTF_8))
+        ))
+        session.send(request, withResponse = false).join()
+        assertTrue(transport.writes.isNotEmpty())
+        assertTrue(transport.writes.all { it.first.size <= 20 && !it.second })
+        val outboundReassembler = BleFragmentReassembler(4096)
+        var assembled: ByteArray? = null
+        transport.writes.forEach { outboundReassembler.feed(it.first, 10)?.let { frame -> assembled = frame } }
+        assertArrayEquals(request, assembled)
+
+        val response = ProtocolCodec.encodeMessage(MessageType.RESPONSE, 71, listOf(
+            TlvField(FieldIds.RESULT_STATUS, byteArrayOf(ResultStatus.COMPLETED.wire.toByte()))
+        ))
+        BleFragmenter(23).fragment(response).forEach(transport::notify)
+        assertEquals(MessageType.RESPONSE, received!!.messageType)
+        assertEquals(71L, received!!.transactionId)
+
+        session.close().join()
+        assertEquals(UdasSessionState.DISCONNECTED, session.state)
+        assertTrue(transport.disconnected)
     }
 
 }
