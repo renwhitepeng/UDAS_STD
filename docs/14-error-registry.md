@@ -6,7 +6,7 @@
 
 ## 14.1 错误结构
 
-标准错误至少包含 error_domain、error_code、retryable；可选包含 detail、related_field、retry_after_ms。诊断文本不得包含密钥、认证材料、个人数据或内部内存地址。错误码发布后不得改变含义。
+标准线上错误至少包含 error_domain 和 error_code；detail 为可选诊断信息。当前基础注册表未定义 retryable、related_field 或 retry_after_ms 的通用线缆字段；重试建议由错误码默认属性、资源幂等性和本地 SDK 策略共同决定。诊断文本不得包含密钥、认证材料、个人数据或内部内存地址。错误码发布后不得改变含义。
 
 ## 14.2 错误域
 
