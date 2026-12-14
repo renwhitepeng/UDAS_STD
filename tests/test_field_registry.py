@@ -19,7 +19,7 @@ def main() -> None:
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
     document = DOC_PATH.read_text(encoding="utf-8")
 
-    if registry.get("registry_version") != "0.2.0-draft.2":
+    if registry.get("registry_version") != "0.2.0-draft.3":
         fail("unexpected registry_version")
     if registry.get("control_opcode_encoding") != "U16_LE":
         fail("CONTROL_OPCODE must be U16_LE")
@@ -30,6 +30,11 @@ def main() -> None:
         fail("duplicate Field ID")
     if any(not 1 <= value <= 0x3FFF for value in field_ids):
         fail("standard Field ID outside 0x0001-0x3FFF")
+    field_encoding = registry.get("field_id_encoding", {})
+    if field_encoding.get("field_id_0x7FFF") != "reserved":
+        fail("Field ID 0x7FFF must be reserved")
+    if field_encoding.get("nested_member_range") != "0x0001-0x7FFE":
+        fail("nested member IDs must use the shared 0x0001-0x7FFE range")
 
     opcode_field = next((item for item in fields if item["field_id"] == 1), None)
     if not opcode_field or opcode_field.get("name") != "CONTROL_OPCODE":
