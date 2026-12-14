@@ -13,6 +13,13 @@
 - 同步 CONTROL 注册表对 `org.udas.core.device_model` / `UTF8_JSON` 引导 Property 的描述，并明确仍属待互操作验证的提案。
 - 新增 C 解码器 Field ID / Message Type 掩码与机器可读注册表的一致性检查，防止手写 C switch 与 JSON 注册表漂移。
 
+
+### Device Model / VES 规范一致性
+
+- 修正第 13 章对资源必需字段的过度描述，使其与 `device-model.schema.json` 的实际结构一致；名称、类别、触发器和运行时说明不再被误写成当前核心模型的必需线缆字段。
+- 修正 VES 对 Capability 必需信息、资源归属和动态可用性的描述，明确当前模型通过 `capability_refs` 建立关系，不依赖命名空间前缀。
+- 明确基础模型发现为单个有界模型响应；分页仅属于单独定义的可选扩展，BLE 分片不等同于模型分页。
+
 ### 通用资源值编码与最小互操作规则收敛
 
 - 将 BEST_EFFORT Event、同步 Operation、无握手基础会话及可选高级生命周期机制统一到核心规范、VES、SDK 契约和一致性测试要求。
