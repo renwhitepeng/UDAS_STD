@@ -362,6 +362,33 @@ function App() {
       addEvent("Controller 发送方向不允许发送 EVENT / RESPONSE。", "ERROR", "PROTOCOL", { code: "UDAS_DIRECTION_INVALID" });
       return;
     }
+    if (decodedMessage.message.messageType === "REQUEST") {
+      const resourceIdField = decodedMessage.message.fields.find((field) => field.fieldId === 3);
+      const resourceKindField = decodedMessage.message.fields.find((field) => field.fieldId === 2);
+      let resourceId = "";
+      try {
+        resourceId = resourceIdField
+          ? new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(resourceIdField.valueHex.split(" ").filter(Boolean).map((value) => Number.parseInt(value, 16))))
+          : "";
+      } catch {
+        addEvent("Raw REQUEST RESOURCE_ID 不是合法 UTF-8。", "ERROR", "PROTOCOL", { code: "RESOURCE_ID_UTF8" });
+        return;
+      }
+      const resource = activeDeviceModelRef.current?.resources.find((item) => item.resource_id === resourceId);
+      const expectedKind = resource?.kind === "property" ? 1 : resource?.kind === "operation" ? 2 : resource?.kind === "event" ? 3 : 0;
+      const encodedKind = resourceKindField ? Number.parseInt(resourceKindField.valueHex, 16) : 0;
+      if (!resource || expectedKind !== encodedKind) {
+        addEvent("Raw REQUEST 无法与已加载 Device Model 中的 Resource ID / Kind 对应；为避免绕过资源安全策略，已阻止发送。", "ERROR", "SECURITY", { code: "RAW_RESOURCE_MODEL_REQUIRED" });
+        return;
+      }
+      if (resource.security.link_encryption !== "not_required" ||
+          resource.security.link_authentication !== "not_required" ||
+          resource.security.bonding === "required" ||
+          resource.security.application_authorization !== "public") {
+        addEvent("Raw REQUEST 的资源安全策略未能在当前 BLE Host 上得到证明；已 fail closed。", "ERROR", "SECURITY", { code: "RESOURCE_SECURITY_UNVERIFIED" });
+        return;
+      }
+    }
     if (decodedMessage.message.messageType === "REQUEST" && interactionsRef.current.some((item) =>
       item.sessionGeneration === sessionGenerationRef.current &&
       item.liveRequest === true &&
