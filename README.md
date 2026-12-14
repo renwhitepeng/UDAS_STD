@@ -32,12 +32,13 @@ UDAS_STD 定义设备与软件平台之间可互操作的通信承载映射、�
 - [错误处理](docs/08-error-handling.md)
 - [版本与兼容性](docs/09-version-compatibility.md)
 - [安全要求](docs/10-security.md)
+- [UDAS BLE Profile 1.0 提案](docs/11-ble-profile.md)
 - [规范变更记录](CHANGELOG.md)
 - [贡献与变更流程](CONTRIBUTING.md)
 
 ## 规范成熟度
 
-当前为 **Architecture Draft**。架构原则和 BLE 映射方向正在形成；具体 UUID、消息帧字段、线上编码、能力注册表、错误码和安全策略尚未冻结。提案不应被当作已发布的强制规范。
+当前为 **Architecture / Profile Proposal**。分层架构和 BLE Profile 基线已形成提案；具体 UUID、消息帧字段、线上编码、分片参数、能力注册表、错误码和完整安全策略尚未冻结。提案不应被当作已发布的强制规范。
 
 ## 版本治理
 
