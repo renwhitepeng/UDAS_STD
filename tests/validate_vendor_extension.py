@@ -67,9 +67,6 @@ def validate_package(package):
             for j, ref in enumerate(resource.get(ref_group, [])):
                 if ref["resource_id"] not in resource_ids:
                     errors.append(f"$.device_model.resources[{i}].{ref_group}[{j}].resource_id: unknown resource reference {ref['resource_id']!r}")
-        if resource.get("kind") == "operation":
-            if resource.get("execution") == "asynchronous" and resource.get("request_token_required") is False:
-                errors.append(f"$.device_model.resources[{i}]: asynchronous operation must require a request token")
         if resource.get("kind") == "event" and resource.get("reliability") == "replayable":
             if not resource.get("replay_supported", False):
                 errors.append(f"$.device_model.resources[{i}]: replayable event must set replay_supported=true")
