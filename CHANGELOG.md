@@ -1,3 +1,10 @@
+## 2026-12-14 — Python AsyncDeviceRuntime MVP
+
+- 新增 `AsyncDeviceRuntime`，复用同步 Runtime 使用的 ResourceClient、Device Model、协议编解码和结果语义，支持异步连接/模型引导、Property Read/Write、Operation Invoke、Event 解码投递、Transaction ID 关联。
+- 原生线程回调通过 `loop.call_soon_threadsafe` 回到所属 asyncio loop；连接代际隔离迟到回调。
+- 支持 RECEIVED 中间响应、超时 RESULT_UNKNOWN 且不自动重试、断连时失败在途请求、安全上下文失效和资源绑定清理。
+- 新增 fake async loopback 测试；未实现 Async Operation 实例跟踪、Event Subscribe/Replay、原生平台 GATT 后端和真机互操作。
+
 ## 2026-12-14 — Asynchronous Native Transport Contract
 
 - 新增 Python `AsyncTransportAdapter` / `AsyncTransportError` 接口，明确事件驱动原生 API 的异步连接、完整逻辑消息发送、断连和回调契约。
