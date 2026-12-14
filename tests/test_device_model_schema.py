@@ -65,6 +65,13 @@ class DeviceModelSchemaTests(unittest.TestCase):
         event.pop('sequence_scope', None)
         self.assertEqual(list(self.validator.iter_errors(model)), [])
 
+    def test_best_effort_event_rejects_reliability_extension_fields(self):
+        model = copy.deepcopy(MODEL)
+        event = next(r for r in model['resources'] if r['kind'] == 'event')
+        event['reliability'] = 'best_effort'
+        event['sequence_scope'] = 'per_resource'
+        self.assertTrue(list(self.validator.iter_errors(model)))
+
     def test_sequenced_event_requires_sequence_scope(self):
         model = copy.deepcopy(MODEL)
         event = next(r for r in model['resources'] if r['kind'] == 'event')
