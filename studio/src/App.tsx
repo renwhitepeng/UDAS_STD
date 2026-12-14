@@ -1,0 +1,91 @@
+import { useMemo, useState } from "react";
+import { parseHex, toHexByte } from "./domain/hex";
+
+type Page = "Devices" | "Inspector" | "Interactions" | "Resources" | "Tests" | "Logs" | "Reports";
+const pages: Page[] = ["Devices", "Inspector", "Interactions", "Resources", "Tests", "Logs", "Reports"];
+
+function App() {
+  const [page, setPage] = useState<Page>("Inspector");
+  const [hexInput, setHexInput] = useState("01 02 03 04");
+  const [filter, setFilter] = useState("");
+  const [events, setEvents] = useState([
+    { time: "刚刚", level: "INFO", message: "Studio 已启动：离线工作区就绪" },
+    { time: "刚刚", level: "WARN", message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
+  ]);
+  const parsed = useMemo(() => parseHex(hexInput), [hexInput]);
+  const bytes = parsed.ok ? parsed.bytes : [];
+  const addEvent = (message: string, level = "INFO") => {
+    setEvents((old) => [{ time: new Date().toLocaleTimeString(), level, message }, ...old].slice(0, 100));
+  };
+
+  const inspect = () => {
+    if (!parsed.ok) { addEvent(parsed.error, "ERROR"); return; }
+    addEvent(`离线解析原始字节：${parsed.bytes.length} bytes；未调用设备或协议传输`);
+  };
+
+  return <div className="app-shell">
+    <header className="topbar">
+      <div className="brand"><div className="brand-mark">U</div><div><strong>UDAS Studio</strong><small>Universal Device Access Standard</small></div></div>
+      <div className="top-status"><span className="status-dot" /> OFFLINE WORKSPACE <span className="version">v0.1.0-dev</span></div>
+      <div className="top-actions"><button className="button subtle" onClick={() => addEvent("工作区帮助：当前版本仅提供离线 HEX 检查")}>帮助</button><button className="button subtle" onClick={() => addEvent("当前为本地演示工作区；尚未连接设备")}>工作区状态</button></div>
+    </header>
+
+    <div className="workspace">
+      <aside className="sidebar">
+        <div className="side-heading">WORKSPACE</div>
+        {pages.map((item, i) => <button key={item} className={`nav-item ${page === item ? "active" : ""}`} onClick={() => setPage(item)}>
+          <span className="nav-icon">{["◈", "⌘", "⇄", "▦", "✓", "≡", "▤"][i]}</span>{item}
+          {item === "Inspector" && <span className="nav-count">01</span>}
+        </button>)}
+        <div className="side-divider" />
+        <div className="side-heading">CONNECTIONS</div>
+        <div className="empty-device"><span className="device-icon">⌁</span><span>No device connected</span><small>BLE adapter unavailable</small></div>
+        <div className="sidebar-foot"><span className="status-dot muted" /> Transport: not configured</div>
+      </aside>
+
+      <main className="main-area">
+        <div className="breadcrumb"><span>UDAS Studio</span><b>/</b><strong>{page}</strong><span className="draft-pill">MVP PREVIEW</span></div>
+        {page === "Inspector" ? <section className="page-content">
+          <div className="page-title-row"><div><h1>Protocol Inspector</h1><p>从原始字节开始检查报文。解析器接入前，保留字节级证据，不猜测协议字段。</p></div><button className="button primary" onClick={inspect}>⌕ 分析输入</button></div>
+          <div className="inspector-grid">
+            <section className="panel input-panel">
+              <div className="panel-head"><div><strong>Raw HEX Input</strong><small>手动输入 / 粘贴捕获字节</small></div><span className="tag">LOCAL</span></div>
+              <textarea spellCheck={false} value={hexInput} onChange={(e) => setHexInput(e.target.value)} placeholder="例如：01 02 0A FF" />
+              <div className="input-foot"><span>{parsed.ok ? `${bytes.length} bytes` : "输入无效"}</span><button className="text-button" onClick={() => { setHexInput(""); addEvent("已清空 HEX 输入"); }}>清空</button></div>
+              {!parsed.ok && <div className="inline-error">{parsed.error}</div>}
+            </section>
+            <section className="panel summary-panel">
+              <div className="panel-head"><div><strong>Decode Summary</strong><small>当前仅进行通用字节检查</small></div><span className="tag warning">NO CODEC</span></div>
+              <div className="metric-row"><div><small>INPUT LENGTH</small><strong>{parsed.ok ? bytes.length : "—"}</strong><em>bytes</em></div><div><small>VALIDATION</small><strong className={parsed.ok ? "good" : "bad"}>{parsed.ok ? "VALID HEX" : "INVALID"}</strong><em>local check</em></div></div>
+              <div className="notice"><span>ⓘ</span><p>尚未接入 UDAS 官方 Codec。此处不会推断 Header、Message Type、Transaction ID 或 TLV。</p></div>
+            </section>
+          </div>
+          <section className="panel bytes-panel">
+            <div className="panel-head"><div><strong>Bytes View</strong><small>偏移量 · 十六进制 · ASCII</small></div><span className="tag">{parsed.ok ? bytes.length + " BYTES" : "—"}</span></div>
+            {parsed.ok && bytes.length > 0 ? <div className="byte-table">
+              <div className="byte-header"><span>OFFSET</span><span>HEX</span><span>ASCII</span></div>
+              {Array.from({ length: Math.ceil(bytes.length / 16) }, (_, row) => {
+                const part = bytes.slice(row * 16, row * 16 + 16);
+                return <div className="byte-row" key={row}><span className="offset">{(row * 16).toString(16).padStart(4, "0").toUpperCase()}</span><span className="hex-cells">{part.map((b, i) => <i key={i}>{toHexByte(b)}</i>)}</span><span className="ascii">{part.map((b) => b >= 32 && b <= 126 ? String.fromCharCode(b) : "·").join("")}</span></div>;
+              })}
+            </div> : <div className="empty-state">输入有效 HEX 后将在此显示字节视图。</div>}
+          </section>
+          <section className="panel tree-panel">
+            <div className="panel-head"><div><strong>Protocol Tree</strong><small>结构化协议解析</small></div><span className="tag muted-tag">NOT CONNECTED</span></div>
+            <div className="empty-state tree-empty"><span className="tree-symbol">⌘</span><strong>Protocol decoder not connected</strong><p>下一阶段将接入 UDAS C/Python Codec 与字段注册表。原始字节始终作为唯一原始证据保留。</p></div>
+          </section>
+        </section> : <section className="page-content">
+          <div className="page-title-row"><div><h1>{page}</h1><p>{page === "Devices" ? "管理设备发现、连接状态与 GATT 资源。" : page === "Interactions" ? "追踪请求、响应、事务关联和资源操作生命周期。" : page === "Resources" ? "浏览 Device Model、Capability、Property、Operation 与 Event。" : page === "Tests" ? "执行离线向量、协议边界和一致性测试。" : page === "Logs" ? "查看传输、协议、交互、安全和系统诊断事件。" : "导出可复现的会话记录与测试证据。"}</p></div></div>
+          <section className="panel placeholder-panel"><div className="placeholder-icon">{page === "Devices" ? "⌁" : page === "Tests" ? "✓" : "▦"}</div><h2>{page} workspace</h2><p>此模块已纳入 Studio MVP 导航和产品边界，功能实现尚未开始。当前不会模拟真实设备或伪造测试结果。</p><span className="tag warning">PLANNED</span></section>
+        </section>}
+      </main>
+    </div>
+
+    <footer className="log-dock">
+      <div className="dock-head"><div><strong>Activity Log</strong><span className="log-count">{events.length}</span></div><div className="dock-tools"><input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="筛选日志..." /><button className="text-button" onClick={() => setEvents([])}>清空</button></div></div>
+      <div className="log-list">{events.filter((e) => !filter || e.message.toLowerCase().includes(filter.toLowerCase()) || e.level.toLowerCase().includes(filter.toLowerCase())).slice(0, 5).map((e, i) => <div className="log-entry" key={i}><time>{e.time}</time><b className={`level ${e.level.toLowerCase()}`}>{e.level}</b><span>{e.message}</span></div>)}</div>
+    </footer>
+  </div>;
+}
+
+export default App;
