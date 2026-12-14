@@ -42,6 +42,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [一致性与互操作测试](docs/16-conformance-testing.md)
 - [协议标识符与控制操作注册表（含 Message Type、Field ID、CONTROL_OPCODE）](docs/17-field-and-control-registry.md)
 - [机器可读字段注册表](schemas/field-registry.json)
+- [Schema 值编码黄金向量](tests/vectors/value-encoding.json)
 - [跨平台 SDK 接口契约](docs/18-sdk-interface-contract.md)
 - [BLE 分片与重组提案](docs/19-ble-fragmentation.md)
 - [值类型、范围、精度与单位语义](docs/20-value-semantics.md)
