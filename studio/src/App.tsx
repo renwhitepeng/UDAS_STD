@@ -210,7 +210,7 @@ function App() {
               let eventResult: ReturnType<typeof decodeDeviceEvent> | null = null;
               if (message.messageType === "EVENT") {
                 const resourceField = message.fields.find((field) => field.fieldId === 3);
-                const eventResourceId = resourceField ? new TextDecoder("utf-8").decode(new Uint8Array(resourceField.valueHex.split(/\\s+/).map((value) => Number.parseInt(value, 16)))) : null;
+                const eventResourceId = resourceField ? new TextDecoder("utf-8").decode(new Uint8Array(resourceField.valueHex.split(/\s+/).map((value) => Number.parseInt(value, 16)))) : null;
                 const eventResource = activeDeviceModelRef.current?.resources.find((item) => item.kind === "event" && item.resource_id === eventResourceId);
                 if (eventResource && eventResource.kind === "event") eventResult = decodeDeviceEvent(decodedMessage, eventResource);
                 else eventResult = { ok: false, code: "EVENT_MODEL_RESOURCE_MISSING", error: eventResourceId ? "当前 Device Model 未声明 Event Resource：" + eventResourceId : "Event 缺少 RESOURCE_ID。" };
