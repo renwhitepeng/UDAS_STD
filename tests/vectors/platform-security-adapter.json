@@ -149,6 +149,24 @@
           "authorization_commit_point"
         ]
       }
+    },
+    {
+      "id": "PSA-013",
+      "scenario": "credential_revocation_before_principal_snapshot_is_bound",
+      "input": {
+        "events": [
+          "trusted_snapshot_read_started",
+          "credential_revoked",
+          "snapshot_returns_revoked_principal"
+        ],
+        "principal_id": "principal-A",
+        "bound_context_before_revocation": false
+      },
+      "expected": {
+        "late_snapshot_bind": "reject",
+        "context_available": false,
+        "protected_access": "deny"
+      }
     }
   ]
 }
