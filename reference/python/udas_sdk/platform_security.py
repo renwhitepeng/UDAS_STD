@@ -93,7 +93,7 @@ class PlatformSecurityAdapterManager:
 
     def provider_for(self, connection_id):
         store = self.store_for(connection_id)
-        return store if store is not None else None
+        return store.as_provider() if store is not None else None
 
     def active_connection_count(self):
         with self._lock:
