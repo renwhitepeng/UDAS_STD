@@ -180,7 +180,7 @@ An Event represents a fact or occurrence published by the device. Its definition
 - reliability class;
 - security and authorization requirements.
 
-BEST_EFFORT is the baseline and requires no sequence, event retention, acknowledgement or replay. Sequence scope, timestamp quality, retention/expiry and recovery behavior are required only when the Event declares the corresponding optional reliability feature.
+BEST_EFFORT is the baseline and MUST NOT carry EVENT_EPOCH/EVENT_SEQUENCE; it requires no event retention, acknowledgement or replay. Sequence scope, timestamp quality, retention/expiry and recovery behavior are required only when the Event declares the corresponding optional reliability feature.
 
 A manufacturer MUST NOT claim replayable delivery unless the device implements the corresponding retention and replay contract.
 
