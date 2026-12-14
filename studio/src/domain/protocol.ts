@@ -44,7 +44,7 @@ const FIELD_MESSAGE_MASK: Record<number, number> = {
   24: 0x02, 25: 0x04
 };
 
-const FIELD_NAMES: Record<number, string> = {
+export const FIELD_NAMES: Record<number, string> = {
   1: "CONTROL_OPCODE", 2: "RESOURCE_KIND", 3: "RESOURCE_ID",
   4: "ARGUMENTS", 5: "RESULT", 6: "ERROR_CODE", 7: "ERROR_DETAIL",
   8: "ACCEPTED", 9: "REQUEST_TOKEN", 10: "OPERATION_INSTANCE_ID",
@@ -54,6 +54,10 @@ const FIELD_NAMES: Record<number, string> = {
   20: "ERROR", 21: "CONTROL_DATA", 22: "CONTROL_FLAGS",
   23: "CONTROL_DETAIL", 24: "DETAIL", 25: "EVENT_PAYLOAD"
 };
+
+export function fieldName(fieldId: number): string {
+  return FIELD_NAMES[fieldId] ?? "UNKNOWN_EXTENSION";
+}
 
 function fail(code: string, error: string): ProtocolDecodeResult {
   return { ok: false, code, error };
