@@ -40,7 +40,7 @@ Controller 为每个 Request 分配当前会话内唯一的非零 U32 Transactio
 
 ## 15.6 重复请求与幂等
 
-Transaction ID 仅在当前会话关联 Response。跨重试去重 Token 为可选机制；只有 Operation 明确声明 request_token_required 时，才要求双方实现相应去重规则。未声明该机制的资源不得被假定具备跨会话去重或结果恢复能力。
+Transaction ID 仅在当前会话关联 Response。跨重试去重 Token 为可选机制；只有 Operation 明确声明 request_token_required 时，才要求双方实现相应去重规则并携带 16-octet REQUEST_TOKEN。未声明该机制的 Operation，Controller MUST NOT 发送 REQUEST_TOKEN；Device MUST 拒绝意外携带的 Token。未声明该机制的资源不得被假定具备跨会话去重或结果恢复能力。
 
 ## 15.7 事件序列与恢复
 
