@@ -43,6 +43,8 @@ typedef struct {
 } udas_resource_security_t;
 
 typedef struct {
+    bool (*is_generation_current)(void *user, uint16_t connection_handle,
+                                  uint32_t captured_generation);
     bool (*authorize)(void *user, const char *principal_id,
                       uint16_t connection_handle, uint32_t generation,
                       uint8_t action);
