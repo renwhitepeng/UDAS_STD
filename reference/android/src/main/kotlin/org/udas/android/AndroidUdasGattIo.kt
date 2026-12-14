@@ -287,10 +287,13 @@ class AndroidUdasGattIo(
                 }
                 when (newState) {
                     BluetoothProfile.STATE_CONNECTED -> {
-                        @Suppress("MissingPermission")
-                        if (!source.discoverServices()) {
-                            connectFuture?.completeExceptionally(IllegalStateException("Android rejected service discovery"))
-                            finishDisconnect(IllegalStateException("Android rejected service discovery"))
+                        try {
+                            @Suppress("MissingPermission")
+                            if (!source.discoverServices()) {
+                                failConnect(IllegalStateException("Android rejected service discovery"))
+                            }
+                        } catch (error: Throwable) {
+                            failConnect(error)
                         }
                     }
                     BluetoothProfile.STATE_DISCONNECTED -> finishDisconnect(null)
@@ -323,17 +326,24 @@ class AndroidUdasGattIo(
                 controlPoint = cp
                 dataCharacteristic = data
                 protocolInfo = info
-                @Suppress("MissingPermission")
-                if (!source.requestMtu(preferredMtu)) {
+                try {
+                    @Suppress("MissingPermission")
+                    if (!source.requestMtu(preferredMtu)) {
+                        mtu = 23
+                        completeConnect()
+                    } else {
+                        handler.postDelayed({
+                            if (connectFuture != null && !connectFuture!!.isDone) {
+                                mtu = 23
+                                completeConnect()
+                            }
+                        }, 3_000)
+                    }
+                } catch (_: SecurityException) {
                     mtu = 23
                     completeConnect()
-                } else {
-                    handler.postDelayed({
-                        if (connectFuture != null && !connectFuture!!.isDone) {
-                            mtu = 23
-                            completeConnect()
-                        }
-                    }, 3_000)
+                } catch (error: Throwable) {
+                    failConnect(error)
                 }
             }
         }
