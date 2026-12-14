@@ -102,6 +102,8 @@ The device SHOULD avoid disclosing whether a particular user, account or credent
 - Logout, ownership transfer, credential expiry/revocation, factory reset or administrator policy change MUST invalidate affected authorization state.
 - A device MUST re-check authorization after a security-relevant state change and before the next protected operation.
 - Disconnect MUST clear transient principal/session bindings and pending authorization decisions associated with that connection.
+- A reference integration SHOULD use the Python `SecurityContextStore` per connection. `invalidate()` advances a generation and clears the context; `bind(..., expected_generation=...)` rejects stale asynchronous callbacks; `revoke_principal()` and `invalidate_for_ownership_change()` invalidate matching/current authority. Reconnect MUST bind a newly obtained context only after the platform has revalidated link and application state.
+- A store is connection-scoped and MUST NOT be shared across unrelated Controller connections. Invalidation prevents subsequent authorization checks; in-flight application operations still require application-level cancellation/consistency handling.
 - A Controller timeout or local cancellation MUST NOT be interpreted as proof that a device-side operation was cancelled.
 
 ## 6. Event access
