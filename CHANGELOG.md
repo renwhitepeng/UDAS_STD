@@ -467,3 +467,8 @@ Python 与 Kotlin 通用 Client/Server 均通过亮度 Property Write、场景 O
 - Added Windows native BLE GATT characteristic Read and Write Request with ATT MTU payload validation.
 - Added Notify/Indicate subscription lifecycle and live RX/TX HEX observation in UDAS Studio.
 - Added bounded notification stream cleanup on unsubscribe/disconnect and documented remaining hardware interoperability work.
+
+
+## Unreleased
+
+- Added UDAS BLE Protocol Info v1 parser and baseline session lifecycle domain model with validation tests.
