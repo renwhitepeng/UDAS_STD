@@ -76,6 +76,7 @@ Protocol Info 是只读特征，用于提供建立会话前所需的最小信息
 - BLE Profile Major Version；
 - BLE Profile Minor Version；
 - 设备端支持的基础特性标志；
+- Device 接收的最大逻辑消息长度（至少应满足所声明 Profile 的最低要求）；
 - 可选的实现/固件兼容信息（不得替代协议版本）。
 
 Protocol Info 不承载完整能力清单。完整设备模型通过通用 REQUEST/RESPONSE 读取 well-known model Property 获取，不使用必需的独立 Capability CONTROL 事务。
