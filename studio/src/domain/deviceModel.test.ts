@@ -13,6 +13,17 @@ describe("Device Model structural and wire-schema prevalidation", () => {
     }
   });
 
+  it("accepts the well-known UTF8_JSON object wire mapping", () => {
+    const model = structuredClone(sensorModel) as unknown as { resources: Array<Record<string, any>> };
+    model.resources[0].value_schema = {
+      type: "object",
+      properties: { model_version: { type: "string" } },
+      required: ["model_version"],
+      "x-udas-wire-type": "UTF8_JSON"
+    };
+    expect(parseDeviceModel(model).ok).toBe(true);
+  });
+
   it("rejects duplicate resource identifiers", () => {
     const model = structuredClone(sensorModel) as unknown as { resources: Array<Record<string, any>> };
     model.resources.push({ ...model.resources[0] });
