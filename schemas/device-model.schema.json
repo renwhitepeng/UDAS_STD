@@ -492,13 +492,66 @@
                 },
                 "then": {
                   "not": {
-                    "required": ["sequence_scope"]
+                    "required": [
+                      "sequence_scope"
+                    ]
                   },
                   "properties": {
-                    "replay_supported": { "const": false },
-                    "retention_count": { "const": 0 },
-                    "retention_ms": { "const": 0 }
+                    "replay_supported": {
+                      "const": false
+                    },
+                    "retention_count": {
+                      "const": 0
+                    },
+                    "retention_ms": {
+                      "const": 0
+                    }
                   }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "reliability": {
+                      "const": "replayable"
+                    }
+                  },
+                  "required": [
+                    "reliability"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "sequence_scope",
+                    "replay_supported"
+                  ],
+                  "properties": {
+                    "replay_supported": {
+                      "const": true
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "retention_count"
+                      ],
+                      "properties": {
+                        "retention_count": {
+                          "minimum": 1
+                        }
+                      }
+                    },
+                    {
+                      "required": [
+                        "retention_ms"
+                      ],
+                      "properties": {
+                        "retention_ms": {
+                          "minimum": 1
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             ]
