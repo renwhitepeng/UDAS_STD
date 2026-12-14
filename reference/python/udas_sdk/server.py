@@ -258,8 +258,11 @@ class ResourceServer:
         timestamp_utc_ms=None, state_version=None, operation_instance_id=None,
     ):
         resource = self.model.get_resource(resource_id, "event")
-        if resource.get("reliability") in ("sequenced", "replayable") and sequence is None:
+        reliability = resource.get("reliability", "best_effort")
+        if reliability in ("sequenced", "replayable") and sequence is None:
             raise ProtocolError("sequenced/replayable Event requires EVENT_SEQUENCE")
+        if reliability == "best_effort" and (epoch is not None or sequence is not None):
+            raise ProtocolError("BEST_EFFORT Event must not carry EVENT_EPOCH or EVENT_SEQUENCE")
         fields = [
             TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
             TLVField(FieldID.EVENT_PAYLOAD, encode_value(resource["payload_schema"], payload)),
