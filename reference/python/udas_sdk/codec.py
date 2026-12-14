@@ -179,6 +179,8 @@ def decode_tlv_sequence(raw, *, message_name=None, top_level=False):
 
 def _validate_message_fields(message_type, fields, transaction_id):
     name = message_type.name
+    if 3 in fields and (not fields[3].value or len(fields[3].value) > 128):
+        raise ProtocolError("RESOURCE_ID must contain 1..128 UTF-8 octets")
     if message_type in (MessageType.REQUEST, MessageType.RESPONSE):
         if transaction_id == 0:
             raise ProtocolError("REQUEST/RESPONSE Transaction ID must be non-zero")
