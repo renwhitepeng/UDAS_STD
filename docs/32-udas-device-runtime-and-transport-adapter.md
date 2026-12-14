@@ -118,7 +118,7 @@ Python SDK 新增 `DeviceDescriptor`、`DeviceDiscovery`、`PackageResolver` 和
 - `DeviceDiscovery` 只规范化平台扫描适配器返回的设备信息，并按 device_id 去重；它本身不调用操作系统 BLE API。
 - `DeviceDescriptor` 必须包含设备 ID、厂商 ID、型号 ID、平台/承载及从可信设备信息读取的 UDAS Profile/Protocol 版本。设备身份不能由 UIP 反向推断。
 - `PackageResolver` 按 publisher.vendor_id + product.model_numbers 精确匹配，并且只接受 Registry 已显式激活的版本；不按版本号自动挑最新包。
-- 多个不同 package_id 命中同一设备身份时拒绝自动选择；无活动版本、固件不兼容、SDK/Profile/Protocol 不兼容或事实不足（INDETERMINATE）均阻止连接。
+- 多个不同 package_id 命中同一设备身份时拒绝自动选择；无活动版本、固件不兼容、SDK/Profile/Protocol 不兼容或事实不足（INDETERMINATE）均阻止连接。Manifest 的 required_capabilities 是宿主 SDK 能力要求，由 RuntimeManager 的 sdk_capabilities 提供，不能拿设备广播的能力冒充宿主能力。
 - `RuntimeManager` 管理多台设备的 Runtime 实例，连接成功后才登记，失败时清理临时 Runtime；bootstrap 后还会把设备真实 Device Model 的 vendor_id/model_id 与发现描述再次比对，不匹配立即断开；支持单设备断开、全部断开及连接列表。
 - `transport_factory(descriptor)` 由宿主提供，负责返回具体平台的 TransportAdapter。Android/iOS/Windows 扫描、GATT 读取和连接仍属于平台适配器实现范围。
 
@@ -139,6 +139,7 @@ manager = RuntimeManager(
     transport_factory=lambda descriptor: platform_transport_factory(descriptor),
     model_schema="schemas/device-model.schema.json",
     sdk_version="0.1.0",
+    sdk_capabilities=["resource.read", "resource.write", "operation.invoke", "event.receive"],
     trace=trace,
 )
 
