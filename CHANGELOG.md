@@ -1,8 +1,15 @@
+## 2026-12-14 — UIP Manifest Schema 与 Python Validator MVP
+
+- 新增 `schemas/udas-integration-package.schema.json`，定义 UIP 0.1.0 Manifest 的机器可读结构。
+- 新增 `tools/validate_integration_package.py`，检查 ZIP 路径安全、文件数量/大小/压缩比、重复项、未声明文件、必需文件、SHA-256、入口引用、Device Model Schema、可选 VES Schema 与语义一致性。
+- 新增 `tests/test_integration_package.py`，覆盖有效包、哈希篡改、路径穿越、未声明/缺失文件、设备厂商身份不匹配、非法模型和签名策略边界。
+- 将 UIP 测试加入 `udas-reference.yml`。签名文件目前仅检测存在性，不执行密码学验证；无签名包只可标记为 unsigned warning，不能视为发布者可信。
+
 ## 2026-12-14 — Studio 页面交互契约与 Integration Package 提案
 
 - 新增 `docs/30-udas-studio-interaction-contract.md`，定义全局动作、连接状态机、页面级动作契约、统一操作结果与诊断模型、日志/Trace 关联、安全交互和自动化验收要求。
 - 新增 `docs/31-udas-integration-package-specification.md`，提出 `.uip` 包目录、Manifest、Device Model/VES/Profile/GATT 映射、兼容性、测试证据等级、完整性校验、签名信任、SDK 加载契约和 Studio 导出向导。
-- 明确 UIP 当前为格式提案，不是已实现的生产包格式；Studio 导出器、JSON Schema、验证器、签名策略和 SDK Loader 均需后续实现与测试。
+- 明确 UIP 当前为格式提案，不是已实现的生产包格式；本次已新增 Manifest JSON Schema、Python ZIP 安全/完整性/Device Model/VES 校验器及负向测试，并接入 CI。Studio 导出器、签名密码学验证、SDK Loader 和生产信任策略仍未实现。
 
 ## 2026-12-14 — UDAS Studio 低保真线框与交互规范
 
