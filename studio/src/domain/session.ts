@@ -4,7 +4,7 @@ export type StudioSession = {
   schemaVersion: 1;
   savedAt: string;
   hexInput: string;
-  interactions: Array<{ id: number; time: string; messageType: "REQUEST" | "RESPONSE" | "EVENT" | "CONTROL"; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESPONSE_MATCHED" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number }>;
+  interactions: Array<{ id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESPONSE_MATCHED" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number }>;
   events: Array<{ id: number; time: string; level: "INFO" | "WARN" | "ERROR"; category: "SYSTEM" | "PROTOCOL" | "INTERACTION" | "SECURITY" | "TRANSPORT"; message: string; transactionId?: number; code?: string }>;
 };
 
