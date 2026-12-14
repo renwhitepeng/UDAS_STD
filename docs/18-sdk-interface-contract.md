@@ -24,7 +24,7 @@
 - UdasResource：Property、Operation 或 Event 的统一元数据描述。
 - UdasOperationHandle：仅用于设备模型声明为异步的 Operation；其是否包含 operation_instance_id 由对应扩展语义决定。
 - UdasEvent：事件资源标识、载荷及可选时间信息；只有声明可靠性扩展时才包含 event_epoch/sequence。
-- UdasError：错误域、错误码、是否可重试、诊断信息和原始平台错误。
+- UdasError：错误域、错误码、基于注册表/资源幂等性推导的重试建议、诊断信息和原始平台错误；重试建议不是基础 RESPONSE 线缆字段。
 
 ## 18.3 最小 API 能力
 
