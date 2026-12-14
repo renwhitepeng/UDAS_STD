@@ -9,7 +9,7 @@ import { parseStudioSession, serializeStudioSession } from "./domain/session";
 import { acceptProtocolInfo, beginUdasSession, decodeUdasProtocolInfo, markUdasDataChannelSubscribed, type UdasSessionSnapshot } from "./domain/udasSession";
 import { ResourceWorkbench } from "./components/ResourceWorkbench";
 import { decodeResourceResponse } from "./domain/resourceResponse";
-import { decodeDeviceEvent } from "./domain/resourceValueDecoder";
+import { decodeDeviceEvent, decodeResourceResult } from "./domain/resourceValueDecoder";
 import type { DeviceModel, DeviceModelResource } from "./domain/deviceModel";
 
 type NativeDecode = { ok: boolean; engine: string; status_code: number; status: string; error: string | null; message: null | { protocol_major: number; message_type: string; message_type_code: number; flags: number; header_length: number; payload_length: number; transaction_id: number; fields: Array<{ field_id: number; critical: boolean; length: number; value_hex: string; payload_offset: number }> } };
@@ -250,6 +250,13 @@ function App() {
               const message = decodedMessage.message;
               const responseResult = message.messageType === "RESPONSE" ? decodeResourceResponse(decodedMessage) : null;
               const response = responseResult?.ok ? responseResult.response : null;
+              const responseResource = response?.resourceId
+                ? activeDeviceModelRef.current?.resources.find((item) => item.resource_id === response.resourceId)
+                : undefined;
+              const resultDecode = response && responseResource && response.resultHex
+                ? decodeResourceResult(response, responseResource)
+                : null;
+              const decodedResultValue = resultDecode?.ok && resultDecode.hasResult ? resultDecode.value : undefined;
               let eventResult: ReturnType<typeof decodeDeviceEvent> | null = null;
               if (message.messageType === "EVENT") {
                 const resourceField = message.fields.find((field) => field.fieldId === 3);
@@ -267,7 +274,7 @@ function App() {
                   outcome: correlation.outcome, matchedRequestId: correlation.matchedRequestId,
                   responseStatus: response?.status,
                   resourceId: response?.resourceId ?? deviceEvent?.resourceId,
-                  responseDetail: response?.semantics ?? (deviceEvent ? JSON.stringify(deviceEvent.payload) : undefined),
+                  responseDetail: response ? response.semantics + (decodedResultValue !== undefined ? " · RESULT=" + JSON.stringify(decodedResultValue) : "") : deviceEvent ? JSON.stringify(deviceEvent.payload) : undefined,
                   operationInstanceId: response?.operationInstanceId?.map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase() ?? deviceEvent?.operationInstanceId?.map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase()
                 };
                 return [
@@ -281,16 +288,17 @@ function App() {
               const responseMessage = response
                 ? "RESPONSE " + response.status + ": " + response.semantics + (response.resourceId ? " · " + response.resourceId : "") + (response.errorCode !== undefined ? " · Error " + response.errorDomain + ":" + response.errorCode : "")
                 : responseResult && !responseResult.ok ? "RESPONSE 语义解析失败：" + responseResult.code + " · " + responseResult.error
+                : resultDecode && !resultDecode.ok ? "RESPONSE RESULT Schema 解码失败：" + resultDecode.code + " · " + resultDecode.error
                 : deviceEvent ? "EVENT " + deviceEvent.resourceId + " decoded: " + JSON.stringify(deviceEvent.payload) + (deviceEvent.eventSequence !== undefined ? " · seq " + deviceEvent.eventEpoch + ":" + deviceEvent.eventSequence : "")
                 : eventResult && !eventResult.ok ? "EVENT 语义解析失败：" + eventResult.code + " · " + eventResult.error
                 : "完整 UDAS " + message.messageType + " 已重组并通过帧/TLV 校验";
               setEvents((old): ActivityLog[] => [{
                 id: diagnosticId, time: new Date().toLocaleTimeString(),
-                level: correlation.late || (responseResult && !responseResult.ok) || (eventResult && !eventResult.ok) ? "WARN" as const : response?.status === "FAILED" || response?.status === "UNKNOWN" ? "WARN" as const : "INFO" as const,
-                category: (responseResult && !responseResult.ok) || (eventResult && !eventResult.ok) ? "PROTOCOL" as const : "INTERACTION" as const,
+                level: correlation.late || (responseResult && !responseResult.ok) || (resultDecode && !resultDecode.ok) || (eventResult && !eventResult.ok) ? "WARN" as const : response?.status === "FAILED" || response?.status === "UNKNOWN" ? "WARN" as const : "INFO" as const,
+                category: (responseResult && !responseResult.ok) || (resultDecode && !resultDecode.ok) || (eventResult && !eventResult.ok) ? "PROTOCOL" as const : "INTERACTION" as const,
                 message: responseMessage + "；TX=" + message.transactionId,
                 transactionId: message.transactionId,
-                code: correlation.late ? "RESPONSE_LATE" : response ? "UDAS_RESPONSE_" + response.status : responseResult && !responseResult.ok ? responseResult.code : deviceEvent ? "UDAS_EVENT_DECODED" : eventResult && !eventResult.ok ? eventResult.code : "UDAS_MESSAGE_DECODED"
+                code: correlation.late ? "RESPONSE_LATE" : response ? (resultDecode && !resultDecode.ok ? resultDecode.code : "UDAS_RESPONSE_" + response.status) : responseResult && !responseResult.ok ? responseResult.code : deviceEvent ? "UDAS_EVENT_DECODED" : eventResult && !eventResult.ok ? eventResult.code : "UDAS_MESSAGE_DECODED"
               }, ...old].slice(0, 500));
             }
           }
