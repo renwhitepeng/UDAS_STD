@@ -78,6 +78,7 @@ TLV Type 为 U16 little-endian：bit 15 为 Critical，bits 0–14 为 Field ID�
 5. 字段是否必需由对应 Message/Control Opcode 的消息结构定义；“注册表中存在”不代表每条消息都必须携带。
 6. 数值多字节字段使用 little-endian。字符串使用 UTF-8，长度按编码后的 octets 计算。
 7. Nested TLV 必须受最大嵌套深度、最大字段数和总消息长度约束，不得直接传输平台结构体内存布局。
+8. ARGUMENTS/RESULT/EVENT_PAYLOAD 内的 Schema-local member ID 由资源 Schema 定义，不属于本表顶层 Field ID；具体规则见第 20 章。
 
 ## 17.4 Resource Kind 注册表
 
