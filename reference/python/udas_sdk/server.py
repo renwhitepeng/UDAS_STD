@@ -140,6 +140,10 @@ class ResourceServer:
 
     def _handle_property(self, message, resource):
         resource_id = resource["resource_id"]
+        if 9 in message.fields:
+            return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0303, "REQUEST_TOKEN is only valid for Operations"))
+        if 15 in message.fields and 4 not in message.fields:
+            return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0303, "STATE_VERSION is only valid as a Property Write precondition"))
         binding = self.properties.get(resource_id)
         if binding is None:
             return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0302, "RESOURCE_NOT_SUPPORTED"))
@@ -215,8 +219,13 @@ class ResourceServer:
         handler = self.operations.get(resource_id)
         if handler is None:
             return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0302, "RESOURCE_NOT_SUPPORTED"))
-        if resource.get("request_token_required", False) and 9 not in message.fields:
+        token_required = resource.get("request_token_required", False)
+        if token_required and 9 not in message.fields:
             return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0303, "REQUEST_TOKEN required"))
+        if not token_required and 9 in message.fields:
+            return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0303, "REQUEST_TOKEN is not declared for this Operation"))
+        if 15 in message.fields:
+            return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0303, "STATE_VERSION is only valid for state_versioned Property writes"))
         try:
             arguments = decode_value(resource["input_schema"], message.fields[4].value)
             token = message.fields[9].value if 9 in message.fields else None
