@@ -20,8 +20,8 @@
 4. Controller 发现 Control Point、Data、Protocol Info 三个必需特征。
 5. Controller 验证特征属性及 Protocol Info 中的协议/Profile 版本。
 6. Controller 配置 Data 特征 CCCD，启用异步下行数据。
-7. Controller 与 Device 建立 UDAS 会话，并读取设备身份和能力模型。
-8. 身份校验和必要授权通过后，向上层报告可用设备。
+7. Controller 与 Device 按 [第 15 章会话生命周期](15-session-lifecycle.md)执行版本/能力协商。\n8. Controller 读取设备身份和能力模型。
+9. 身份校验和必要授权通过后，向上层报告可用设备。
 
 任一步骤失败，都必须产生可区分的错误状态；不得将 BLE 已连接报告为 UDAS 已就绪。
 
