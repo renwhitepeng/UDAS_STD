@@ -133,7 +133,7 @@ A device model MUST advertise the exact capability identifier and supported vers
 
 ### 5.2 Resource ownership
 
-Every resource definition MUST belong to exactly one capability definition in the package. A resource MAY be referenced by more than one device model, but its identifier and semantics MUST remain identical.
+Every resource definition MUST belong to exactly one capability definition in the package. A resource MAY be exposed by more than one device model, but its identifier and semantics MUST remain identical. Within a package, each business resource identifier MUST begin with its owning capability_id followed by a period (\`.`); this prefix rule provides an unambiguous association in the current Device Model Schema, which does not yet carry a separate resource-to-capability reference field.
 
 A device MAY expose only a subset of a capability's optional resources if the capability definition explicitly marks them optional. Required resources MUST be present whenever the capability is advertised.
 
