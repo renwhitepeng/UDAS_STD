@@ -159,4 +159,41 @@ final class IOSPlatformSecuritySourceTests: XCTestCase {
         wait(for: [finished], timeout: 3)
         XCTAssertNil(store.snapshot())
     }
+
+    func testOwnershipChangeAndFactoryResetWinAgainstInFlightSnapshotRead() {
+        final class BlockingPrincipalProvider: IOSTrustedPrincipalProviding {
+            let started = DispatchSemaphore(value: 0)
+            let release = DispatchSemaphore(value: 0)
+            func principal(connectionID: String) throws -> IOSPrincipalFacts? {
+                started.signal()
+                _ = release.wait(timeout: .now() + 3)
+                return IOSPrincipalFacts(principalID: "old-owner", roles: ["owner"])
+            }
+        }
+
+        for transition in ["ownership", "factory-reset"] {
+            let registry = IOSGattConnectionRegistry()
+            registry.register(connectionID: "c1", peripheral: TestPeripheral(identifier: UUID()))
+            let provider = BlockingPrincipalProvider()
+            let source = IOSPlatformSecuritySource(connections: registry, principals: provider)
+            let manager = IOSPlatformSecurityAdapterManager(source: source)
+            let store = manager.onConnectionEstablished("c1")
+            let finished = expectation(description: "\(transition) refresh finished")
+            DispatchQueue.global().async {
+                XCTAssertFalse(manager.refresh("c1"))
+                finished.fulfill()
+            }
+
+            XCTAssertEqual(provider.started.wait(timeout: .now() + 2), .success)
+            if transition == "ownership" {
+                XCTAssertEqual(manager.onOwnershipChanged(), 1)
+            } else {
+                XCTAssertEqual(manager.onFactoryReset(), 1)
+            }
+            provider.release.signal()
+            wait(for: [finished], timeout: 3)
+            XCTAssertNil(store.snapshot())
+        }
+    }
+
 }
