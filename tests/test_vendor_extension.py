@@ -117,7 +117,7 @@ class VendorExtensionPackageTests(unittest.TestCase):
             "resource_id": "com.acme.test.event",
             "capability_refs": [model["capabilities"][0]["capability_id"]],
             "kind": "event",
-            "payload_schema": {"type": "object"},
+            "payload_schema": {"type": "object", "x-udas-wire-type": "NESTED_TLV"},
             "security": {
                 "link_encryption": "required",
                 "link_authentication": "not_required",
@@ -155,6 +155,15 @@ class VendorExtensionPackageTests(unittest.TestCase):
         errors = validate_package(package)
         self.assertTrue(any("sequence_scope" in e for e in errors))
 
+
+
+    def test_object_member_requires_schema_local_field_id(self):
+        package = copy.deepcopy(PACKAGE)
+        event = next(r for r in package["device_model"]["resources"] if r["kind"] == "event")
+        event["payload_schema"]["properties"] = {
+            "value": {"type": "string", "x-udas-wire-type": "UTF8", "x-udas-max-bytes": 32}
+        }
+        self.assertTrue(any("x-udas-field-id" in e for e in validate_package(package)))
 
 if __name__ == "__main__":
     unittest.main()
