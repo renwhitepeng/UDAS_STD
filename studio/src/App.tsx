@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { parseHex, toHexByte } from "./domain/hex";
 import { decodeHexResult, fieldName } from "./domain/protocol";
 import { correlateObservation } from "./domain/interaction";
-import { loadStudioSession, parseStudioSession, saveStudioSession, serializeStudioSession } from "./domain/session";
+import { parseStudioSession, serializeStudioSession } from "./domain/session";
 
 type NativeDecode = { ok: boolean; engine: string; status_code: number; status: string; error: string | null; message: null | { protocol_major: number; message_type: string; message_type_code: number; flags: number; header_length: number; payload_length: number; transaction_id: number; fields: Array<{ field_id: number; critical: boolean; length: number; value_hex: string; payload_offset: number }> } };
 
@@ -67,10 +67,11 @@ function App() {
     }
   };
 
-  const saveSession = () => {
+  const saveSession = async () => {
     try {
-      saveStudioSession(window.localStorage, { schemaVersion: 1, savedAt: new Date().toISOString(), hexInput, interactions, events });
-      addEvent("当前工作区已保存到本机浏览器存储", "INFO", "SYSTEM", { code: "SESSION_SAVED" });
+      const payload = serializeStudioSession({ schemaVersion: 1, savedAt: new Date().toISOString(), hexInput, interactions, events });
+      await invoke("session_save", { payload });
+      addEvent("当前工作区已保存到 UDAS Studio SQLite 数据库", "INFO", "SYSTEM", { code: "SESSION_SAVED" });
     } catch (error) {
       addEvent(`会话保存失败：${error instanceof Error ? error.message : String(error)}`, "ERROR", "SYSTEM", { code: "SESSION_SAVE_FAILED" });
     }
@@ -111,16 +112,17 @@ function App() {
     }
   };
 
-  const restoreSession = () => {
+  const restoreSession = async () => {
     try {
-      const session = loadStudioSession(window.localStorage);
-      if (!session) { addEvent("未找到有效的已保存会话", "WARN", "SYSTEM", { code: "SESSION_NOT_FOUND" }); return; }
+      const raw = await invoke<string | null>("session_load");
+      const session = raw ? parseStudioSession(raw) : null;
+      if (!session) { addEvent("未找到有效的 SQLite 会话，或数据库内容未通过 Schema 校验", "WARN", "SYSTEM", { code: "SESSION_NOT_FOUND" }); return; }
       setHexInput(session.hexInput);
       setSelectedFieldOffset(null);
       setInteractions(session.interactions);
       setEvents(session.events);
       setNextRecordId(Math.max(2, ...session.events.map((item) => item.id), ...session.interactions.map((item) => item.id)) + 1);
-      addEvent("已恢复本地会话快照", "INFO", "SYSTEM", { code: "SESSION_RESTORED" });
+      addEvent("已从 SQLite 数据库恢复本地会话快照", "INFO", "SYSTEM", { code: "SESSION_RESTORED" });
     } catch (error) {
       addEvent(`会话恢复失败：${error instanceof Error ? error.message : String(error)}`, "ERROR", "SYSTEM", { code: "SESSION_RESTORE_FAILED" });
     }
