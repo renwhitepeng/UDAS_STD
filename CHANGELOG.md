@@ -1,5 +1,13 @@
 ## Unreleased
 
+### Python Bleak 异步 GATT 适配器
+
+- 新增 `BleakAsyncTransportAdapter`，通过 Bleak 接入 Windows WinRT/macOS CoreBluetooth BLE 后端。
+- 完成服务/特征校验、Protocol Info 检查、Notify 启动、ATT MTU 分片、通知重组和异步 Write Request。
+- 增加远端断连回调、单连接实例、写入串行化、失败清理和 no-retry 语义。
+- 使用 fake Bleak client 测试；真实 Windows 驱动/控制器和设备互操作仍待验证。
+
+
 ### 原生 iOS CoreBluetooth GATT 适配器
 
 - 新增 `IOSUdasGattTransport`，支持选定 CBPeripheral 连接、服务/特征发现与属性校验。
