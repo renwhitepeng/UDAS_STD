@@ -40,7 +40,7 @@ The baseline does not require SESSION_HELLO, a capability bitmap exchange, or a 
 
 `studio/src/domain/udasSession.test.ts` covers baseline and optional-tail vectors, malformed lengths, unsupported format, zero major versions, invalid message limit, minor-version compatibility, major-version incompatibility and lifecycle ordering.
 
-The parser and state model are currently a tested domain layer. They are not yet wired into the Devices page or the native GATT transport; the next increment will add characteristic-role mapping and execute the bootstrap against a connected device.
+The parser and state model are wired into the Devices page. Because the official 128-bit service/characteristic UUIDs have not been allocated, the operator manually maps three discovered GATT characteristics to Control Point, Data and Protocol Info. Studio validates their GATT properties, reads Protocol Info, validates baseline compatibility, subscribes Data, and only then marks SESSION_READY. The Control Point mapping is validated but UDAS frame sending is not yet enabled.
 
 ## Important current boundaries
 
@@ -48,6 +48,7 @@ The parser and state model are currently a tested domain layer. They are not yet
 - Until UUID registration is complete, Studio will need a transparent manual characteristic-role mapping or a configurable profile definition to identify Control Point, Data and Protocol Info.
 - Protocol Info compatibility is not full Device Model validation.
 - SESSION_READY does not imply the Device Model has been loaded or every resource is authorized.
+- The current role mapping is operator-selected and is not proof that the selected characteristics actually implement the UDAS UUID registry semantics.
 - The logical-message parser must run only after a complete UDAS message has been reassembled.
 - GATT notification boundaries are not UDAS message boundaries.
 - ATT Write Response is not a UDAS Response.
