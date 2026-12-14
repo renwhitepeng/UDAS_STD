@@ -1,5 +1,15 @@
 ## Unreleased
 
+### UDAS Studio 交互时间线与诊断日志
+
+- 新增离线 Interaction Timeline：记录 Inspector 解析观察，按 Transaction ID 关联当前工作区内的 REQUEST / RESPONSE；未匹配 RESPONSE 明确标记，不伪装成设备响应。
+- 新增可单元测试的 Transaction ID 关联函数，覆盖同 ID 匹配、不同 ID 不匹配和 EVENT 独立观察。
+- Activity Log 增加稳定记录 ID、级别、分类、Transaction ID、诊断码和消息；最多保留 500 条，支持分类/事务/诊断码搜索。
+- 新增 Logs 页面，可检索完整的当前内存日志集合。
+- 新增 HEX / Protocol Tree / Semantic View 字段联动选择和字节范围高亮。
+- 当前时间线和日志仍为内存态离线观察；真实设备/session 关联、持久化、导出、敏感字段脱敏和真机验证尚未完成。
+
+
 ### UDAS Studio 桌面 MVP 启动
 
 - 新增 `studio/`：Tauri 2 + React + TypeScript 桌面应用工程骨架。
