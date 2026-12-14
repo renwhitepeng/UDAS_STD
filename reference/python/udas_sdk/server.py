@@ -8,6 +8,9 @@ from .codec import (
 )
 from .value_codec import decode_value, encode_value
 
+BOOTSTRAP_RESOURCE_ID = "org.udas.core.device_model"
+BOOTSTRAP_VALUE_SCHEMA = {"type": "object", "x-udas-wire-type": "UTF8_JSON"}
+
 
 @dataclass
 class PropertyBinding:
@@ -38,10 +41,12 @@ class ResourceError(Exception):
 
 
 class ResourceServer:
-    def __init__(self, device_model, properties=None, operations=None):
+    def __init__(self, device_model, properties=None, operations=None, max_document_octets=4000, max_logical_message=4096):
         self.model = device_model
         self.properties = properties or {}
         self.operations = operations or {}
+        self.max_document_octets = max_document_octets
+        self.max_logical_message = max_logical_message
 
     @staticmethod
     def _error_response(transaction_id, resource_id, error):
@@ -56,12 +61,36 @@ class ResourceServer:
         return encode_message(MessageType.RESPONSE, transaction_id, fields)
 
     def handle_request(self, frame):
+        frame = bytes(frame)
+        if len(frame) > self.max_logical_message:
+            return self._error_response(1, BOOTSTRAP_RESOURCE_ID, ResourceError(0x01, 0x0106, "MESSAGE_TOO_LARGE"))
         message = decode_message(frame)
         if message.message_type != MessageType.REQUEST:
             raise ProtocolError("ResourceServer accepts REQUEST messages only")
         transaction_id = message.transaction_id
         resource_id = message.fields[3].value.decode("utf-8")
         kind = ResourceKind(message.fields[2].value[0])
+        if resource_id == BOOTSTRAP_RESOURCE_ID:
+            if kind != ResourceKind.PROPERTY or 4 in message.fields or 15 in message.fields:
+                return self._error_response(transaction_id, resource_id, ResourceError(0x03, 0x0303, "invalid bootstrap Property request"))
+            try:
+                document_bytes = __import__("json").dumps(
+                    self.model.document, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+                ).encode("utf-8")
+                if len(document_bytes) > self.max_document_octets:
+                    return self._error_response(transaction_id, resource_id, ResourceError(0x01, 0x0106, "MESSAGE_TOO_LARGE"))
+                result = encode_value(BOOTSTRAP_VALUE_SCHEMA, self.model.document, allow_utf8_json=True)
+                response = encode_message(MessageType.RESPONSE, transaction_id, [
+                    TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
+                    TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.COMPLETED,))),
+                    TLVField(FieldID.RESULT, result),
+                ])
+                if len(response) > self.max_logical_message:
+                    return self._error_response(transaction_id, resource_id, ResourceError(0x01, 0x0106, "MESSAGE_TOO_LARGE"))
+                return response
+            except (ProtocolError, ValueError):
+                return self._error_response(transaction_id, resource_id, ResourceError(0x05, 0x0501, "device model serialization failed"))
+
         try:
             resource = self.model.get_resource(resource_id)
         except ProtocolError:
@@ -104,7 +133,7 @@ class ResourceServer:
                 if state_versioned and state_version is None and binding.get_state_version is not None:
                     state_version = binding.get_state_version()
                 if state_versioned and state_version is None:
-                    raise ResourceError(0x03, 0x0304, "state version unavailable after write")
+                    raise ResourceError(0x05, 0x0501, "state version unavailable after write")
                 fields = [
                     TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
                     TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.COMPLETED,))),
@@ -125,7 +154,7 @@ class ResourceServer:
             ]
             if state_versioned:
                 if binding.get_state_version is None:
-                    raise ResourceError(0x03, 0x0304, "state version unavailable")
+                    raise ResourceError(0x05, 0x0501, "state version unavailable")
                 fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", binding.get_state_version())))
             return encode_message(MessageType.RESPONSE, message.transaction_id, fields)
         except ResourceError as error:
@@ -147,7 +176,7 @@ class ResourceServer:
             fields = [TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8"))]
             if isinstance(result, OperationAccepted):
                 if resource["execution"] != "asynchronous":
-                    raise ResourceError(0x03, 0x0304, "synchronous Operation cannot return ACCEPTED")
+                    raise ResourceError(0x05, 0x0501, "synchronous Operation cannot return ACCEPTED")
                 fields.append(TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.ACCEPTED,))))
                 if result.instance_id is not None:
                     instance_id = bytes(result.instance_id)
