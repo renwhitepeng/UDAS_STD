@@ -167,40 +167,44 @@ fragment_vectors = json.loads((ROOT / 'tests/vectors/fragmentation.json').read_t
 
 
 def reassemble(parts, mtu):
-    transfers = {}
+    transfer_id = None
+    total = None
+    data = {}
+    saw_start = False
+    saw_end = False
     for part_hex in parts:
         raw = bytes.fromhex(part_hex)
         if len(raw) < 8 or len(raw) > mtu - 3:
             raise ValueError('invalid fragment length')
         flags = raw[0]
-        transfer_id = int.from_bytes(raw[1:3], 'little')
-        total = int.from_bytes(raw[3:5], 'little')
+        current_id = int.from_bytes(raw[1:3], 'little')
+        current_total = int.from_bytes(raw[3:5], 'little')
         offset = int.from_bytes(raw[5:7], 'little')
-        data = raw[7:]
-        if flags & 0xfc or transfer_id == 0 or total == 0 or not data:
+        chunk = raw[7:]
+        end = offset + len(chunk)
+        if flags & 0xfc or current_id == 0 or current_total == 0 or not chunk:
             raise ValueError('invalid fragment header')
-        if offset + len(data) > total:
+        if end > current_total:
             raise ValueError('fragment out of bounds')
         if bool(flags & 1) != (offset == 0):
             raise ValueError('invalid START flag')
-        if bool(flags & 2) != (offset + len(data) == total):
+        if bool(flags & 2) != (end == current_total):
             raise ValueError('invalid END flag')
-        state = transfers.setdefault(transfer_id, {'total': total, 'bytes': {}, 'start': False, 'end': False})
-        if state['total'] != total:
+        if transfer_id is None:
+            transfer_id, total = current_id, current_total
+        elif current_id != transfer_id:
+            raise ValueError('interleaved or stale transfer id')
+        if current_total != total:
             raise ValueError('total length mismatch')
-        state['start'] |= bool(flags & 1)
-        state['end'] |= bool(flags & 2)
-        for index, byte in enumerate(data, offset):
-            if index in state['bytes'] and state['bytes'][index] != byte:
+        saw_start |= bool(flags & 1)
+        saw_end |= bool(flags & 2)
+        for index, byte in enumerate(chunk, offset):
+            if index in data and data[index] != byte:
                 raise ValueError('conflicting overlap')
-            state['bytes'][index] = byte
-    if len(transfers) != 1:
-        raise ValueError('expected one transfer')
-    state = next(iter(transfers.values()))
-    if not state['start'] or not state['end'] or len(state['bytes']) != state['total']:
+            data[index] = byte
+    if not saw_start or not saw_end or len(data) != total:
         raise ValueError('incomplete transfer')
-    return bytes(state['bytes'][i] for i in range(state['total']))
-
+    return bytes(data[i] for i in range(total))
 
 fragment_failures = []
 for vector in fragment_vectors:
@@ -214,6 +218,11 @@ for vector in fragment_vectors:
         fragment_failures.append(vector['name'])
     if actual and logical.hex() != vector['logical_hex']:
         fragment_failures.append(vector['name'] + ':payload')
+    if actual:
+        try:
+            parse_message(logical)
+        except (ValueError, UnicodeDecodeError):
+            fragment_failures.append(vector['name'] + ':logical-message')
 if fragment_failures:
     print('FRAGMENT FAILED:', ', '.join(fragment_failures))
     sys.exit(1)
