@@ -185,6 +185,46 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
         }
     }
 
+    // MARK: Swift Concurrency facade
+
+    /// Async facade over the callback API. Cancellation of the calling Task does not cancel
+    /// an in-flight CoreBluetooth procedure; use disconnect() to terminate the connection.
+    public func connectAndDiscover(peripheral target: CBPeripheral) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            connectAndDiscover(peripheral: target) { continuation.resume(with: $0) }
+        }
+    }
+
+    public func maximumWriteValueLengthWithResponse() async throws -> Int {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Int, Error>) in
+            maximumWriteValueLengthWithResponse { continuation.resume(with: $0) }
+        }
+    }
+
+    public func readProtocolInfo() async throws -> Data {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, Error>) in
+            readProtocolInfo { continuation.resume(with: $0) }
+        }
+    }
+
+    public func writeControlPoint(_ data: Data) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            writeControlPoint(data, withResponse: true) { continuation.resume(with: $0) }
+        }
+    }
+
+    public func enableDataNotifications(handler: @escaping (Data) -> Void) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            enableDataNotifications(handler: handler) { continuation.resume(with: $0) }
+        }
+    }
+
+    public func disconnect() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            disconnect { continuation.resume(with: $0) }
+        }
+    }
+
     private func beginConnect() {
         guard let peripheral, connectCompletion != nil else { return }
         waitingForBluetoothPower = false
