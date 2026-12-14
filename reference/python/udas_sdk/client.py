@@ -85,7 +85,7 @@ class ResourceClient:
         if expected_state_version is not None:
             if not resource.get("state_versioned", False):
                 raise ProtocolError("expected_state_version requires a state_versioned Property")
-            if not 0 <= expected_state_version <= 0xFFFFFFFF:
+            if not isinstance(expected_state_version, int) or isinstance(expected_state_version, bool) or not 0 <= expected_state_version <= 0xFFFFFFFF:
                 raise ProtocolError("expected_state_version must fit U32")
             fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", expected_state_version)))
         return encode_message(
