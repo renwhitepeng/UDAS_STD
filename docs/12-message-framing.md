@@ -42,7 +42,7 @@
 - Controller 在一个会话内为每个新 Request 分配非 0 的 32-bit Transaction ID。
 - 同一会话中，活动事务不得复用 ID；回绕时必须跳过仍活动的 ID。
 - Response 必须原样回显对应 Request 的 Transaction ID。
-- Event 使用独立 Event Sequence，不得借用 Transaction ID。
+- 基础 BEST_EFFORT Event 不使用 Event Sequence；仅声明 SEQUENCED/REPLAYABLE 可选扩展时使用其定义的序号，且不得借用 Transaction ID。
 - Transaction ID 仅用于事务关联，不是设备操作 ID，也不能单独作为跨会话幂等去重键。
 - 会话结束后，未决事务的最终结果可能未知；恢复行为由会话与操作生命周期规范定义。
 
@@ -76,7 +76,7 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 
 ### REQUEST
 
-负载 Schema 至少表达目标资源类别、资源标识、输入参数，以及适用时的期望状态版本或前置条件。资源定义必须说明幂等性、超时、取消和重试语义；客户端不得自行假设操作可安全重试。
+负载 Schema 至少表达目标资源类别、资源标识、输入参数，以及适用时的期望状态版本或前置条件。资源定义必须说明幂等性和适用的超时语义；取消、去重 Token、并发限制等仅在资源声明相应可选行为时适用。客户端不得自行假设操作可安全重试。
 
 ### RESPONSE
 
