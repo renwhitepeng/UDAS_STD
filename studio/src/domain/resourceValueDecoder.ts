@@ -88,8 +88,12 @@ function decodeScalar(bytes: number[], schema: Record<string, unknown>, path: st
     try { return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes)); }
     catch { fail("VALUE_UTF8", `${path} 不是合法 UTF-8。`); }
   }
-  if (wire === "BYTES") return bytes;
+  if (wire === "BYTES") {
+    if (schema["x-udas-max-bytes"] !== undefined && bytes.length > Number(schema["x-udas-max-bytes"])) fail("VALUE_LENGTH", path + " BYTES 超过 x-udas-max-bytes。");
+    return bytes;
+  }
   if (wire === "UTF8_JSON") {
+    if (schema["x-udas-max-bytes"] !== undefined && bytes.length > Number(schema["x-udas-max-bytes"])) fail("VALUE_LENGTH", path + " UTF8_JSON 超过 x-udas-max-bytes。");
     try { return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes))) as unknown; }
     catch { fail("VALUE_JSON", `${path} UTF8_JSON 内容无效。`); }
   }
