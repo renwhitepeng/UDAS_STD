@@ -1,0 +1,141 @@
+{
+  "format": "UDAS Schema Value Encoding Vectors 0.1",
+  "vectors": [
+    {
+      "name": "boolean_true",
+      "schema": {
+        "type": "boolean",
+        "x-udas-wire-type": "U8",
+        "x-udas-false": 0,
+        "x-udas-true": 1
+      },
+      "value": true,
+      "wire_hex": "0180010001"
+    },
+    {
+      "name": "unsigned_u16",
+      "schema": {
+        "type": "integer",
+        "x-udas-wire-type": "U16"
+      },
+      "value": 513,
+      "wire_hex": "018002000102"
+    },
+    {
+      "name": "fixed_point_i16_scale_1",
+      "schema": {
+        "type": "number",
+        "x-udas-wire-type": "I16",
+        "x-udas-scale": 1
+      },
+      "value": 22.5,
+      "wire_hex": "01800200e100"
+    },
+    {
+      "name": "utf8_string",
+      "schema": {
+        "type": "string",
+        "x-udas-wire-type": "UTF8",
+        "x-udas-max-bytes": 16
+      },
+      "value": "温度",
+      "wire_hex": "01800600e6b8a9e5baa6"
+    },
+    {
+      "name": "nested_object",
+      "schema": {
+        "type": "object",
+        "x-udas-wire-type": "NESTED_TLV",
+        "properties": {
+          "name": {
+            "type": "string",
+            "x-udas-wire-type": "UTF8",
+            "x-udas-max-bytes": 16,
+            "x-udas-member-id": 1
+          },
+          "value": {
+            "type": "number",
+            "x-udas-wire-type": "I16",
+            "x-udas-scale": 1,
+            "x-udas-member-id": 2
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "value": {
+        "name": "x",
+        "value": 22.5
+      },
+      "wire_hex": "018001007802800200e100"
+    },
+    {
+      "name": "array_u16",
+      "schema": {
+        "type": "array",
+        "x-udas-wire-type": "ARRAY",
+        "maxItems": 4,
+        "items": {
+          "type": "integer",
+          "x-udas-wire-type": "U16"
+        }
+      },
+      "value": [
+        1,
+        256
+      ],
+      "wire_hex": "01800a0002000200010002000001"
+    },
+    {
+      "name": "base64_bytes",
+      "schema": {
+        "type": "string",
+        "contentEncoding": "base64",
+        "x-udas-wire-type": "BYTES",
+        "x-udas-max-bytes": 8
+      },
+      "value": "AQID",
+      "wire_hex": "01800300010203"
+    },
+    {
+      "name": "empty_nested_object",
+      "schema": {
+        "type": "object",
+        "x-udas-wire-type": "NESTED_TLV",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "value": {},
+      "wire_hex": ""
+    },
+    {
+      "name": "empty_array",
+      "schema": {
+        "type": "array",
+        "x-udas-wire-type": "ARRAY",
+        "maxItems": 4,
+        "items": {
+          "type": "integer",
+          "x-udas-wire-type": "U16"
+        }
+      },
+      "value": [],
+      "wire_hex": "018002000000"
+    },
+    {
+      "name": "bootstrap_utf8_json",
+      "schema": {
+        "type": "object",
+        "x-udas-wire-type": "UTF8_JSON"
+      },
+      "value": {
+        "a": 1
+      },
+      "allow_utf8_json": true,
+      "wire_hex": "018007007b2261223a317d"
+    }
+  ]
+}
