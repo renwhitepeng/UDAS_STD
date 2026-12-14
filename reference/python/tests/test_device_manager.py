@@ -100,6 +100,12 @@ class DeviceDiscoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ProtocolError, "unknown device descriptor"):
             discovery.scan()
 
+    def test_rejects_malformed_optional_descriptor_fields(self):
+        with self.assertRaisesRegex(ProtocolError, "capabilities must be an array"):
+            DeviceDescriptor.from_mapping({**descriptor().__dict__, "capabilities": "not-an-array"})
+        with self.assertRaisesRegex(ProtocolError, "model_number"):
+            descriptor(model_number="")
+
     def test_rejects_invalid_timeout(self):
         discovery = DeviceDiscovery(lambda timeout: [])
         with self.assertRaises(ProtocolError):
