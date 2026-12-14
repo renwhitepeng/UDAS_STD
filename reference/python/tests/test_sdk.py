@@ -34,6 +34,11 @@ class MessageHeaderCompatibilityTests(unittest.TestCase):
                 TLVField(FieldID.CONTROL_OPCODE, b"\x01\x00"),
             ])
 
+    def test_reserved_top_level_field_id_is_rejected(self):
+        frame = bytes.fromhex("0101000c0400010000000000ff7f0000")
+        with self.assertRaises(ProtocolError):
+            decode_message(frame)
+
     def test_control_transaction_id_is_opcode_specific(self):
         # FLOW_CONTROL is an unfrozen optional proposal; this checks only that
         # the generic codec does not invent a blanket CONTROL correlation rule.
