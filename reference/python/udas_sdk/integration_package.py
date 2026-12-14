@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import stat
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -175,6 +176,29 @@ class IntegrationPackage:
                 raise ProtocolError("Vendor Extension namespace does not match UIP publisher")
             if ves.get("package_id") != manifest["package_id"]:
                 raise ProtocolError("Vendor Extension package_id does not match UIP package_id")
+            namespace = ves["vendor_namespace"]
+            if not re.fullmatch(r"[a-z0-9]+(?:\.[a-z0-9_-]+)+", namespace):
+                raise ProtocolError("Vendor Extension namespace is not a valid reverse-domain identifier")
+            core_capabilities = {"org.udas.core.power": "1.0"}
+            for capability_id, capability in model.capabilities.items():
+                if capability_id in core_capabilities:
+                    if capability["version"] != core_capabilities[capability_id]:
+                        raise ProtocolError(f"unsupported UDAS core capability version: {capability_id}")
+                elif not capability_id.startswith(namespace + "."):
+                    raise ProtocolError(f"Vendor Extension capability is outside its namespace: {capability_id}")
+            known_resources = set(model.resources)
+            for resource_id, resource in model.resources.items():
+                for group in ("preconditions", "effects"):
+                    for reference in resource.get(group, []):
+                        if reference["resource_id"] not in known_resources:
+                            raise ProtocolError(
+                                f"{resource_id}: {group} references unknown resource {reference['resource_id']!r}"
+                            )
+                if resource.get("kind") == "event" and resource.get("reliability") == "replayable":
+                    if not resource.get("replay_supported", False):
+                        raise ProtocolError(f"{resource_id}: replayable Event must set replay_supported=true")
+                    if not (resource.get("retention_count", 0) > 0 or resource.get("retention_ms", 0) > 0):
+                        raise ProtocolError(f"{resource_id}: replayable Event must declare positive retention")
 
         for key in ("protocol_profile", "integration_defaults", "compatibility"):
             _json_object(contents[manifest["entrypoints"][key]], manifest["entrypoints"][key])
