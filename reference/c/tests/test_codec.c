@@ -109,6 +109,10 @@ int main(void) {
     assert(udas_reassembly_feed(&reassembly, fragment_end_2, sizeof(fragment_end_2), 520u, &fragment_complete) == UDAS_OK && fragment_complete == 1);
 
     udas_reassembly_reset(&reassembly);
+    assert(udas_reassembly_feed(&reassembly, fragment_start_2, sizeof(fragment_start_2), 530u, &fragment_complete) == UDAS_OK);
+    assert(udas_reassembly_feed(&reassembly, fragment_end_2, sizeof(fragment_end_2), 540u, &fragment_complete) == UDAS_OK && fragment_complete == 1);
+
+    udas_reassembly_reset(&reassembly);
     assert(udas_reassembly_feed(&reassembly, fragment_start_1, sizeof(fragment_start_1), 100u, &fragment_complete) == UDAS_OK);
     assert(udas_reassembly_expire(&reassembly, 5100u, 5000u) == 1);
     assert(reassembly.active == 0u);
