@@ -200,6 +200,9 @@ class ValueCodecTests(unittest.TestCase):
         }
         with self.assertRaises(ProtocolError):
             encode_value(schema, {"reserved": True})
+        empty_schema = {"type": "object", "x-udas-wire-type": "NESTED_TLV", "properties": {}}
+        with self.assertRaises(ProtocolError):
+            decode_value(empty_schema, bytes.fromhex("ff7f0000"))
 
     def test_duplicate_schema_member_id_is_rejected(self):
         schema = {
