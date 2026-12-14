@@ -300,87 +300,110 @@ A manufacturer MUST NOT assume a fixed BLE ATT MTU or a fixed application payloa
 
 ## 13. Device model example
 
-The following is an illustrative package fragment. The exact top-level device-model envelope and schema keywords MUST follow the version of the UDAS machine-readable Device Model Schema adopted by the implementation. This example intentionally defines business semantics under a manufacturer namespace.
+The following is an illustrative device model using the current repository Device Model Schema shape. The capability and resource identifiers are manufacturer-defined. Resource-to-capability association is expressed by the shared manufacturer namespace and naming convention in this proposal; a future schema revision may make that association explicit as a machine-validated reference.
 
 ```json
 {
+  "model_version": "1.0",
+  "identity": {
+    "vendor_id": "com.example",
+    "model_id": "climate_unit_x1",
+    "device_type": "climate_controller"
+  },
   "capabilities": [
     {
       "capability_id": "com.example.climate_control",
-      "version": "1.2.0",
-      "name": "Climate control",
-      "description": "Manufacturer-defined climate control functions",
-      "status": "active",
-      "resources": [
-        {
-          "resource_id": "com.example.climate_control.target_temperature",
-          "resource_type": "property",
-          "name": "Target temperature",
-          "value_schema": {
-            "type": "number",
-            "minimum": 16,
-            "maximum": 30,
-            "unit": "Cel"
-          },
-          "access": {
-            "readable": true,
-            "writable": true,
-            "observable": true
-          },
-          "write_semantics": "setpoint"
+      "version": "1.2",
+      "required": true,
+      "constraints": {}
+    }
+  ],
+  "resources": [
+    {
+      "resource_id": "com.example.climate_control.target_temperature",
+      "kind": "property",
+      "security": {
+        "link_encryption": "required",
+        "link_authentication": "not_required",
+        "bonding": "optional",
+        "application_authorization": "authenticated_principal"
+      },
+      "value_schema": {
+        "type": "number",
+        "minimum": 16,
+        "maximum": 30,
+        "x-udas-quantity-kind": "temperature",
+        "x-udas-unit": "Cel"
+      },
+      "readable": true,
+      "writable": true,
+      "observable": true,
+      "write_semantics": "setpoint"
+    },
+    {
+      "resource_id": "com.example.climate_control.set_operating_mode",
+      "kind": "operation",
+      "security": {
+        "link_encryption": "required",
+        "link_authentication": "not_required",
+        "bonding": "optional",
+        "application_authorization": "authenticated_principal"
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": ["auto", "cool", "heat", "dry", "fan"]
+          }
         },
-        {
-          "resource_id": "com.example.climate_control.set_operating_mode",
-          "resource_type": "operation",
-          "name": "Set operating mode",
-          "input_schema": {
-            "type": "object",
-            "properties": {
-              "mode": {
-                "type": "string",
-                "enum": ["auto", "cool", "heat", "dry", "fan"]
-              }
-            },
-            "required": ["mode"],
-            "additionalProperties": false
-          },
-          "result_schema": {
-            "type": "object",
-            "properties": {
-              "applied": { "type": "boolean" }
-            },
-            "required": ["applied"],
-            "additionalProperties": false
-          },
-          "execution": "synchronous",
-          "idempotency": "idempotent"
+        "required": ["mode"],
+        "additionalProperties": false
+      },
+      "result_schema": {
+        "type": "object",
+        "properties": {
+          "applied": { "type": "boolean" }
         },
-        {
-          "resource_id": "com.example.climate_control.filter_maintenance_required",
-          "resource_type": "event",
-          "name": "Filter maintenance required",
-          "payload_schema": {
-            "type": "object",
-            "properties": {
-              "remaining_hours": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 100000
-              }
-            },
-            "required": ["remaining_hours"],
-            "additionalProperties": false
-          },
-          "reliability": "sequenced",
-          "replay_supported": false
-        }
-      ]
+        "required": ["applied"],
+        "additionalProperties": false
+      },
+      "idempotency": "idempotent",
+      "execution": "synchronous",
+      "timeout_ms": 5000,
+      "cancellable": false,
+      "request_token_required": false
+    },
+    {
+      "resource_id": "com.example.climate_control.filter_maintenance_required",
+      "kind": "event",
+      "security": {
+        "link_encryption": "required",
+        "link_authentication": "not_required",
+        "bonding": "optional",
+        "application_authorization": "authenticated_principal"
+      },
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "remaining_hours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": ["remaining_hours"],
+        "additionalProperties": false
+      },
+      "reliability": "sequenced",
+      "sequence_scope": "per_resource",
+      "replay_supported": false
     }
   ]
 }
 ```
 
-The values and schemas above are illustrative manufacturer business definitions, not UDAS-standard business functions. A production package MUST include every required field from the adopted machine-readable schema, including the applicable security, lifecycle, encoding and operation/event semantics.
+The values and schemas above are illustrative manufacturer business definitions, not UDAS-standard business functions. A production package MUST validate against the exact adopted machine-readable schema revision and satisfy all semantic requirements in this specification. The example is illustrative and does not replace full resource lifecycle, encoding and security declarations required by a production implementation.
 
 ## 14. Manufacturer implementation checklist
 
