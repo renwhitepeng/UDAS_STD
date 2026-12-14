@@ -437,3 +437,12 @@ A cross-platform review found that credential revocation advanced the manager-wi
 - Independently checked the current matrix against the referenced repository files: all 65 evidence markers resolve.
 
 **Important interpretation:** the coverage validator checks traceability, not runtime behavior. It does not execute the platform tests and does not upgrade host-contract-only or out-of-scope cases to passing conformance. The C adapter is a request-scoped firmware security boundary rather than a complete connection lifecycle manager; iOS CoreBluetooth reports Bonding unavailable/false. Real BLE/SMP hardware validation and in-flight Operation commit/cancellation integration remain separate release gates.
+
+
+## 19. PSA-011 protected Event revocation regression — 2026-12-14
+
+- Python `ResourceServer` now has an executable regression test proving that a protected Event can be encoded while the principal is authorized, and that subsequent Event delivery is denied after the connection-scoped principal is revoked.
+- The PSA coverage manifest records Python PSA-011 as `automated`; Kotlin/Android/iOS/C remain at their explicitly documented host-contract or implementation-scope evidence levels until equivalent delivery-boundary tests exist.
+- The test validates authorization before Event frame creation. It does not retract a frame already queued or handed to a BLE notification API. Hosts MUST serialize revocation against the transport send/commit boundary or revalidate the active connection generation immediately before delivery.
+
+**Status:** Python regression evidence added; transport-queue cancellation/revalidation remains a host integration obligation. PSA-012 in-flight Operation cancellation/commit semantics remain an explicit release gate and are not claimed as implemented.
