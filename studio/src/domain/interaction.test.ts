@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { correlateObservation, type InteractionLike } from "./interaction";
+import { correlateObservation, correlateOperationEvent, type InteractionLike } from "./interaction";
 
 describe("UDAS interaction correlation", () => {
   const pending: InteractionLike = {
@@ -26,6 +26,21 @@ describe("UDAS interaction correlation", () => {
     const oldSession = { ...pending, sessionGeneration: 1 };
     expect(correlateObservation([oldSession], "RESPONSE", 42, 2))
       .toEqual({ outcome: "RESPONSE_UNMATCHED" });
+  });
+
+  it("correlates an Operation Event to the accepted Invoke instance in the same session", () => {
+    const accepted: InteractionLike = {
+      id: 7,
+      messageType: "REQUEST",
+      transactionId: 88,
+      outcome: "RESPONSE_MATCHED",
+      sessionGeneration: 3,
+      responseStatus: "ACCEPTED",
+      operationInstanceId: "AABBCCDDEEFF00112233445566778899"
+    };
+    expect(correlateOperationEvent([accepted], "AABBCCDDEEFF00112233445566778899", 3)).toBe(7);
+    expect(correlateOperationEvent([accepted], "AABBCCDDEEFF00112233445566778899", 4)).toBeUndefined();
+    expect(correlateOperationEvent([accepted], "00000000000000000000000000000000", 3)).toBeUndefined();
   });
 
   it("does not match an already completed request twice", () => {
