@@ -119,8 +119,8 @@
       "properties": {
         "type": {
           "type": "integer",
-          "minimum": 0,
-          "maximum": 65535
+          "minimum": 1,
+          "maximum": 32767
         },
         "value_hex": {
           "type": "string",
@@ -133,7 +133,8 @@
           "type": "string",
           "maxLength": 128
         }
-      }
+      },
+      "description": "type is the 15-bit Field ID; critical is encoded in bit 15 of the on-wire U16 Type."
     }
   }
 }
