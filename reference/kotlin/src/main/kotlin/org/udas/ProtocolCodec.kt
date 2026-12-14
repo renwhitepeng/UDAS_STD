@@ -126,13 +126,13 @@ object ProtocolCodec {
         val decoded = decodeTlvSequence(payload, type, true)
         validateMessageFields(type, decoded, transactionId)
         val header = ByteBuffer.allocate(HEADER_LENGTH).order(ByteOrder.LITTLE_ENDIAN)
-        header.put(1)
+        header.put(1.toByte())
         header.put(type.wire.toByte())
-        header.put(0)
+        header.put(0.toByte())
         header.put(HEADER_LENGTH.toByte())
         header.putShort(payload.size.toShort())
         header.putInt(transactionId.toInt())
-        header.putShort(0)
+        header.putShort(0.toShort())
         return header.array() + payload
     }
 
