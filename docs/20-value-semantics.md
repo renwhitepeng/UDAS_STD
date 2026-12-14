@@ -87,9 +87,9 @@ Schema 未明确的约束不得由厂商自行推断。
 
 | 资源类型 | Schema 定义 | 必须说明 |
 |---|---|---|
-| Property | value_schema | 当前值类型、单位、范围、分辨率、读写/订阅及状态版本 |
-| Operation | input_schema + result_schema | 参数、返回值、前置条件、幂等性、超时、取消和副作用 |
-| Event | payload_schema | 事件载荷、触发条件、序号、可靠性和时间戳语义 |
+| Property | value_schema | 当前值类型、读写/观察能力及适用的单位、范围和分辨率 |
+| Operation | input_schema + result_schema | 参数、返回值、执行模式、幂等性和超时；其他生命周期元数据按需声明 |
+| Event | payload_schema | 事件载荷、触发条件和基础 BEST_EFFORT 语义；序号/保留/补取仅用于可选可靠性扩展 |
 
 Operation 的进度载荷如有需要，应独立定义 progress_schema；不得把进度事件与最终结果混为一体。无参数/无结果也必须使用明确的空对象 Schema，不得依赖空字节串的隐式解释。
 
@@ -104,16 +104,7 @@ Operation 的进度载荷如有需要，应独立定义 progress_schema；不得
 
 当参数之间存在关系时，必须在机器可读 Schema 和文档中同时表达，例如 min_value <= max_value、start_time < end_time、模式字段决定其他参数是否必需。无法由单字段范围表达的约束必须定义稳定的错误映射。
 
-每个 Operation 还必须定义：
-
-- 前置状态和互斥关系；
-- 执行是否同步、异步及完成判定；
-- 副作用和失败后部分完成语义；
-- 是否幂等、request_token 去重规则；
-- 超时、取消和状态查询方式；
-- 执行频率/速率限制及冷却时间；
-- 成功响应中的实际应用值或 operation_instance_id；
-- 最大并发数、结果保留期和安全授权要求。
+每个 Operation 必须定义执行模式、幂等性和 timeout_ms；输入/结果 Schema 及安全要求也必须明确。前置状态、副作用、Request Token 去重、取消、异步状态查询、速率限制、最大并发和结果保留期仅在该资源确实提供相应行为时定义。成功响应中的 operation_instance_id 仅用于声明了异步实例跟踪的 Operation。
 
 ## 20.10 兼容性规则
 
@@ -165,4 +156,4 @@ UDAS 机器可读资源模型使用 JSON Schema Draft 2020-12 描述逻辑值约
 
 逻辑 `minimum`、`maximum`、`exclusiveMinimum`、`exclusiveMaximum`、`multipleOf` 作用于解码后的逻辑值。编码器必须验证逻辑值可按 wire type 和 scale 精确表示，再转换成线上值。若 wire type 为 I16 且 scale=1，则逻辑值 25.3 编码为 raw I16=253；若编码结果超出 I16 范围，必须拒绝。
 
-Operation 的 `security` 是正交维度对象，分别描述链路加密、链路认证、Bonding 和应用授权；不得将它们混为一个线性安全等级。Operation 的 `execution`、`idempotency`、`request_token_required`、`preconditions`、`effects`、`max_concurrent`、`rate_limit`、`timeout_ms`、`cancellable` 和 `result_retention_ms` 是行为契约，不是可选的厂商备注。
+Operation 的 `security` 是正交维度对象，分别描述链路加密、链路认证、Bonding 和应用授权；不得将它们混为一个线性安全等级。`execution`、`idempotency` 和 `timeout_ms` 是 Operation 的基础行为契约；`request_token_required`、`preconditions`、`effects`、`max_concurrent`、`rate_limit`、`cancellable` 和 `result_retention_ms` 是仅在启用相应行为时声明的可选契约。
