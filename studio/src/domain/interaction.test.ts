@@ -22,6 +22,12 @@ describe("UDAS interaction correlation", () => {
       .toEqual({ outcome: "RESPONSE_UNMATCHED" });
   });
 
+  it("never correlates a response across BLE session generations", () => {
+    const oldSession = { ...pending, sessionGeneration: 1 };
+    expect(correlateObservation([oldSession], "RESPONSE", 42, 2))
+      .toEqual({ outcome: "RESPONSE_UNMATCHED" });
+  });
+
   it("does not match an already completed request twice", () => {
     const completed = { ...pending, outcome: "RESPONSE_MATCHED" as const };
     expect(correlateObservation([completed], "RESPONSE", 42))
