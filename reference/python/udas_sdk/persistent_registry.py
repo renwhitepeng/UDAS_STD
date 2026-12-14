@@ -8,6 +8,7 @@ import sqlite3
 import tempfile
 import threading
 import zipfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -33,10 +34,14 @@ class PersistentPackageRegistry(PackageRegistry):
         self._initialize_database()
         self._restore()
 
+    @contextmanager
     def _connect(self):
         db = sqlite3.connect(self.database_path, timeout=15)
-        db.execute("PRAGMA foreign_keys=ON")
-        return db
+        try:
+            db.execute("PRAGMA foreign_keys=ON")
+            yield db
+        finally:
+            db.close()
 
     def _initialize_database(self):
         with self._connect() as db:
