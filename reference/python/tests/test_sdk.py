@@ -55,6 +55,16 @@ class MessageHeaderCompatibilityTests(unittest.TestCase):
 
 
 class ValueGoldenVectorTests(unittest.TestCase):
+    def test_float32_rounding_requires_declared_resolution(self):
+        exact_schema = {"type": "number", "x-udas-wire-type": "F32"}
+        with self.assertRaises(ProtocolError):
+            encode_value(exact_schema, 0.1)
+        resolved_schema = {
+            "type": "number", "x-udas-wire-type": "F32", "x-udas-resolution": 0.1
+        }
+        encoded = encode_value(resolved_schema, 0.1)
+        self.assertAlmostEqual(decode_value(resolved_schema, encoded), 0.1, places=6)
+
     def test_schema_value_encoding_golden_vectors(self):
         for vector in VALUE_VECTORS:
             with self.subTest(vector=vector["name"]):
