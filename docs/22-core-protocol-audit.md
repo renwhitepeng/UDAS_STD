@@ -392,3 +392,12 @@ The selected AGP/Gradle/JDK combination follows the Android Gradle Plugin compat
 - Added deterministic Swift unit tests for connection isolation/unregister, missing connections, unknown link facts, trusted fact propagation and non-inference of Bonding.
 - Added a macOS GitHub Actions job to run `swift test --package-path reference/ios`; the Android and platform-neutral core jobs remain separate.
 - The Swift adapter returns a normalized snapshot only. A production host still must bridge it to the UDAS runtime and preserve generation-guarded invalidation/revocation; no Kotlin/Swift bridge, iOS device runtime validation or physical BLE/SMP interoperability is claimed.
+
+
+## 26. Portable C firmware security adapter reference — 2026-12-14
+
+- Added a C99 platform security source contract and implementation under `reference/c/src/udas_platform_security.*`.
+- The adapter reads independent encryption, authenticated-link, Bonding, principal, credential and connection-generation facts through vendor-supplied trusted callbacks; missing callback/evidence returns source-unavailable and cannot authorize a protected operation.
+- Added independent Resource policy checks and an application authorizer callback that receives the connection handle and captured generation. Firmware must serialize security transitions against dispatch or revalidate generation at the handler commit boundary.
+- Added deterministic host tests for success, independent link/Bonding denials, credential expiry, application authorization denial and source failure; CI now compiles and runs these tests with strict C99 warnings-as-errors.
+- This is a portable C boundary reference only. MCU/RTOS target builds, vendor BLE stack bindings, hardware security behavior and physical BLE interoperability remain unverified.
