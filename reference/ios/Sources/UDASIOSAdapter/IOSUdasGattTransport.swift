@@ -75,6 +75,7 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
     private var connectCompletion: VoidCompletion?
     private var disconnectCompletion: VoidCompletion?
     private var notificationHandler: ((Data) -> Void)?
+    private var disconnectHandler: ((Error?) -> Void)?
     private var waitingForBluetoothPower = false
     private var connected = false
     private var closing = false
@@ -160,7 +161,7 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
         })
     }
 
-    public func disconnect(completion: @escaping VoidCompletion) {
+    /// Installs a lifecycle callback for remote or local disconnect. Callback runs on the private serial queue.\n    public func setDisconnectHandler(_ handler: ((Error?) -> Void)?) {\n        queue.async { self.disconnectHandler = handler }\n    }\n\n    public func disconnect(completion: @escaping VoidCompletion) {
         queue.async {
             guard let peripheral = self.peripheral else {
                 completion(.success(()))
@@ -284,6 +285,7 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
     }
 
     private func finishDisconnect(_ error: Error?) {
+        let hadPeripheral = peripheral != nil
         connectTimeoutWork?.cancel()
         connectTimeoutWork = nil
         connected = false
@@ -305,6 +307,7 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
             connectCompletion = nil
             completion(.failure(error ?? IOSUdasGattError.disconnected))
         }
+        if hadPeripheral { disconnectHandler?(error) }
     }
 
     // MARK: CBCentralManagerDelegate
