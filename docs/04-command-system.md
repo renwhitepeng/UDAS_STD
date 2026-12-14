@@ -35,7 +35,7 @@ UDAS 标准化的是资源如何表达和交互，不标准化资源代表什么
 
 ### Event
 
-必须定义事件标识、载荷 Schema 和触发条件。BEST_EFFORT 为基础交付，不要求序号、事件缓存、确认或补取；只有声明 SEQUENCED/REPLAYABLE 可选扩展时，才定义对应序号和恢复规则。
+Event 的 `resource_id` 是其稳定标识，必须定义 `payload_schema`。其业务触发条件由厂商扩展文档说明；当前核心 Device Model Schema 不定义独立 trigger 字段。BEST_EFFORT 为基础交付，不要求序号、事件缓存、确认或补取；只有声明 SEQUENCED/REPLAYABLE 可选扩展时，才定义对应序号和恢复规则。
 
 ## 4.4 标识符与线上编码
 
