@@ -7,6 +7,7 @@ from .client import RemoteError, ResourceClient, ResourceEvent, ResourceResponse
 from .runtime import DeviceRuntime, RuntimeState
 from .transport import TransportAdapter, TransportError
 from .async_transport import AsyncTransportAdapter, AsyncTransportError
+from .async_runtime import AsyncDeviceRuntime
 from .device_model import DeviceModel
 from .server import OperationAccepted, PropertyBinding, PropertyReadResult, PropertyWriteResult, ResourceError, ResourceServer
 from .value_codec import decode_value, encode_value, validate_wire_schema
@@ -21,7 +22,7 @@ from .ble_fragmentation import FragmentError, FragmentReassembler, fragment_mess
 from .ble_gatt_transport import BleGattProfile, BleGattTransportAdapter
 
 __all__ = [
-    "AsyncTransportAdapter", "AsyncTransportError", "BleGattProfile", "BleGattTransportAdapter", "FragmentError", "FragmentReassembler", "fragment_message", "DeviceModel", "DeviceRuntime", "RuntimeState", "DeviceDescriptor", "DeviceDiscovery", "PackageResolution", "PackageResolver", "RuntimeManager", "DiagnosticTrace", "TracingTransportAdapter", "TransportAdapter", "TransportError", "IntegrationPackage", "PackageRegistry", "PersistentPackageRegistry", "evaluate_package_compatibility", "FieldID", "Message", "MessageType", "ProtocolError",
+    "AsyncDeviceRuntime", "AsyncTransportAdapter", "AsyncTransportError", "BleGattProfile", "BleGattTransportAdapter", "FragmentError", "FragmentReassembler", "fragment_message", "DeviceModel", "DeviceRuntime", "RuntimeState", "DeviceDescriptor", "DeviceDiscovery", "PackageResolution", "PackageResolver", "RuntimeManager", "DiagnosticTrace", "TracingTransportAdapter", "TransportAdapter", "TransportError", "IntegrationPackage", "PackageRegistry", "PersistentPackageRegistry", "evaluate_package_compatibility", "FieldID", "Message", "MessageType", "ProtocolError",
     "OperationAccepted", "PropertyBinding", "PropertyReadResult", "PropertyWriteResult", "ProtocolInfo", "RemoteError", "ResourceClient", "ResourceError", "ResourceEvent", "ResourceServer",
     "ResourceKind", "ResourceResponse", "ResultStatus", "TLVField",
     "ResourceSecurityPolicy", "SecurityContext", "SecurityContextStore", "SecurityPolicyError", "PlatformSecurityAdapterManager",
