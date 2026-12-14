@@ -542,7 +542,9 @@ async fn ble_gatt_subscribe(app: AppHandle, state: tauri::State<'_, BleHostState
         } else {
             Some(peripheral.notifications().await.map_err(|e| format!("open GATT notification stream: {e}"))?)
         };
-        peripheral.subscribe(&characteristic).await.map_err(|e| format!("subscribe to GATT characteristic: {e}"))?;
+        tokio::time::timeout(std::time::Duration::from_secs(10), peripheral.subscribe(&characteristic)).await
+            .map_err(|_| "GATT subscription timed out after 10 seconds".to_string())?
+            .map_err(|e| format!("subscribe to GATT characteristic: {e}"))?;
         state.subscriptions.lock().await.entry(device_id.clone()).or_default().insert(characteristic_uuid.to_ascii_lowercase());
         if let Some(mut notifications) = stream.take() {
             use futures_util::StreamExt;
@@ -573,7 +575,9 @@ async fn ble_gatt_unsubscribe(state: tauri::State<'_, BleHostState>, device_id: 
         use btleplug::api::Peripheral as _;
         let peripheral = state.connections.lock().await.get(&device_id).cloned().ok_or("device is not connected")?;
         let characteristic = peripheral.characteristics().into_iter().find(|c| c.uuid.to_string().eq_ignore_ascii_case(&characteristic_uuid)).ok_or("GATT characteristic not found")?;
-        peripheral.unsubscribe(&characteristic).await.map_err(|e| format!("unsubscribe from GATT characteristic: {e}"))?;
+        tokio::time::timeout(std::time::Duration::from_secs(10), peripheral.unsubscribe(&characteristic)).await
+            .map_err(|_| "GATT unsubscription timed out after 10 seconds".to_string())?
+            .map_err(|e| format!("unsubscribe from GATT characteristic: {e}"))?;
         let mut subscriptions = state.subscriptions.lock().await;
         if let Some(active) = subscriptions.get_mut(&device_id) {
             active.remove(&characteristic_uuid.to_ascii_lowercase());
