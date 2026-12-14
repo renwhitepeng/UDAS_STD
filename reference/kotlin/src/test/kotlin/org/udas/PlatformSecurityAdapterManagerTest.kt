@@ -147,4 +147,37 @@ class PlatformSecurityAdapterManagerTest {
         assertNull(store.snapshot())
     }
 
+
+    @Test
+    fun ownershipChangeAndFactoryResetRejectInFlightSnapshots() {
+        listOf("ownership", "factory-reset").forEach { transition ->
+            val enteredSource = CountDownLatch(1)
+            val releaseSource = CountDownLatch(1)
+            val manager = PlatformSecurityAdapterManager(
+                PlatformSecuritySource {
+                    enteredSource.countDown()
+                    check(releaseSource.await(2, TimeUnit.SECONDS))
+                    SecurityContext(linkEncrypted = true, principalId = "old-owner")
+                }
+            )
+            val store = manager.onConnectionEstablished("global-transition-race")
+            val result = AtomicReference<Boolean>()
+            val worker = Thread { result.set(manager.refresh("global-transition-race")) }
+            worker.start()
+            assertTrue(enteredSource.await(2, TimeUnit.SECONDS))
+
+            if (transition == "ownership") {
+                assertEquals(1, manager.onOwnershipChanged())
+            } else {
+                assertEquals(1, manager.onFactoryReset())
+            }
+            releaseSource.countDown()
+            worker.join(2000)
+
+            assertFalse(result.get())
+            assertNull(store.snapshot())
+        }
+    }
+
+
 }
