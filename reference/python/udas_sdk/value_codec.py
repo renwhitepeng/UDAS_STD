@@ -71,6 +71,8 @@ def validate_wire_schema(schema, path="$", allow_utf8_json=False):
     elif logical_type in ("integer", "number"):
         if wire_type not in set(UNSIGNED) | set(SIGNED) | set(FLOATS):
             raise ProtocolError(f"{path}: numeric Schema requires a numeric wire type")
+        if logical_type == "integer" and wire_type in FLOATS:
+            raise ProtocolError(f"{path}: integer Schema cannot use a floating wire type")
         if logical_type == "number" and wire_type in set(UNSIGNED) | set(SIGNED) and "x-udas-scale" not in schema:
             raise ProtocolError(f"{path}: fixed-point number requires x-udas-scale")
     else:
@@ -169,6 +171,9 @@ def _decode_primitive(schema, raw):
 
 def _encode_array(schema, value):
     items_schema = schema["items"]
+    maximum = schema.get("maxItems", schema.get("x-udas-max-items"))
+    if len(value) > maximum:
+        raise ProtocolError("array exceeds maxItems")
     if len(value) > 0xFFFF:
         raise ProtocolError("array element count exceeds U16")
     output = bytearray(struct.pack("<H", len(value)))
