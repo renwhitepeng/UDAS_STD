@@ -473,6 +473,18 @@ async fn ble_disconnect(
     }
 }
 
+fn gatt_write_payload_limit(mtu: u16) -> usize {
+    mtu.saturating_sub(3) as usize
+}
+
+fn validate_gatt_write_payload(value_len: usize, mtu: u16) -> Result<(), String> {
+    let limit = gatt_write_payload_limit(mtu);
+    if value_len > limit {
+        return Err(format!("payload is {value_len} bytes; negotiated ATT MTU {mtu} permits at most {limit} bytes for Write Request. Raw GATT writes are not fragmented automatically."));
+    }
+    Ok(())
+}
+
 #[derive(Serialize, Clone)]
 struct BleNotificationEvent {
     device_id: String,
@@ -506,10 +518,7 @@ async fn ble_gatt_write(state: tauri::State<'_, BleHostState>, device_id: String
         let characteristic = peripheral.characteristics().into_iter().find(|c| c.uuid.to_string().eq_ignore_ascii_case(&characteristic_uuid)).ok_or("GATT characteristic not found")?;
         if !characteristic.properties.contains(CharPropFlags::WRITE) { return Err("GATT characteristic does not support Write Request".into()); }
         let mtu = peripheral.mtu();
-        let max_payload = mtu.saturating_sub(3) as usize;
-        if value.len() > max_payload {
-            return Err(format!("payload is {} bytes; negotiated ATT MTU {} permits at most {} bytes for Write Request. Raw GATT writes are not fragmented automatically.", value.len(), mtu, max_payload));
-        }
+        validate_gatt_write_payload(value.len(), mtu)?;
         tokio::time::timeout(std::time::Duration::from_secs(10), peripheral.write(&characteristic, &value, WriteType::WithResponse)).await
             .map_err(|_| "GATT Write Request timed out after 10 seconds".to_string())?
             .map_err(|e| format!("GATT Write Request failed: {e}"))
@@ -650,6 +659,15 @@ mod tests {
         assert!(migrate_session_db(&mut conn).unwrap_err().contains("newer than supported"));
         let version: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0)).unwrap();
         assert_eq!(version, SESSION_DB_SCHEMA_VERSION + 1);
+    }
+
+    #[test]
+    fn gatt_write_payload_respects_negotiated_att_mtu() {
+        assert_eq!(gatt_write_payload_limit(23), 20);
+        assert!(validate_gatt_write_payload(20, 23).is_ok());
+        assert!(validate_gatt_write_payload(21, 23).unwrap_err().contains("permits at most 20"));
+        assert_eq!(gatt_write_payload_limit(2), 0);
+        assert!(validate_gatt_write_payload(1, 2).is_err());
     }
 
     #[test]
