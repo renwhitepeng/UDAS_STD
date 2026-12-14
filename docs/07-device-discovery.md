@@ -33,7 +33,7 @@
 | 标识 | 目的 | 要求 |
 |---|---|---|
 | Vendor ID | 厂商命名空间 | 使用标准注册或 UDAS 注册治理流程 |
-| Device Type ID | 标准设备类别 | 稳定、可版本化 |
+| Device Type ID | 设备类型描述标识 | 稳定、可版本化；当前不由 UDAS 穷举设备类别，也不得代替 Capability/Resource 判断具体功能 |
 | Model ID | 厂商产品型号 | 不承担唯一设备身份功能 |
 | Device Instance ID | 单台设备实例 | 需评估隐私与可追踪风险 |
 | Protocol/Profile Version | 协议兼容性 | 不得用固件版本替代 |
