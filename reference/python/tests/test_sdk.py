@@ -304,7 +304,7 @@ class ResourceClientTests(unittest.TestCase):
         resource_id = "org.udas.property.temperature"
         frame = encode_message(MessageType.RESPONSE, 7, [
             TLVField(FieldID.RESOURCE_ID, b"org.udas.property.other"),
-            TLVField(FieldID.RESULT_STATUS, b"\\x03"),
+            TLVField(FieldID.RESULT_STATUS, b"\x03"),
             TLVField(FieldID.RESULT, encode_value(SENSOR.schema_for(resource_id, "value"), 22.5)),
         ])
         with self.assertRaises(ProtocolError):
