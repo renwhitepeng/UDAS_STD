@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -36,7 +35,7 @@ class ReferenceParityTest {
             if (vector.path("valid").asBoolean()) {
                 assertDoesNotThrow({ ProtocolCodec.decodeMessage(raw) }, name)
             } else {
-                assertThrows<ProtocolException>(name) { ProtocolCodec.decodeMessage(raw) }
+                assertThrows(ProtocolException::class.java) { ProtocolCodec.decodeMessage(raw) }
             }
         }
     }
@@ -51,7 +50,7 @@ class ReferenceParityTest {
                 val info = assertDoesNotThrow({ ProtocolCodec.parseProtocolInfo(raw) }, name)
                 assertEquals(vector.path("base_compatible").asBoolean(), info.baseCompatible, name)
             } else {
-                assertThrows<ProtocolException>(name) { ProtocolCodec.parseProtocolInfo(raw) }
+                assertThrows(ProtocolException::class.java) { ProtocolCodec.parseProtocolInfo(raw) }
             }
         }
     }
@@ -104,6 +103,6 @@ class ReferenceParityTest {
             "bad":{"type":"boolean","x-udas-wire-type":"U8","x-udas-false":0,"x-udas-true":1,"x-udas-member-id":32767}
           }
         }""")
-        assertThrows<ProtocolException> { ValueCodec.validateWireSchema(schema) }
+        assertThrows(ProtocolException::class.java) { ValueCodec.validateWireSchema(schema) }
     }
 }
