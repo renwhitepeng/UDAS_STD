@@ -44,7 +44,7 @@ and must not deliver late callbacks from the old generation.
 | Platform | Native implementation shape | Required execution model |
 |---|---|---|
 | Android | Kotlin `UdasGattIo` adapter over BluetoothGatt callbacks | Current reference uses CompletableFuture plus main-looper GATT serialization; a coroutine facade may wrap it without changing callback/serialization guarantees |
-| iOS | Swift adapter over CBCentralManager/CBPeripheral delegates | async/await continuations or actor-isolated state; serialize per-peripheral operations |
+| iOS | Swift callback-based adapter over CBCentralManager/CBPeripheral delegates | private serial DispatchQueue owns state; serialize per-peripheral operations; never block CoreBluetooth delegate queue |
 | Windows | WinRT GATT async APIs or an asyncio BLE backend | await native operations; serialize per-device GATT transactions |
 
 Each platform adapter must define cancellation behavior for connect, discovery,
