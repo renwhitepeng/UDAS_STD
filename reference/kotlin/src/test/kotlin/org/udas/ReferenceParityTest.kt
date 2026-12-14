@@ -352,4 +352,29 @@ class ReferenceParityTest {
         assertTrue(transport.disconnected)
     }
 
+    @Test
+    fun gattSessionCloseDuringInitializationCannotReturnToReady() {
+        class DelayedGattIo : UdasGattIo {
+            val connect = CompletableFuture<Void>()
+            override fun connectAndDiscover(): CompletableFuture<Void> = connect
+            override fun negotiatedMtu(): Int = 23
+            override fun readProtocolInfo(): CompletableFuture<ByteArray> =
+                CompletableFuture.completedFuture("0108010001000010".chunked(2).map { it.toInt(16).toByte() }.toByteArray())
+            override fun writeControlPoint(value: ByteArray, withResponse: Boolean): CompletableFuture<Void> =
+                CompletableFuture<Void>().also { it.complete(null) }
+            override fun setDataNotificationListener(listener: ((ByteArray) -> Unit)?) = Unit
+            override fun disconnect(): CompletableFuture<Void> =
+                CompletableFuture<Void>().also { it.complete(null) }
+        }
+        val transport = DelayedGattIo()
+        val session = UdasGattSession(transport)
+        val initialization = session.initialize()
+        assertEquals(UdasSessionState.INITIALIZING, session.state)
+        session.close().join()
+        assertEquals(UdasSessionState.DISCONNECTED, session.state)
+        transport.connect.complete(null)
+        assertThrows(java.util.concurrent.CompletionException::class.java) { initialization.join() }
+        assertEquals(UdasSessionState.DISCONNECTED, session.state)
+    }
+
 }
