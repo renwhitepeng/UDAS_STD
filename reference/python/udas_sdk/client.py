@@ -74,6 +74,8 @@ class ResourceClient:
         arguments = encode_value(resource["value_schema"], value)
         fields = self._request_fields(ResourceKind.PROPERTY, resource_id, arguments)
         if expected_state_version is not None:
+            if not resource.get("state_versioned", False):
+                raise ProtocolError("expected_state_version requires a state_versioned Property")
             if not 0 <= expected_state_version <= 0xFFFFFFFF:
                 raise ProtocolError("expected_state_version must fit U32")
             fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", expected_state_version)))
@@ -137,6 +139,8 @@ class ResourceClient:
                                     state_version=struct.unpack("<I", state_version.value)[0] if state_version else None)
 
         if resource["kind"] == "operation":
+            if action != "invoke":
+                raise ProtocolError("Operation response action must be invoke")
             execution = resource["execution"]
             instance = message.fields.get(10)
             if instance is not None and execution != "asynchronous":
