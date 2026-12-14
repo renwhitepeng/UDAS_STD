@@ -27,7 +27,7 @@
 4. 双方确认会话参数后进入 SESSION_READY。握手前不得发送设备业务 Request。
 5. 设备能力清单在会话就绪后读取；Protocol Info 仅用于最小引导，不替代能力发现。
 
-SESSION_HELLO 与 SESSION_ACCEPT 必须使用 CONTROL 消息，Transaction ID 为 0。具体 Control Opcode 和字段 ID 由注册表分配；本文不临时占用全局 TLV 编号。
+SESSION_HELLO 与 SESSION_ACCEPT 必须使用 CONTROL 消息，Transaction ID 为 0。Control Opcode 和字段 ID 的候选值见 [第 17 章注册表](17-field-and-control-registry.md)。
 
 ## 15.4 协商参数
 
