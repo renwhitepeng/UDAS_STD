@@ -388,6 +388,13 @@ class ResourceServerTests(unittest.TestCase):
 
 
 class ProtocolInfoTests(unittest.TestCase):
+    def test_message_decoder_rejects_unsupported_protocol_major(self):
+        frame = bytearray(ResourceClient.build_model_read(200))
+        frame[0] = 2
+        with self.assertRaises(ProtocolError):
+            decode_message(frame)
+
+
     def test_protocol_info_v1_and_base_compatibility(self):
         info = parse_protocol_info(bytes.fromhex("0108010001000010"))
         self.assertTrue(info.base_compatible)
