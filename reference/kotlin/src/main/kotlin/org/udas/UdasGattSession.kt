@@ -61,6 +61,10 @@ class UdasGattSession(
             try {
                 synchronized(this) {
                     if (state != UdasSessionState.INITIALIZING) {
+                        runCatching {
+                            transport.setDataNotificationListener(null)
+                            transport.disconnect()
+                        }
                         throw ProtocolException("session initialization was cancelled by connection shutdown")
                     }
                     val info = ProtocolCodec.parseProtocolInfo(raw)
