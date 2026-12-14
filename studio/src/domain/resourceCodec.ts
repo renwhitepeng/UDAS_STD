@@ -129,6 +129,22 @@ function validateLogicalValue(value: unknown, schema: JsonSchema, path: string):
   }
 }
 
+function validateJsonSchemaValue(value: unknown, schema: JsonSchema, path: string, depth = 0): void {
+  if (depth > MAX_DEPTH) fail("NESTING_LIMIT", path + " JSON Schema 嵌套超过限制。");
+  validateLogicalValue(value, schema, path);
+  if (schema.type === "object") {
+    if (!value || typeof value !== "object" || Array.isArray(value)) fail("VALUE_TYPE", path + " 必须是 object。");
+    const objectValue = value as Record<string, unknown>;
+    const properties = schema.properties ?? {};
+    for (const key of schema.required ?? []) if (!(key in objectValue)) fail("REQUIRED_FIELD", path + " 缺少必需成员 " + key + "。");
+    if (schema.additionalProperties === false) for (const key of Object.keys(objectValue)) if (!(key in properties)) fail("UNKNOWN_MEMBER", path + " 包含未声明成员 " + key + "。");
+    for (const [key, childValue] of Object.entries(objectValue)) { const childSchema = properties[key]; if (childSchema) validateJsonSchemaValue(childValue, childSchema, path + "." + key, depth + 1); }
+  } else if (schema.type === "array") {
+    if (!Array.isArray(value) || !schema.items) fail("VALUE_TYPE", path + " 必须是带 items Schema 的数组。");
+    for (let index = 0; index < value.length; index += 1) validateJsonSchemaValue(value[index], schema.items, path + "[" + index + "]", depth + 1);
+  }
+}
+
 function encodeValue(value: unknown, schema: JsonSchema, depth: number, path: string): number[] {
   if (depth > MAX_DEPTH) fail("NESTING_LIMIT", "Schema 嵌套超过 Studio 当前安全上限。");
   const wireType = String(schema["x-udas-wire-type"] ?? "");
@@ -212,6 +228,7 @@ function encodeValue(value: unknown, schema: JsonSchema, depth: number, path: st
       return value as number[];
     }
     case "UTF8_JSON": {
+      validateJsonSchemaValue(value, schema, path);
       const encoded = Array.from(new TextEncoder().encode(JSON.stringify(value)));
       if (encoded.length > Number(schema["x-udas-max-bytes"] ?? MAX_VALUE_BYTES)) fail("VALUE_LENGTH", `${path} UTF8_JSON 超过字节上限。`);
       return encoded;
