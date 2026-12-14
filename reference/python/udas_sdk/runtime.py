@@ -135,11 +135,13 @@ class DeviceRuntime:
                         f"UDAS request timed out; result may be unknown (Transaction ID {transaction_id})"
                     )
                 try:
-                    response = queue.get(timeout=remaining)
+                        response = queue.get(timeout=remaining)
                 except Empty as exc:
                     raise TimeoutError(
                         f"UDAS request timed out; result may be unknown (Transaction ID {transaction_id})"
                     ) from exc
+                if isinstance(response, Exception):
+                    raise TransportError(f"transport disconnected while request was in flight: {response}")
                 message = decode_message(response)
                 if message.message_type != MessageType.RESPONSE:
                     raise ProtocolError("pending request received a non-RESPONSE message")
@@ -193,7 +195,7 @@ class DeviceRuntime:
             self.model = None
             self.resource_client = None
         for queue in pending:
-            queue.put(b"")
+            queue.put(TransportError(str(reason or "connection closed")))
         if self.security_context_store is not None:
             self.security_context_store.invalidate()
         self._set_state(RuntimeState.FAILED)
