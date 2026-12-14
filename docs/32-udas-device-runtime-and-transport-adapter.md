@@ -109,3 +109,55 @@ Runtime 不从 UDAS 报文或设备声明中推导本地安全状态。Transport
 - 多平台真机互操作测试。
 
 该 MVP 证明 SDK 的通用资源调用路径可在抽象传输上运行，不构成 BLE 真机互操作或 UDAS 认证结论。
+
+
+## 10. Discovery、UIP 自动匹配与多设备 Runtime 管理
+
+Python SDK 新增 `DeviceDescriptor`、`DeviceDiscovery`、`PackageResolver` 和 `RuntimeManager`。
+
+- `DeviceDiscovery` 只规范化平台扫描适配器返回的设备信息，并按 device_id 去重；它本身不调用操作系统 BLE API。
+- `DeviceDescriptor` 必须包含设备 ID、厂商 ID、型号 ID、平台/承载及从可信设备信息读取的 UDAS Profile/Protocol 版本。设备身份不能由 UIP 反向推断。
+- `PackageResolver` 按 publisher.vendor_id + product.model_numbers 精确匹配，并且只接受 Registry 已显式激活的版本；不按版本号自动挑最新包。
+- 多个不同 package_id 命中同一设备身份时拒绝自动选择；无活动版本、固件不兼容、SDK/Profile/Protocol 不兼容或事实不足（INDETERMINATE）均阻止连接。
+- `RuntimeManager` 管理多台设备的 Runtime 实例，连接成功后才登记，失败时清理临时 Runtime；支持单设备断开、全部断开及连接列表。
+- `transport_factory(descriptor)` 由宿主提供，负责返回具体平台的 TransportAdapter。Android/iOS/Windows 扫描、GATT 读取和连接仍属于平台适配器实现范围。
+
+示例：
+
+```python
+from udas_sdk import (
+    DeviceDiscovery, RuntimeManager, PersistentPackageRegistry,
+    DiagnosticTrace,
+)
+
+discovery = DeviceDiscovery(platform_scanner.scan)
+devices = discovery.scan(timeout=8.0)
+trace = DiagnosticTrace(capacity=4000, capture_raw=False)
+registry = PersistentPackageRegistry("./udas-package-store", allow_unsigned=True)
+manager = RuntimeManager(
+    registry,
+    transport_factory=lambda descriptor: platform_transport_factory(descriptor),
+    model_schema="schemas/device-model.schema.json",
+    sdk_version="0.1.0",
+    trace=trace,
+)
+
+runtime = manager.connect(devices[0])
+try:
+    temperature = runtime.property_read("org.udas.property.temperature")
+finally:
+    manager.disconnect(devices[0].device_id)
+
+diagnostics = trace.snapshot(device_id=devices[0].device_id)
+```
+
+诊断说明：
+
+- `DiagnosticTrace` 是有界线程安全记录器，默认不记录原始负载；只有显式 `capture_raw=True` 才保存 HEX。
+- `TracingTransportAdapter` 记录 Transport CONNECT/TX/RX/DISCONNECT 与错误；TX ACCEPTED 仅代表底层写接口接受，不代表 UDAS 业务完成。
+- 日志 detail 不应写入凭据、密钥或未经脱敏的个人数据。生产宿主还应配置文件权限、保留期限和导出脱敏策略。
+- 本版没有声称提供跨平台 BLE Scanner/GATT Adapter，也没有将协议日志伪装成设备端 Trace。
+
+## 11. 当前成熟度与剩余平台工作
+
+通用 Python 层已提供发现结果契约、确定性 UIP Resolver、多设备 Runtime Manager 和基础 Transport Trace。剩余平台工作包括 Android/iOS/Windows 原生 BLE Scanner/Transport 实现、连接前可信 Protocol Info 读取、真实设备身份验证、MTU/分片、Notify 订阅及真机互操作。只有平台 Adapter 和硬件证据通过后，才能宣称对应平台设备接入完成。
