@@ -469,7 +469,7 @@ The current optional Power convention is:
 
 A vendor device model MAY reference this UDAS-owned capability when the device implements the convention. The vendor MUST NOT redefine its meaning, schema or identifier. A device without the capability need not advertise it. Vendor-specific features remain under the vendor's own namespace and MUST use the normal Property/Operation/Event model.
 
-The proposed well-known model resource `org.udas.core.device_model` is a protocol bootstrap convention, not a vendor business capability. Its current wire proposal is `UTF8_JSON`, with a 4000-octet document bound inside a 4096-octet logical message; these bounds remain provisional pending golden-vector, MCU, Android and iOS validation.
+Every device conforming to the UDAS BLE Base Profile MUST expose the well-known model bootstrap Property `org.udas.core.device_model`. It is a protocol bootstrap convention, not a vendor business capability. Its current wire proposal is `UTF8_JSON`, with a 4000-octet document bound inside a 4096-octet logical message; these bounds remain provisional pending golden-vector, MCU, Android and iOS validation.
 
 The implementation goal is to reuse one transport adapter, codec, model parser and resource client across device categories. A vendor package describes product differences as data; it MUST NOT require a product-specific protocol parser when the existing model can express the behavior.
 
