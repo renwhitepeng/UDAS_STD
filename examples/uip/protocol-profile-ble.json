@@ -1,0 +1,7 @@
+{
+  "profile_id": "org.udas.ble",
+  "profile_version": "1.0",
+  "protocol_version": "1.0",
+  "transport": "ble",
+  "description": "Reference BLE transport profile metadata for UIP packaging examples."
+}
