@@ -147,6 +147,16 @@ function App() {
 
 
   useEffect(() => {
+    const expiryTimer = window.setInterval(() => {
+      if (reassemblerRef.current.expire(Date.now())) {
+        const id = Date.now();
+        setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "WARN", category: "PROTOCOL", message: "UDAS BLE 分片重组超时，已释放未完成消息缓存", code: "FRAGMENT_TIMEOUT" }, ...old].slice(0, 500));
+      }
+    }, 1000);
+    return () => window.clearInterval(expiryTimer);
+  }, []);
+
+  useEffect(() => {
     let unlisten: (() => void) | undefined;
     let disposed = false;
     listen<BleNotificationEvent>("udas://ble-notification", (event) => {
