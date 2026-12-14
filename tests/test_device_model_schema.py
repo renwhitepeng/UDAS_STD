@@ -92,18 +92,18 @@ class DeviceModelSchemaTests(unittest.TestCase):
             "type": "object",
             "x-udas-wire-type": "NESTED_TLV",
             "properties": {
-                "first": {"type": "boolean", "x-udas-wire-type": "U8", "x-udas-false": 0, "x-udas-true": 1, "x-udas-field-id": 1},
-                "second": {"type": "boolean", "x-udas-wire-type": "U8", "x-udas-false": 0, "x-udas-true": 1, "x-udas-field-id": 1}
+                "first": {"type": "boolean", "x-udas-wire-type": "U8", "x-udas-false": 0, "x-udas-true": 1, "x-udas-member-id": 1},
+                "second": {"type": "boolean", "x-udas-wire-type": "U8", "x-udas-false": 0, "x-udas-true": 1, "x-udas-member-id": 1}
             }
         }
-        self.assertTrue(any("duplicate x-udas-field-id" in e for e in validate_wire_schema(schema)))
+        self.assertTrue(any("duplicate x-udas-member-id" in e for e in validate_wire_schema(schema)))
 
     def test_unknown_nested_member_can_be_noncritical(self):
         schema = {
             "type": "object",
             "x-udas-wire-type": "NESTED_TLV",
             "properties": {
-                "value": {"type": "string", "x-udas-wire-type": "UTF8", "x-udas-max-bytes": 16, "x-udas-field-id": 1, "x-udas-critical": False}
+                "value": {"type": "string", "x-udas-wire-type": "UTF8", "x-udas-max-bytes": 16, "x-udas-member-id": 1, "x-udas-critical": False}
             }
         }
         self.assertEqual(validate_wire_schema(schema), [])
