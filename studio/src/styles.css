@@ -158,3 +158,5 @@
 .resource-security span, .resource-security small { color: #9bb0b7; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
 .resource-preview { display: grid; gap: 8px; padding: 10px; border: 1px solid #3a5962; border-radius: 5px; background: #13252d; }
 @media (max-width: 850px) { .resource-interaction-grid { grid-template-columns: 1fr; } }
+
+.interaction-state small { display: block; margin-top: 3px; color: #9db4bc; font-size: 9px; font-weight: 400; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; max-width: 320px; }
