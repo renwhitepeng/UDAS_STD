@@ -18,22 +18,19 @@ Property Write 的响应必须区分拒绝、已接受和已应用。若写入�
 
 ## 13.3 Operation
 
-Operation 表示有明确生命周期的设备动作。定义必须包括 input_schema、result_schema、可选 progress_schema、execution、preconditions、effects、security、idempotency、request_token_required、max_concurrent、rate_limit、timeout_ms、cancellable、result_retention_ms 及部分副作用语义。同步/异步、并发、频率限制和副作用必须机器可读声明。
+Operation 表示通过通用 REQUEST/RESPONSE 调用的设备动作。最小定义必须包括 input_schema、result_schema、execution（同步或异步）以及适用的安全和幂等语义。只有实际需要时才声明 progress_schema、preconditions、effects、request_token_required、max_concurrent、rate_limit、timeout_ms、cancellable、result_retention_ms 等高级元数据；未声明的高级元数据不得被解释为设备支持相应机制。
 
-异步操作先返回 ACCEPTED，并分配稳定 operation_instance_id；进度和最终结果通过 Event 发布，或由状态查询取得。客户端超时后不得仅凭 Transaction ID 重发非幂等操作。
+同步 Operation 通过对应 RESPONSE 返回最终结果。异步 Operation 仅在设备模型明确声明时使用 ACCEPTED、operation_instance_id，以及进度/完成 Event 或状态资源。不得要求只支持同步操作的设备实现操作实例跟踪。
 
-推荐请求去重 token 为 128-bit 随机值。设备在声明的去重窗口内，将相同 token、资源和参数视为同一逻辑调用；同 token 不同参数必须拒绝。去重窗口及持久化范围由设备能力声明。Token 用于幂等去重，Transaction ID 仅用于当前会话响应关联，两者不可混用。
+Request Token 是可选机制，仅当资源明确要求跨重试去重时使用。启用时，设备必须定义 Token 的作用域、去重窗口和重复参数处理；相同 Token 对应不同资源或参数必须拒绝。Transaction ID 始终只负责当前会话内 Request/Response 关联，不替代 Request Token。
 
 ## 13.4 Event
 
-Event 表示设备主动发生的事实，不是可写属性。每项 Event 必须定义 payload_schema、触发条件、sequence_scope、reliability、replay_supported、retention_count/retention_ms 和 timestamp_quality。
+Event 表示设备主动发布的事实，不是可写属性。每项 Event 必须定义 payload_schema 和触发条件。BEST_EFFORT 是基础事件交付方式，允许丢失，不要求序号、事件缓存、确认或补取机制；需要恢复当前状态时，Controller 可读取对应 Property。
 
-建议可靠性等级：
-- BEST_EFFORT：允许丢失；可通过状态读取恢复当前状态。
-- SEQUENCED：带单调序号，可检测缺口，不保证历史补取。
-- REPLAYABLE：保留有限事件日志，支持按序号补取，必须声明保留深度和过期行为。
+只有声明 SEQUENCED 或 REPLAYABLE 等可靠性扩展时，才需要定义 sequence_scope、序号、epoch/stream 标识及相关恢复语义。REPLAYABLE 还必须声明有限保留策略、补取方式和缓存过期行为。timestamp_quality 在事件确实携带时间戳时声明。基础设备不得因支持普通 Event 而被要求实现事件历史存储。
 
-Event Sequence 候选为 U32，按设备实例的事件流递增并允许回绕；比较使用模数序列规则，未确认窗口不得达到 2^31。设备重启导致序号复位时，必须递增 event_epoch 或生成新的事件流标识。此方案须经重启、回绕和断连测试验证。
+事件序号、回绕、重启后的 epoch 和确认策略属于可选可靠性扩展；其具体线缆语义必须在相应扩展规范与测试中定义后方可声明支持。
 
 ## 13.5 Capability
 
@@ -43,7 +40,7 @@ Capability 描述设备实际实现的资源集合、可选特性、约束和依
 
 ## 13.6 状态一致性
 
-Property 当前值与 Event 历史不是同一概念。Event 可用于增量更新，Property Read 用于重新同步。设备必须声明状态版本作用域和递增规则。检测到事件序号缺口后，Controller 应按资源策略重新读取相关 Property 或请求补取。
+Property 当前值与 Event 历史不是同一概念。基础 Event 允许丢失；Controller 可通过 Property Read 获取当前状态。只有资源声明状态版本、SEQUENCED 或 REPLAYABLE 等可选机制时，才适用相应的版本比较、缺口检测、重同步或历史补取规则。不得要求所有设备为普通 Event 实现序号持久化或事件缓存。
 
 ## 13.7 模型演进
 
