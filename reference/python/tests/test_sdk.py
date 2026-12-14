@@ -15,6 +15,39 @@ CLIMATE_PACKAGE = json.loads((ROOT / "examples/vendor-extension-climate.json").r
 CLIMATE = DeviceModel.from_json(CLIMATE_PACKAGE["device_model"], MODEL_SCHEMA)
 
 
+class DeviceModelBootstrapTests(unittest.TestCase):
+    def test_bootstrap_response_loads_model_without_handshake(self):
+        bootstrap_schema = {"type": "object", "x-udas-wire-type": "UTF8_JSON"}
+        result = encode_value(bootstrap_schema, SENSOR.document, allow_utf8_json=True)
+        frame = encode_message(MessageType.RESPONSE, 77, [
+            TLVField(FieldID.RESOURCE_ID, b"org.udas.core.device_model"),
+            TLVField(FieldID.RESULT_STATUS, b"\\x03"),
+            TLVField(FieldID.RESULT, result),
+        ])
+        loaded = DeviceModel.from_bootstrap_response(frame, MODEL_SCHEMA, 77)
+        self.assertEqual(set(loaded.resources), set(SENSOR.resources))
+
+    def test_bootstrap_document_limit_is_enforced(self):
+        bootstrap_schema = {"type": "object", "x-udas-wire-type": "UTF8_JSON"}
+        result = encode_value(bootstrap_schema, SENSOR.document, allow_utf8_json=True)
+        frame = encode_message(MessageType.RESPONSE, 78, [
+            TLVField(FieldID.RESULT_STATUS, b"\\x03"),
+            TLVField(FieldID.RESULT, result),
+        ])
+        with self.assertRaises(ProtocolError):
+            DeviceModel.from_bootstrap_response(frame, MODEL_SCHEMA, 78, max_document_octets=100)
+
+    def test_bootstrap_transaction_correlation_is_enforced(self):
+        bootstrap_schema = {"type": "object", "x-udas-wire-type": "UTF8_JSON"}
+        result = encode_value(bootstrap_schema, SENSOR.document, allow_utf8_json=True)
+        frame = encode_message(MessageType.RESPONSE, 79, [
+            TLVField(FieldID.RESULT_STATUS, b"\\x03"),
+            TLVField(FieldID.RESULT, result),
+        ])
+        with self.assertRaises(ProtocolError):
+            DeviceModel.from_bootstrap_response(frame, MODEL_SCHEMA, 80)
+
+
 class DeviceModelTests(unittest.TestCase):
     def test_loads_multiple_device_categories_without_category_parser(self):
         self.assertIn("org.udas.property.temperature", SENSOR.resources)
