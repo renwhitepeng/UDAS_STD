@@ -18,7 +18,7 @@ def main() -> None:
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
     document = DOC_PATH.read_text(encoding="utf-8")
 
-    if registry.get("registry_version") != "0.2.0-draft.1":
+    if registry.get("registry_version") != "0.2.0-draft.2":
         fail("unexpected registry_version")
     if registry.get("control_opcode_encoding") != "U16_LE":
         fail("CONTROL_OPCODE must be U16_LE")
@@ -66,6 +66,14 @@ def main() -> None:
         fail("registry notes must state business functions are not CONTROL_OPCODEs")
     if "0x0001-0x3FFF" not in registry.get("control_opcode_range", {}).get("standard", ""):
         fail("standard CONTROL_OPCODE range missing")
+
+    event_payload = next((item for item in fields if item["field_id"] == 25), None)
+    if not event_payload or event_payload.get("name") != "EVENT_PAYLOAD" or event_payload.get("allowed_messages") != ["EVENT"]:
+        fail("Field ID 0x0019 must be EVENT_PAYLOAD for EVENT messages")
+    if registry.get("minimum_profile_disposition", {}).get("baseline_control_opcodes") != []:
+        fail("baseline must not require CONTROL opcodes")
+    if "org.udas.core.device_model" not in registry.get("minimum_profile_disposition", {}).get("model_discovery", ""):
+        fail("model discovery must use the well-known model Property")
 
     print(
         f"validated {len(fields)} Field IDs, {len(opcodes)} CONTROL_OPCODEs, "
