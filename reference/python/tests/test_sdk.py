@@ -14,6 +14,19 @@ MODEL_SCHEMA = json.loads((ROOT / "schemas/device-model.schema.json").read_text(
 SENSOR = DeviceModel.from_file(ROOT / "examples/device-model-sensor.json", MODEL_SCHEMA)
 CLIMATE_PACKAGE = json.loads((ROOT / "examples/vendor-extension-climate.json").read_text(encoding="utf-8"))
 CLIMATE = DeviceModel.from_json(CLIMATE_PACKAGE["device_model"], MODEL_SCHEMA)
+VALUE_VECTORS = json.loads((ROOT / "tests/vectors/value-encoding.json").read_text(encoding="utf-8"))["vectors"]
+
+
+class ValueGoldenVectorTests(unittest.TestCase):
+    def test_schema_value_encoding_golden_vectors(self):
+        for vector in VALUE_VECTORS:
+            with self.subTest(vector=vector["name"]):
+                schema = vector["schema"]
+                allow_utf8_json = vector.get("allow_utf8_json", False)
+                encoded = encode_value(schema, vector["value"], allow_utf8_json=allow_utf8_json)
+                self.assertEqual(encoded.hex(), vector["wire_hex"])
+                decoded = decode_value(schema, encoded, allow_utf8_json=allow_utf8_json)
+                self.assertEqual(decoded, vector["value"])
 
 
 class DeviceModelBootstrapTests(unittest.TestCase):
