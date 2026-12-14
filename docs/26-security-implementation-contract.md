@@ -161,6 +161,8 @@ The Python `ResourceServer` now exposes a testable, fail-closed security interfa
 - `bootstrap_authorizer` is required for the reserved model bootstrap Property; no bootstrap access is granted when the Profile policy or trusted context is absent.
 - Event emission calls the same resource policy for the connection represented by the server instance before producing a protected Event frame.
 
+The Kotlin reference Resource Server has the same fail-closed resource policy boundary and requires a host-supplied `SecurityContext` provider plus an explicit bootstrap authorizer. Both reference implementations test denial before handler invocation and per-connection Event authorization. The Python `SecurityContextStore` additionally provides generation-guarded context invalidation/rebind and principal revocation; platform adapters remain responsible for driving it from real connection and identity lifecycle events.
+
 The Python reference SDK still does not implement BLE SMP, derive trusted link state, authenticate application principals, manage credentials or perform platform revocation. The host integration MUST supply those trusted inputs and keep one server/security context scoped to the relevant connection. This interface makes the enforcement path testable; it does not by itself prove production security or replace the platform security adapter.
 
 ## 10. Release gate
