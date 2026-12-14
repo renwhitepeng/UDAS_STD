@@ -204,7 +204,7 @@ CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在
 
 在以上条件完成前，本注册表保持 Public Review Proposal，不构成冻结的 UDAS 1.0 标识符分配。
 
-## 17.10 Minimal-profile disposition — 2026-12-14
+## 17.11 Minimal-profile disposition — 2026-12-14
 
 The normative architecture direction for this registry is [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
 
@@ -219,7 +219,7 @@ The ten opcode values listed above remain historical, unfrozen proposals; their 
 
 No opcode is renumbered or recycled by this decision. Until a future registry revision formally changes their lifecycle status, these values remain marked proposal for compatibility with current registry validation. Implementations MUST NOT infer that every proposal opcode must be implemented.
 
-### 17.11 Optional fields and mechanisms
+### 17.11.1 Optional fields and mechanisms
 
 REQUEST_TOKEN is present only when the resource's declared idempotency contract requires cross-retry deduplication. OPERATION_INSTANCE_ID is used only for asynchronous operations whose lifecycle extends beyond the initial response. EVENT_EPOCH and EVENT_SEQUENCE are not required for BEST_EFFORT events; ACK/replay semantics are confined to an optional reliability profile. Model pagination and snapshot tokens are optional and only used when a bounded complete model cannot be transferred as one document.
 
