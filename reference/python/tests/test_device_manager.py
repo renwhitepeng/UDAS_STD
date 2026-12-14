@@ -26,6 +26,7 @@ class FakePackage:
     def __init__(self):
         self.manifest = copy.deepcopy(type(self).manifest)
         self.artifacts = {}
+        self.device_model = SimpleNamespace(identity={"vendor_id": "com.example", "model_id": "env-sensor-01"})
 
     def assert_validated(self):
         return self
@@ -111,6 +112,18 @@ class PackageResolverTests(unittest.TestCase):
         result = PackageResolver(FakeRegistry([package], active=package), sdk_version="0.1.0").resolve(descriptor())
         self.assertIs(result.package, package)
         self.assertEqual(result.compatibility["status"], "COMPATIBLE")
+
+    def test_optional_product_model_number_is_an_additional_identity_constraint(self):
+        package = FakePackage()
+        registry = FakeRegistry([package], active=package)
+        with self.assertRaisesRegex(ProtocolError, "no installed UIP matches"):
+            PackageResolver(registry, sdk_version="0.1.0").resolve(
+                descriptor(model_number="WRONG")
+            )
+        result = PackageResolver(registry, sdk_version="0.1.0").resolve(
+            descriptor(model_number="ENV-01")
+        )
+        self.assertIs(result.package, package)
 
     def test_requires_explicit_active_version(self):
         package = FakePackage()
