@@ -52,6 +52,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [厂商接入实施指南](docs/25-vendor-integration-guide.md)
 - [安全实施契约](docs/26-security-implementation-contract.md)
 - [平台安全适配器契约（Android/iOS/固件）](docs/27-platform-security-adapter-contract.md)
+- [平台安全适配器机器可读一致性向量](tests/vectors/platform-security-adapter.json)
 - [厂商硬件互操作测试报告模板](docs/templates/vendor-interoperability-report.md)
 - [机器可读核心资源约定](schemas/core-resource-conventions.json)
 - [厂商扩展包 JSON Schema](schemas/vendor-extension-package.schema.json)
