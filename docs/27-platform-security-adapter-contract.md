@@ -242,3 +242,20 @@ The repository includes a Swift package at `reference/ios/` that provides an iOS
 CoreBluetooth does not expose a supported public API for independently reading all per-peripheral SMP security facts. This adapter therefore always reports `bonded=false`; it does not infer encryption or authenticated pairing from `CBPeripheral.state`, a connection callback or UI state. A Resource requiring Bonding cannot be treated as satisfied by this CoreBluetooth-only source. Products must supply trustworthy evidence through an explicitly supported integration or leave that requirement unsatisfied.
 
 The Swift package is tested on macOS with Swift Package Manager so the CoreBluetooth source can be compiled and unit-tested in CI. This validates source-level mapping and fail-closed behavior, not iOS device runtime, real SMP evidence or physical-device interoperability. The package returns a normalized Swift snapshot; a host application must bridge it to its UDAS runtime and preserve the generation/revocation semantics in Sections 3 and 11. No Kotlin/Swift bridge is claimed by this package.
+
+
+## 15. Portable C firmware adapter reference
+
+The repository includes a portable C99 reference boundary in `reference/c/src/udas_platform_security.h` and `udas_platform_security.c`.
+
+The firmware integration supplies callbacks for:
+
+- encryption, authenticated-link and Bonding facts from the local BLE host/controller/SMP connection object;
+- principal authentication and credential validity from the device's trusted identity subsystem;
+- the current connection generation.
+
+The adapter collects a request-time snapshot and evaluates the four Resource security dimensions independently. It maps missing source data to a local source-unavailable result and maps policy failures to the registered UDAS security results, including the distinct Bonding-required result.
+
+The application authorizer receives the connection handle and captured generation. Firmware MUST ensure the generation is still current at the dispatch/commit boundary, either by serializing security transitions against protected dispatch or by revalidating generation in the handler. The principal ID returned by the source MUST remain valid and immutable for the request decision. Snapshot collection alone does not provide locking, cancellation or lifetime management.
+
+The C implementation is a portable reference adapter, not a BLE stack driver, SMP implementation, cryptographic module, credential store or complete Resource dispatcher. Its deterministic host tests validate the boundary and failure mapping only. They do not claim MCU-target compilation, RTOS integration, hardware security validation or physical BLE interoperability.
