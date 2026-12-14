@@ -434,11 +434,6 @@ This specification does not replace the UDAS Core Protocol. Implementers MUST al
 
 If this document conflicts with a core protocol rule, the core protocol rule governs protocol behavior. This document governs the manufacturer-specific business extension contract within that protocol.
 
-## 16. Change history
-
-- 0.2.0: Added a machine-readable Vendor Extension Package format, a semantic validation tool and automated conformance checks. Clarified that resource-to-capability ownership is validated by identifier prefix in this proposal.
-- 0.1.0: Initial public proposal establishing the separation between UDAS technical interoperability mechanisms and manufacturer-defined business capabilities.
-
 ## 17. Machine-readable package and validation
 
 Manufacturers SHOULD deliver a Vendor Extension Package rather than an unstructured collection of model fragments. The package envelope contains `package_format_version`, `udas_spec_version`, `vendor_namespace`, `package_id`, `package_version` and `device_model`.
@@ -458,7 +453,7 @@ A package is conformant only when both JSON Schema validation and semantic valid
 Vendor Extension Package 1.1 requires an explicit `capability_refs` array on every resource. The array MUST contain at least one existing `capability_id`, MUST NOT contain duplicates, and MAY contain multiple capability references when the same resource definition is intentionally shared. A missing or dangling reference makes the package invalid. Resource ID prefix matching is not used to establish ownership.
 
 
-## 10. Standard core conventions and generic integration
+## 18. Standard core conventions and generic integration
 
 UDAS Core MAY define a small number of cross-category resource conventions where the meaning is stable across vendors. Such a convention is not a product-function catalogue and does not make the resource mandatory on every device.
 
@@ -469,14 +464,14 @@ The current optional Power convention is:
 
 A vendor device model MAY reference this UDAS-owned capability when the device implements the convention. The vendor MUST NOT redefine its meaning, schema or identifier. A device without the capability need not advertise it. Vendor-specific features remain under the vendor's own namespace and MUST use the normal Property/Operation/Event model.
 
-Every device conforming to the UDAS BLE Base Profile MUST expose the well-known model bootstrap Property `org.udas.core.device_model`. It is a protocol bootstrap convention, not a vendor business capability. Its current wire proposal is `UTF8_JSON`, with a 4000-octet document bound inside a 4096-octet logical message; these bounds remain provisional pending golden-vector, MCU, Android and iOS validation.
+Every device conforming to the UDAS BLE Base Profile MUST expose the well-known model bootstrap Property `org.udas.core.device_model`. It is a protocol bootstrap convention, not a vendor business capability. Its current wire proposal is `UTF8_JSON`, with a 4000-octet document bound inside a 4096-octet logical message. The Python reference SDK and value golden vectors cover the encoding; final resource limits remain provisional pending MCU, Android and iOS validation.
 
 The implementation goal is to reuse one transport adapter, codec, model parser and resource client across device categories. A vendor package describes product differences as data; it MUST NOT require a product-specific protocol parser when the existing model can express the behavior.
 
 See [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
 
 
-### 10.1 Optional lifecycle metadata defaults
+### 18.1 Optional lifecycle metadata defaults
 
 To keep ordinary device models small, advanced lifecycle metadata is conditional:
 
@@ -486,3 +481,8 @@ To keep ordinary device models small, advanced lifecycle metadata is conditional
 - A synchronous Operation does not need an Operation Instance ID. Asynchronous lifecycle tracking is described only when the resource actually exposes it.
 
 The JSON Schema enforces the conditional sequence-scope rule. This keeps advanced reliability and recovery behavior out of the minimum implementation.
+
+## 19. Change history
+
+- 0.2.0: Added a machine-readable Vendor Extension Package format, a semantic validation tool and automated conformance checks. Clarified that resource-to-capability ownership is validated by identifier prefix in this proposal.
+- 0.1.0: Initial public proposal establishing the separation between UDAS technical interoperability mechanisms and manufacturer-defined business capabilities.
