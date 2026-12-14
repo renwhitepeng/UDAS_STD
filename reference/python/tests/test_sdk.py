@@ -372,7 +372,7 @@ class ResourceServerTests(unittest.TestCase):
         server = ResourceServer(SENSOR, properties={resource_id: PropertyBinding(read=lambda: 22.5)})
         for extra in (
             TLVField(FieldID.REQUEST_TOKEN, b"t" * 16),
-            TLVField(FieldID.STATE_VERSION, b"\\x01\\x00\\x00\\x00"),
+            TLVField(FieldID.STATE_VERSION, b"\x01\x00\x00\x00"),
         ):
             request = encode_message(MessageType.REQUEST, 120, [
                 TLVField(FieldID.RESOURCE_KIND, bytes((ResourceKind.PROPERTY,))),
@@ -390,7 +390,7 @@ class ResourceServerTests(unittest.TestCase):
         server = ResourceServer(CLIMATE, operations={resource_id: lambda args, token: {"applied": True}})
         for extra in (
             TLVField(FieldID.REQUEST_TOKEN, b"t" * 16),
-            TLVField(FieldID.STATE_VERSION, b"\\x01\\x00\\x00\\x00"),
+            TLVField(FieldID.STATE_VERSION, b"\x01\x00\x00\x00"),
         ):
             request = encode_message(MessageType.REQUEST, 121, [
                 TLVField(FieldID.RESOURCE_KIND, bytes((ResourceKind.OPERATION,))),
