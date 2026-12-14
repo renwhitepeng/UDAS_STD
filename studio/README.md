@@ -63,3 +63,8 @@ The UI is presentation only. Device I/O, protocol codec, resource operations, se
 3. Add packet receive/send, fragmentation, transaction lifecycle and robust diagnostics.
 4. Add Device Model/VES browsing and real Property/Operation/Event interactions.
 5. Add conformance/security test execution, simulator, safe replay and evidence reports.
+
+
+### Windows BLE GATT I/O
+
+The Devices workspace now includes native GATT characteristic Read, Write Request, Notify/Indicate subscribe/unsubscribe, and a bounded live HEX monitor. Writes are limited to the negotiated ATT MTU payload (`MTU - 3`) and are never silently fragmented. A successful ATT Write Request is not a UDAS business response. See [`docs/45-udas-studio-windows-gatt-io.md`](../docs/45-udas-studio-windows-gatt-io.md) for scope and limitations.
