@@ -218,6 +218,9 @@ def _validate_message_fields(message_type, fields, transaction_id):
     else:
         if 1 not in fields or len(fields[1].value) != 2:
             raise ProtocolError("CONTROL requires one U16 CONTROL_OPCODE")
+        opcode = struct.unpack("<H", fields[1].value)[0]
+        if opcode in (0x0001, 0x0002, 0x0003) and transaction_id != 0:
+            raise ProtocolError("base Session handshake CONTROL opcodes require Transaction ID zero")
 
 
 def encode_message(message_type, transaction_id, fields):
