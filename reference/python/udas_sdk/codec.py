@@ -129,8 +129,8 @@ class ProtocolInfo:
 
 
 def encode_tlv(field_id, value, critical=True):
-    if not isinstance(field_id, int) or isinstance(field_id, bool) or not 1 <= field_id <= 0x7FFF:
-        raise ProtocolError("Field ID must be in 1..0x7FFF")
+    if not isinstance(field_id, int) or isinstance(field_id, bool) or not 1 <= field_id <= 0x7FFE:
+        raise ProtocolError("Field ID must be in 1..0x7FFE")
     value = bytes(value)
     if len(value) > 0xFFFF:
         raise ProtocolError("TLV value exceeds U16 length")
@@ -151,6 +151,8 @@ def decode_tlv_sequence(raw, *, message_name=None, top_level=False):
         critical = bool(wire_type & 0x8000)
         if field_id == 0:
             raise ProtocolError("Field ID zero is reserved")
+        if field_id == 0x7FFF:
+            raise ProtocolError("Field ID 0x7FFF is reserved")
         if length > len(raw) - offset:
             raise ProtocolError("TLV value exceeds remaining payload")
         value = raw[offset:offset + length]
@@ -158,8 +160,6 @@ def decode_tlv_sequence(raw, *, message_name=None, top_level=False):
         if field_id in fields:
             raise ProtocolError(f"duplicate Field ID {field_id}")
         if top_level:
-            if field_id == 0x7FFF:
-                raise ProtocolError("Field ID 0x7FFF is reserved")
             allowed = FIELD_ALLOWED.get(field_id)
             if allowed is None:
                 if critical:
