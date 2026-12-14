@@ -12,6 +12,7 @@
 - 修正核心总规范中 Event 序号与 BEST_EFFORT 基线冲突的描述，明确 Event 使用 Transaction ID=0，序号仅用于声明 SEQUENCED/REPLAYABLE 的可选扩展。
 - 同步 CONTROL 注册表对 `org.udas.core.device_model` / `UTF8_JSON` 引导 Property 的描述，并明确仍属待互操作验证的提案。
 - 新增 C 解码器 Field ID / Message Type 掩码与机器可读注册表的一致性检查，防止手写 C switch 与 JSON 注册表漂移。
+- 统一保留 TLV Field ID 0x7FFF（包括嵌套 Schema-local member ID），将所有 TLV 层级有效范围收敛为 1..0x7FFE，并同步 C、Python SDK、Golden Vectors、注册表和负向测试。
 
 
 ### Device Model / VES 规范一致性
