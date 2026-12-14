@@ -90,3 +90,15 @@ SDK 错误至少区分 TRANSPORT、PROFILE、PROTOCOL、SESSION、RESOURCE、SEC
 UDAS Session 负责 Protocol Info/Profile 兼容性检查、逻辑消息校验、分片发送、Notification 重组和完整消息解析。Host 必须周期性调用 Session 的 `tick()` 以释放无后续分片到达的超时重组缓存；断连时必须调用 `close()` 清理会话。Adapter 只负责 GATT 操作，不解释 Property/Operation/Event 业务语义。
 
 **异步完成边界：** Adapter 的 GATT Write Response 只表示 ATT 写入已被接收，不表示 UDAS Request 已完成。Session 的发送 Future/Promise 只在本次 Fragment 写入队列完成后结束；应用请求的最终结果仍通过匹配 Transaction ID 的 UDAS RESPONSE 获取。断连时必须重置 Fragment Reassembler、使旧 Session 失效，并由 Host 使该连接的 SecurityContextStore 失效；不得盲目重发非幂等 Operation。
+
+## 18.12 Device/GATT Server Adapter 边界
+
+设备侧平台 Adapter 可使用连接级 `UdasGattServerSession` 将 GATT 特征值与通用 `ResourceServer` 连接：
+
+- Protocol Info Characteristic Read 返回该设备当前 Profile 的 Protocol Info 原始记录；
+- Control Point Write 收到每个 ATT 写入值后，将 Fragment 交给该连接的 Session；
+- Session 完成分片重组和 UDAS REQUEST 校验后调用通用 ResourceServer，再通过 Data Notification 发送分片后的 RESPONSE；
+- Event 由 ResourceServer 按资源安全策略授权后，经同一连接的 Session 发送 Data Notification；
+- 每条 BLE 连接必须拥有独立的 Fragment Reassembler、Transfer ID 发送序列和可信 Security Context；不得跨连接共享活动分片或授权上下文。
+
+**ATT 与 UDAS 响应边界：** 平台 Adapter 应在 GATT 属性写入被接收后完成 ATT Write Response，再异步处理完整 UDAS Request。ATT Write Response 不得等待或冒充 UDAS Operation 完成；最终 RESPONSE 通过 Data Notification 发送并按 Transaction ID 关联。断连时调用 Session `close()`，并使该连接的 SecurityContextStore 失效。
