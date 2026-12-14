@@ -1,6 +1,6 @@
 # UDAS Core Protocol Audit
 
-> Version: 0.4.0-draft.10  
+> Version: 0.4.0-draft.11  
 > Status: Active engineering audit — not a protocol freeze  
 > Last reviewed: 2026-12-14
 
@@ -169,7 +169,7 @@ A passing CI run is evidence only for the checks executed by that run. It is not
 
 ## 8. CI evidence
 
-GitHub Actions **Run #577** completed successfully for code checkpoint `1d487274a5f935c9df8f98a7b431257c7b02c060`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49277642785). It passed 18 C smoke tests, 18 protocol golden-vector tests, 25 message vectors, 9 Protocol Info vectors, 5 BLE fragmentation vectors, 66 Python SDK tests and 19 Kotlin tests. Device Model Schema validation now covers the lighting model as well as the sensor model; both Python and Kotlin generic Client/Server tests exercise lighting Property, Operation and Event semantics without device-category parsing branches. Kotlin coverage also includes fail-closed security, atomic state-versioned Property snapshot/compare-write, BLE fragment sender/reassembler, Protocol Info negotiation, GATT writes, Notification reassembly and session lifecycle. VES, registry and JSON checks passed. CI does not prove real Android/iOS BLE hardware interoperability.
+GitHub Actions **Run #599** completed successfully for code checkpoint `4927b053df76da201a52af095ae93a190c26fe1d`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49278952020). It passed 18 C smoke tests, 18 protocol golden-vector tests, 25 message vectors, 9 Protocol Info vectors, 5 BLE fragmentation vectors, 66 Python SDK tests and 20 Kotlin tests. Device Model Schema validation covers sensor and lighting models; Python and Kotlin generic Client/Server tests exercise lighting Property, Operation and Event semantics without device-category parsing branches. Kotlin coverage also includes fail-closed security, atomic state-versioned Property snapshot/compare-write, BLE fragment sender/reassembler, Protocol Info negotiation, GATT writes, Notification reassembly and session lifecycle. The standalone Device Model CLI, VES, registry and JSON checks passed. CI does not prove real Android/iOS BLE hardware interoperability.
 
 ## 9. Change history
 
@@ -309,3 +309,8 @@ The host still owns BLE SMP state acquisition, application principal authenticat
 - GitHub Actions Run #49275703908 for commit `3640392a6f2cb03d4ff3e70c95f997bf3dc8950e` completed successfully: C reference build/smoke, Device Model Schema, VES package/semantic validation, protocol vectors, identifier registry, Python SDK tests, Kotlin parity tests and JSON artifact validation all passed.
 - This CI result validates the repository reference implementations and automated tests only. It does not validate Android BluetoothGatt, iOS CoreBluetooth, embedded SMP integrations, representative hardware or independent security review.
 - **Next P1 gate:** implement concrete platform/firmware adapters against this contract, add adapter-specific tests to the workflow, then execute the same security transition vectors on representative Controller/device hardware.
+
+
+## 17. Protocol Info message-limit compatibility correction — 2026-12-14
+
+A consistency review found the reference SDKs treated the provisional 4096-octet engineering target as a Base Profile compatibility minimum, while the Version Compatibility chapter defines compatibility by `protocol_major` and `profile_major`. This was an unintended freeze of a non-frozen transport target. Python, Kotlin and the host golden-vector validator now determine `base_compatible` from the supported major versions only. `max_logical_message` remains a nonzero per-device advertised transport limit; senders must obey the actual value. The shared Protocol Info vector with a 2048-octet limit is now valid and version-compatible. The 4096-octet target remains provisional and is not a universal minimum until public review and MCU/Android/iOS measurement establish one.
