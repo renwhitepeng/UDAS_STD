@@ -4,7 +4,7 @@
 
 ### 协议版本一致性
 
-- UDAS 1.x C 基础解码器与 Python Golden Vector 验证器均拒绝非 Protocol Major 1 的逻辑消息，并报告版本不兼容；新增 C 负向测试和跨实现消息向量，避免将未知主版本误按 1.x 结构解析。
+- UDAS 1.x C 基础解码器与 Python Golden Vector 验证器均拒绝非 Protocol Major 1 的逻辑消息，并报告版本不兼容；新增 C 负向测试和跨实现消息向量，避免将未知主版本误按 1.x 结构解析；Python Host Parser 不再对所有 CONTROL opcode 擅自假设 Transaction ID 必须为 0，控制关联规则按具体 Opcode/Profile 定义。
 
 ### 通用资源值编码与最小互操作规则收敛
 
