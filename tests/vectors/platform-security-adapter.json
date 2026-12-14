@@ -1,0 +1,154 @@
+{
+  "format": "UDAS-PSA-CONFORMANCE-VECTORS",
+  "version": "0.1.0-draft.1",
+  "description": "Platform-neutral security adapter lifecycle and fail-closed decision vectors. These vectors do not assert that a particular OS exposes every BLE SMP fact.",
+  "vectors": [
+    {
+      "id": "PSA-001",
+      "scenario": "new_connection_without_security_snapshot",
+      "input": {
+        "event": "connection_established",
+        "context": null
+      },
+      "expected": {
+        "context_available": false,
+        "protected_access": "deny"
+      }
+    },
+    {
+      "id": "PSA-002",
+      "scenario": "encrypted_but_authentication_unknown",
+      "input": {
+        "link_encrypted": true,
+        "link_authenticated": null
+      },
+      "expected": {
+        "encryption_requirement": "pass",
+        "authentication_requirement": "deny"
+      }
+    },
+    {
+      "id": "PSA-003",
+      "scenario": "bonding_required_but_not_bonded",
+      "input": {
+        "link_encrypted": true,
+        "link_authenticated": true,
+        "bonded": false
+      },
+      "expected": {
+        "allow": false,
+        "error_code": "0x0406"
+      }
+    },
+    {
+      "id": "PSA-004",
+      "scenario": "link_security_changed",
+      "input": {
+        "event": "link_security_changed",
+        "old_context": "bound",
+        "new_snapshot": "valid"
+      },
+      "expected": {
+        "old_context_invalidated_before_new_bind": true
+      }
+    },
+    {
+      "id": "PSA-005",
+      "scenario": "disconnect_then_reconnect",
+      "input": {
+        "events": [
+          "disconnect",
+          "reconnect"
+        ]
+      },
+      "expected": {
+        "generation_increases": true,
+        "old_context_authorizes": false
+      }
+    },
+    {
+      "id": "PSA-006",
+      "scenario": "late_callback_from_previous_generation",
+      "input": {
+        "callback_generation": "stale"
+      },
+      "expected": {
+        "bind": "reject"
+      }
+    },
+    {
+      "id": "PSA-007",
+      "scenario": "principal_credential_revoked",
+      "input": {
+        "event": "credential_revoked",
+        "principal_id": "principal-A"
+      },
+      "expected": {
+        "matching_context_invalidated": true,
+        "subsequent_access": "deny"
+      }
+    },
+    {
+      "id": "PSA-008",
+      "scenario": "ownership_transfer",
+      "input": {
+        "event": "owner_changed"
+      },
+      "expected": {
+        "active_context_invalidated": true,
+        "stale_rebind": "reject"
+      }
+    },
+    {
+      "id": "PSA-009",
+      "scenario": "required_fact_unavailable",
+      "input": {
+        "required_fact": "link_authenticated",
+        "value": null
+      },
+      "expected": {
+        "policy": "fail_closed"
+      }
+    },
+    {
+      "id": "PSA-010",
+      "scenario": "remote_request_claims_link_security",
+      "input": {
+        "remote_claim": {
+          "link_encrypted": true,
+          "bonded": true
+        }
+      },
+      "expected": {
+        "remote_claim_trusted": false
+      }
+    },
+    {
+      "id": "PSA-011",
+      "scenario": "protected_event_after_revocation",
+      "input": {
+        "event": "principal_revoked",
+        "resource_kind": "event"
+      },
+      "expected": {
+        "event_delivery": "stop"
+      }
+    },
+    {
+      "id": "PSA-012",
+      "scenario": "revocation_races_with_inflight_operation",
+      "input": {
+        "operation_state": "already_dispatched",
+        "event": "principal_revoked"
+      },
+      "expected": {
+        "automatic_cancellation": false,
+        "required_policy": [
+          "serialization",
+          "handler_cancellation",
+          "authorization_commit_point"
+        ]
+      }
+    }
+  ]
+}
