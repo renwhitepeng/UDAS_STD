@@ -414,6 +414,21 @@ class ResourceServerTests(unittest.TestCase):
         self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0401)
         self.assertEqual(called, [])
 
+    def test_trusted_context_provider_failure_fails_closed(self):
+        resource_id = "org.udas.property.temperature"
+        called = []
+        def broken_provider():
+            raise RuntimeError("Bluetooth stack state unavailable")
+        server = ResourceServer(
+            SENSOR,
+            properties={resource_id: PropertyBinding(read=lambda: called.append(True) or 22.5)},
+            security_context_provider=broken_provider,
+        )
+        request = ResourceClient(SENSOR).build_property_read(resource_id, 135)
+        response = decode_message(server.handle_request(request))
+        self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0403)
+        self.assertEqual(called, [])
+
     def test_link_authentication_is_checked_independently_of_encryption(self):
         model_document = copy.deepcopy(SENSOR.document)
         resource_id = "org.udas.property.temperature"
