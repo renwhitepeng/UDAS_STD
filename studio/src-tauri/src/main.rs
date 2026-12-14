@@ -217,7 +217,8 @@ mod tests {
     fn c_reference_decodes_request_tlv() {
         let result = decode_message_native(vec![1, 1, 0, 12, 5, 0, 1, 0, 0, 0, 0, 0, 3, 128, 1, 0, 0x61]);
         assert!(result.ok);
-        let field = &result.message.unwrap().fields[0];
+        let message = result.message.unwrap();
+        let field = &message.fields[0];
         assert_eq!(field.field_id, 3);
         assert!(field.critical);
         assert_eq!(field.value_hex, "61");
