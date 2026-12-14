@@ -590,6 +590,34 @@ class ResourceServerTests(unittest.TestCase):
             server.emit_event(resource_id, {"sensor": "room", "value": 22.5, "threshold": 22.0}, sequence=1, epoch=1)
         self.assertEqual(raised.exception.code, 0x0403)
 
+    def test_remote_operation_claims_cannot_override_trusted_security_context(self):
+        model_document = copy.deepcopy(CLIMATE.document)
+        resource_id = "com.acme.climate_control.clean_filter"
+        operation = next(item for item in model_document["resources"] if item["resource_id"] == resource_id)
+        operation["security"]["application_authorization"] = "owner"
+        operation["request_token_required"] = False
+        operation["input_schema"]["properties"]["link_encrypted"] = {"type": "boolean"}
+        operation["input_schema"]["properties"]["roles"] = {"type": "array", "items": {"type": "string"}}
+        operation["input_schema"]["additionalProperties"] = True
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        invoked = []
+        server = ResourceServer(
+            model,
+            operations={resource_id: lambda arguments, token: invoked.append(arguments) or {"ok": True}},
+            security_context_provider=lambda: SecurityContext(
+                link_encrypted=True, principal_id="guest", roles=frozenset(),
+            ),
+        )
+        request = ResourceClient(model).build_operation_invoke(
+            resource_id,
+            {"confirm": True, "link_encrypted": True, "roles": ["owner"]},
+            210,
+        )
+        response = decode_message(server.handle_request(request))
+        self.assertEqual(response.fields[FieldID.RESULT_STATUS].value[0], ResultStatus.FAILED)
+        self.assertEqual(int.from_bytes(response.fields[FieldID.ERROR_CODE].value, "little"), 0x0403)
+        self.assertEqual(invoked, [])
+
     def test_protected_event_delivery_stops_after_principal_revocation(self):
         model_document = copy.deepcopy(SENSOR.document)
         resource_id = "org.udas.event.threshold_alarm"
