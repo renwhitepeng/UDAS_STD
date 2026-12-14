@@ -129,7 +129,7 @@ class IntegrationPackageTests(unittest.TestCase):
             make_package(path)
             with zipfile.ZipFile(path, "r") as source:
                 entries = {name: source.read(name) for name in source.namelist()}
-            entries["integration/defaults.json"] = b'{"tampered":true}'
+            entries["integration/defaults.json"] = b"[]"
             with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as target:
                 for name, payload in entries.items():
                     target.writestr(name, payload)
