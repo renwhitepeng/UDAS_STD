@@ -7,7 +7,7 @@ from udas_sdk import (
     DeviceModel, FieldID, MessageType, OperationAccepted, PropertyBinding, ResourceKind,
     PropertyReadResult, PropertyWriteResult, ProtocolError, ResourceClient, ResourceError, ResourceKind, ResourceServer,
     ResultStatus, TLVField, decode_message, decode_value, encode_message,
-    encode_value, parse_protocol_info, SecurityContext, ResourceSecurityPolicy,
+    encode_value, parse_protocol_info, SecurityContext, SecurityContextStore, ResourceSecurityPolicy,
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -428,6 +428,57 @@ class ResourceServerTests(unittest.TestCase):
         response = decode_message(server.handle_request(request))
         self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0403)
         self.assertEqual(called, [])
+
+    def test_security_context_store_invalidation_and_reconnect(self):
+        resource_id = "org.udas.property.temperature"
+        store = SecurityContextStore(TEST_SECURITY_CONTEXT)
+        called = []
+        server = ResourceServer(
+            SENSOR,
+            properties={resource_id: PropertyBinding(read=lambda: called.append(True) or 22.5)},
+            security_context_provider=store,
+        )
+        request = ResourceClient(SENSOR).build_property_read(resource_id, 138)
+        first = decode_message(server.handle_request(request))
+        self.assertEqual(first.fields[7].value[0], ResultStatus.COMPLETED)
+
+        stale_generation = store.generation
+        reconnect_generation = store.invalidate()
+        denied = decode_message(server.handle_request(request))
+        self.assertEqual(denied.fields[7].value[0], ResultStatus.FAILED)
+        self.assertEqual(int.from_bytes(denied.fields[8].value, "little"), 0x0403)
+        self.assertEqual(len(called), 1)
+
+        with self.assertRaises(RuntimeError):
+            store.bind(TEST_SECURITY_CONTEXT, expected_generation=stale_generation)
+        store.bind(TEST_SECURITY_CONTEXT, expected_generation=reconnect_generation)
+        reconnected = decode_message(server.handle_request(request))
+        self.assertEqual(reconnected.fields[7].value[0], ResultStatus.COMPLETED)
+        self.assertEqual(len(called), 2)
+
+    def test_principal_revocation_invalidates_active_session(self):
+        store = SecurityContextStore(TEST_SECURITY_CONTEXT)
+        server = ResourceServer(
+            SENSOR,
+            properties={"org.udas.property.temperature": PropertyBinding(read=lambda: 22.5)},
+            security_context_provider=store,
+        )
+        request = ResourceClient(SENSOR).build_property_read("org.udas.property.temperature", 139)
+        self.assertEqual(decode_message(server.handle_request(request)).fields[7].value[0], ResultStatus.COMPLETED)
+        self.assertTrue(store.revoke_principal("test-principal"))
+        denied = decode_message(server.handle_request(request))
+        self.assertEqual(denied.fields[7].value[0], ResultStatus.FAILED)
+        self.assertEqual(int.from_bytes(denied.fields[8].value, "little"), 0x0403)
+        self.assertFalse(store.revoke_principal("some-other-principal"))
+
+    def test_ownership_transfer_invalidates_context_and_rejects_stale_rebind(self):
+        store = SecurityContextStore(TEST_SECURITY_CONTEXT)
+        generation = store.generation
+        next_generation = store.invalidate_for_ownership_change()
+        self.assertGreater(next_generation, generation)
+        self.assertIsNone(store())
+        with self.assertRaises(RuntimeError):
+            store.bind(TEST_SECURITY_CONTEXT, expected_generation=generation)
 
     def test_link_authentication_is_checked_independently_of_encryption(self):
         model_document = copy.deepcopy(SENSOR.document)
