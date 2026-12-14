@@ -1,0 +1,167 @@
+"""Generic Resource Client built entirely from a Device Model."""
+from dataclasses import dataclass
+import struct
+
+from .codec import (
+    FieldID, MessageType, ProtocolError, ResourceKind, ResultStatus,
+    TLVField, decode_message, encode_message,
+)
+from .value_codec import encode_value, decode_value
+
+
+@dataclass(frozen=True)
+class RemoteError:
+    domain: int
+    code: int
+    detail: str = ""
+
+
+@dataclass(frozen=True)
+class ResourceResponse:
+    transaction_id: int
+    status: ResultStatus
+    result: object = None
+    error: RemoteError = None
+    operation_instance_id: bytes = None
+
+
+@dataclass(frozen=True)
+class ResourceEvent:
+    resource_id: str
+    payload: object
+    event_id: str = None
+    epoch: int = None
+    sequence: int = None
+    timestamp_utc_ms: int = None
+
+
+class ResourceClient:
+    def __init__(self, device_model):
+        self.model = device_model
+
+    @staticmethod
+    def _request_fields(kind, resource_id, arguments=None, request_token=None):
+        fields = [
+            TLVField(FieldID.RESOURCE_KIND, bytes((int(kind),))),
+            TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
+        ]
+        if arguments is not None:
+            fields.append(TLVField(FieldID.ARGUMENTS, arguments))
+        if request_token is not None:
+            token = bytes(request_token)
+            if len(token) != 16:
+                raise ProtocolError("REQUEST_TOKEN must be exactly 16 octets")
+            fields.append(TLVField(FieldID.REQUEST_TOKEN, token))
+        return fields
+
+    def build_property_read(self, resource_id, transaction_id):
+        resource = self.model.get_resource(resource_id, "property")
+        if not resource.get("readable", False):
+            raise ProtocolError(f"Property {resource_id!r} is not readable")
+        return encode_message(
+            MessageType.REQUEST,
+            transaction_id,
+            self._request_fields(ResourceKind.PROPERTY, resource_id),
+        )
+
+    def build_property_write(self, resource_id, value, transaction_id):
+        resource = self.model.get_resource(resource_id, "property")
+        if not resource.get("writable", False):
+            raise ProtocolError(f"Property {resource_id!r} is not writable")
+        arguments = encode_value(resource["value_schema"], value)
+        return encode_message(
+            MessageType.REQUEST,
+            transaction_id,
+            self._request_fields(ResourceKind.PROPERTY, resource_id, arguments),
+        )
+
+    def build_operation_invoke(self, resource_id, arguments, transaction_id, request_token=None):
+        resource = self.model.get_resource(resource_id, "operation")
+        if resource.get("request_token_required", False) and request_token is None:
+            raise ProtocolError("this Operation requires a REQUEST_TOKEN")
+        encoded_arguments = encode_value(resource["input_schema"], arguments)
+        return encode_message(
+            MessageType.REQUEST,
+            transaction_id,
+            self._request_fields(
+                ResourceKind.OPERATION, resource_id, encoded_arguments, request_token
+            ),
+        )
+
+    def decode_response(self, frame, resource_id, transaction_id, action):
+        message = decode_message(frame)
+        if message.message_type != MessageType.RESPONSE:
+            raise ProtocolError("expected RESPONSE")
+        if message.transaction_id != transaction_id:
+            raise ProtocolError("RESPONSE Transaction ID does not match request")
+        resource = self.model.get_resource(resource_id)
+        if 3 in message.fields:
+            returned_id = message.fields[3].value.decode("utf-8")
+            if returned_id != resource_id:
+                raise ProtocolError("RESPONSE RESOURCE_ID does not match request")
+
+        status = ResultStatus(message.fields[6].value[0])
+        if status in (ResultStatus.FAILED, ResultStatus.UNKNOWN):
+            detail = message.fields.get(24)
+            return ResourceResponse(
+                transaction_id=transaction_id,
+                status=status,
+                error=RemoteError(
+                    message.fields[7].value[0],
+                    struct.unpack("<H", message.fields[8].value)[0],
+                    detail.value.decode("utf-8") if detail else "",
+                ),
+            )
+
+        if resource["kind"] == "property":
+            if action not in ("read", "write"):
+                raise ProtocolError("Property response action must be read or write")
+            if status != ResultStatus.COMPLETED:
+                raise ProtocolError("Property Read/Write must complete synchronously")
+            if action == "read" and 5 not in message.fields:
+                raise ProtocolError("successful Property Read requires RESULT")
+            result = (
+                decode_value(resource["value_schema"], message.fields[5].value)
+                if 5 in message.fields else None
+            )
+            return ResourceResponse(transaction_id, status, result=result)
+
+        if resource["kind"] == "operation":
+            execution = resource["execution"]
+            instance = message.fields.get(10)
+            if instance is not None and execution != "asynchronous":
+                raise ProtocolError("synchronous Operation must not return OPERATION_INSTANCE_ID")
+            if status == ResultStatus.COMPLETED:
+                if 5 not in message.fields:
+                    raise ProtocolError("completed Operation requires RESULT")
+                result = decode_value(resource["result_schema"], message.fields[5].value)
+            elif status == ResultStatus.ACCEPTED and execution == "asynchronous":
+                result = None
+            else:
+                raise ProtocolError("invalid status for Operation execution mode")
+            return ResourceResponse(
+                transaction_id, status, result=result,
+                operation_instance_id=instance.value if instance else None,
+            )
+
+        raise ProtocolError("RESPONSE cannot be correlated to an Event resource")
+
+    def decode_event(self, frame):
+        message = decode_message(frame)
+        if message.message_type != MessageType.EVENT:
+            raise ProtocolError("expected EVENT")
+        resource_id = message.fields[3].value.decode("utf-8")
+        resource = self.model.get_resource(resource_id, "event")
+        payload = decode_value(resource["payload_schema"], message.fields[25].value)
+        event_id = message.fields.get(11)
+        epoch = message.fields.get(12)
+        sequence = message.fields.get(13)
+        timestamp = message.fields.get(14)
+        return ResourceEvent(
+            resource_id=resource_id,
+            payload=payload,
+            event_id=event_id.value.decode("utf-8") if event_id else None,
+            epoch=struct.unpack("<I", epoch.value)[0] if epoch else None,
+            sequence=struct.unpack("<I", sequence.value)[0] if sequence else None,
+            timestamp_utc_ms=struct.unpack("<Q", timestamp.value)[0] if timestamp else None,
+        )
