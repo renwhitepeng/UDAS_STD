@@ -523,6 +523,15 @@ class ResourceServerTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             server.emit_event("org.udas.event.threshold_alarm", {"sensor": "room", "value": 22.5, "threshold": 22.0}, sequence=1)
 
+    def test_best_effort_event_emitter_rejects_sequence_metadata(self):
+        server = ResourceServer(SENSOR)
+        with self.assertRaises(ProtocolError):
+            server.emit_event(
+                "org.udas.event.threshold_alarm",
+                {"sensor": "room", "value": 22.5, "threshold": 22.0},
+                sequence=1,
+            )
+
     def test_event_emission_round_trip(self):
         resource_id = "org.udas.event.threshold_alarm"
         server = ResourceServer(SENSOR)
