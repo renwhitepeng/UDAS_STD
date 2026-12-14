@@ -1,19 +1,17 @@
 # 变更记录
 
-本文件记录 UDAS_STD 标准仓库的重要规范决策与版本变化。
-
 ## Unreleased
 
-### 已确认的设计决策
+### 架构重置
 
-- 明确项目定位：面向设备研发与软件集成的技术侧统一标准，不定义具体产品业务流程。
-- 确认命令体系四类划分：
-  - 基础命令：`0x01–0x1F`
-  - 状态命令：`0x51–0x5F`
-  - 扩展命令：`0x60–0x6F`
-  - 诊断命令：`0x71–0x7F`
-- 确认扩展命令内部划分：`0x60` 扩展能力清单、`0x61–0x6C` 平台标准扩展功能、`0x6D–0x6F` 厂商自定义扩展功能。
+- 明确 UDAS_STD 从零进行技术标准设计，不继承既有命令编号、帧格式或设备模型。
+- 将 Bluetooth LE 定位为首个承载映射；UDAS 不替代 GAP、ATT、GATT、SMP 或 L2CAP。
+- 提出分层架构：Bluetooth LE、GATT 承载、UDAS 会话与消息、设备模型、跨平台集成 API。
+- 提出设备模型：Identity、Capability、Property、Operation、Event。
+- 提出 GATT Profile：UDAS Primary Service、Control Point、Data、Protocol Info。
+- 明确 GATT Write Response 不等于 UDAS 操作完成；Notify/Indicate 不等于应用级可靠事件交付。
+- 移除历史 CMD 数值区间作为新标准的既定约束；命令/操作标识须基于设备模型重新设计。
 
-### 状态说明
+### 规范状态
 
-当前为初始框架，不代表完整协议已冻结。具体条款须经评审并在后续版本中明确。
+本阶段文档均为架构提案。尚未冻结 UUID、帧字段、编码、分片参数、能力注册表、错误码或安全级别。
