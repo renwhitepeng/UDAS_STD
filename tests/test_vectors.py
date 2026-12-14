@@ -5,52 +5,114 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 vectors = json.loads((ROOT / 'tests/vectors/basic-message.json').read_text(encoding='utf-8'))['vectors']
 registry = json.loads((ROOT / 'schemas/field-registry.json').read_text(encoding='utf-8'))
-known_fields = {item['field_id'] for item in registry['fields']}
+known_fields = {item['field_id']: item for item in registry['fields']}
+known_opcodes = {item['value'] for item in registry['control_opcodes']}
 
-def validate(raw):
-    if len(raw) < 12:
-        raise ValueError('truncated header')
-    major, msg_type, flags, header_len = raw[0], raw[1], raw[2], raw[3]
-    payload_len = int.from_bytes(raw[4:6], 'little')
-    txid = int.from_bytes(raw[6:10], 'little')
-    if major == 0 or header_len < 12 or header_len > len(raw):
-        raise ValueError('invalid header')
-    if msg_type not in (1, 2, 3, 4):
-        raise ValueError('unknown message type')
-    if raw[10:12] != b'\x00\x00':
-        raise ValueError('reserved bits')
-    if payload_len != len(raw) - header_len:
-        raise ValueError('payload length mismatch')
-    if msg_type in (1, 2) and txid == 0:
-        raise ValueError('transaction id required')
-    if msg_type == 3 and txid != 0:
-        raise ValueError('event transaction id must be zero')
-    pos = header_len
-    end = len(raw)
-    while pos < end:
-        if end - pos < 4:
+
+def parse_tlv_sequence(raw, top_level=False, message_type=None):
+    fields = {}
+    pos = 0
+    while pos < len(raw):
+        if len(raw) - pos < 4:
             raise ValueError('truncated TLV header')
-        wire_type = int.from_bytes(raw[pos:pos+2], 'little')
-        length = int.from_bytes(raw[pos+2:pos+4], 'little')
+        wire_type = int.from_bytes(raw[pos:pos + 2], 'little')
+        length = int.from_bytes(raw[pos + 2:pos + 4], 'little')
         field_id = wire_type & 0x7fff
         critical = bool(wire_type & 0x8000)
         if field_id == 0:
             raise ValueError('field id zero is reserved')
         pos += 4
-        if length > end - pos:
+        if length > len(raw) - pos:
             raise ValueError('truncated TLV value')
-        if critical and field_id not in known_fields:
-            raise ValueError('unknown critical field')
+        value = raw[pos:pos + length]
         pos += length
-    return {'major': major, 'message_type': msg_type, 'flags': flags, 'header_length': header_len, 'payload_length': payload_len, 'transaction_id': txid}
+        if field_id in fields:
+            raise ValueError('duplicate TLV field')
+        if top_level:
+            definition = known_fields.get(field_id)
+            if definition is None:
+                if critical:
+                    raise ValueError('unknown critical field')
+                continue
+            if message_type not in definition['allowed_messages']:
+                raise ValueError('field used with disallowed message type')
+        fields[field_id] = value
+    return fields
+
+
+def parse_message(raw):
+    if len(raw) < 12:
+        raise ValueError('truncated header')
+    major, msg_type, flags, header_len = raw[0], raw[1], raw[2], raw[3]
+    payload_len = int.from_bytes(raw[4:6], 'little')
+    txid = int.from_bytes(raw[6:10], 'little')
+    if major == 0 or header_len != 12 or flags != 0 or raw[10:12] != b'\\x00\\x00':
+        raise ValueError('invalid base header')
+    if msg_type not in (1, 2, 3, 4):
+        raise ValueError('unknown message type')
+    if payload_len != len(raw) - 12:
+        raise ValueError('payload length mismatch')
+    if msg_type in (1, 2) and txid == 0:
+        raise ValueError('transaction id required')
+    if msg_type in (3, 4) and txid != 0:
+        raise ValueError('event/control transaction id must be zero')
+
+    fields = parse_tlv_sequence(raw[12:], top_level=True, message_type=msg_type)
+
+    fixed_lengths = {
+        1: 2, 2: 1, 6: 1, 7: 1, 8: 2, 9: 16, 10: 16,
+        12: 4, 13: 4, 14: 8, 15: 4, 16: 1, 17: 2,
+        18: 2, 19: 1, 20: 4, 22: 4, 23: 4,
+    }
+    for field_id, expected_len in fixed_lengths.items():
+        if field_id in fields and len(fields[field_id]) != expected_len:
+            raise ValueError('invalid standard field length')
+    for field_id in (3, 11, 21, 24):
+        if field_id in fields:
+            fields[field_id].decode('utf-8', errors='strict')
+
+    if msg_type == 1:
+        if 2 not in fields or 3 not in fields or len(fields[3]) == 0:
+            raise ValueError('request requires RESOURCE_KIND and RESOURCE_ID')
+        kind = fields[2][0]
+        if kind not in (1, 2):
+            raise ValueError('unsupported REQUEST resource kind')
+        if kind == 2 and 4 not in fields:
+            raise ValueError('Operation Invoke requires ARGUMENTS')
+        if 4 in fields:
+            parse_tlv_sequence(fields[4])
+    elif msg_type == 2:
+        if 6 not in fields or fields[6][0] not in (1, 2, 3, 4, 5):
+            raise ValueError('response requires valid RESULT_STATUS')
+        if fields[6][0] in (4, 5) and (7 not in fields or 8 not in fields):
+            raise ValueError('FAILED/UNKNOWN response requires ERROR_DOMAIN and ERROR_CODE')
+        if 5 in fields:
+            parse_tlv_sequence(fields[5])
+    elif msg_type == 3:
+        if 3 not in fields or len(fields[3]) == 0 or 25 not in fields:
+            raise ValueError('event requires RESOURCE_ID and EVENT_PAYLOAD')
+        parse_tlv_sequence(fields[25])
+    else:
+        if 1 not in fields or len(fields[1]) != 2:
+            raise ValueError('CONTROL requires one U16 CONTROL_OPCODE')
+        opcode = int.from_bytes(fields[1], 'little')
+        if opcode not in known_opcodes:
+            raise ValueError('unknown CONTROL_OPCODE')
+
+    return {
+        'major': major, 'message_type': msg_type, 'flags': flags,
+        'header_length': header_len, 'payload_length': payload_len,
+        'transaction_id': txid,
+    }
+
 
 failures = []
 for vector in vectors:
     raw = bytes.fromhex(vector['wire_hex'])
     try:
-        parsed = validate(raw)
+        parsed = parse_message(raw)
         actual = True
-    except ValueError:
+    except (ValueError, UnicodeDecodeError):
         parsed = None
         actual = False
     if actual != vector['valid']:
@@ -63,7 +125,10 @@ for vector in vectors:
 if failures:
     print('FAILED:', ', '.join(failures))
     sys.exit(1)
+
 fragment_vectors = json.loads((ROOT / 'tests/vectors/fragmentation.json').read_text(encoding='utf-8'))['vectors']
+
+
 def reassemble(parts, mtu):
     transfers = {}
     for part_hex in parts:
@@ -98,6 +163,7 @@ def reassemble(parts, mtu):
     if not state['start'] or not state['end'] or len(state['bytes']) != state['total']:
         raise ValueError('incomplete transfer')
     return bytes(state['bytes'][i] for i in range(state['total']))
+
 
 fragment_failures = []
 for vector in fragment_vectors:
