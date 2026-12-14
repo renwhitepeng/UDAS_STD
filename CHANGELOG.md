@@ -1,3 +1,10 @@
+## 2026-12-14 — Persistent UIP Registry 与兼容性评估 MVP
+
+- 新增 PersistentPackageRegistry：SQLite 持久化元数据、内容哈希归档、启动时重新校验、同一包多版本并存。
+- 新增显式 activate/get_active/rollback；安装新版本不会自动切换，活动版本不能直接卸载。
+- 新增 evaluate_package_compatibility：检查 SDK SemVer 范围、UDAS Profile/Protocol 版本、平台/传输、必需能力和固件版本约束；缺少必要运行事实返回 INDETERMINATE。
+- 新增持久化重启恢复、哈希篡改、版本回滚及兼容性正负向测试。
+
 ## 2026-12-14 — Python SDK UIP Loader MVP
 
 - 新增 `reference/python/udas_sdk/integration_package.py`，提供 `IntegrationPackage.from_file()` 和进程内 `PackageRegistry`。
