@@ -34,8 +34,8 @@ The C reference layer provides structural message decoding, Protocol Info parsin
 - **Severity:** P2 — optional Profile work.
 - **Current decision:** Base Profile resource discovery and resource interaction do not require business CONTROL opcodes. Capability discovery uses the bootstrap Property. Operation status is represented by the Operation resource and/or its declared Events.
 - `SESSION_HELLO`, `SESSION_ACCEPT` and `SESSION_REJECT` remain optional and are used only when a Profile cannot establish compatibility from Protocol Info. These base handshake opcodes use Transaction ID zero.
-- Other CONTROL opcodes are proposals. Their Transaction ID behavior is opcode/Profile-specific; generic decoders must not invent a blanket correlation rule.
-- `CAPABILITY_READ/DATA`, `OPERATION_STATUS`, `EVENT_ACK/REPLAY`, `FLOW_CONTROL` and `SESSION_CLOSE` are not required by the Base Profile.
+- No business or advanced CONTROL opcodes are currently allocated. The former candidates `CAPABILITY_READ/DATA`, `OPERATION_STATUS`, `EVENT_ACK/REPLAY`, `FLOW_CONTROL` and `SESSION_CLOSE` have been withdrawn; values 0x0004–0x000A are unassigned.
+- Any future CONTROL extension must define its complete wire schema and opcode-specific correlation before allocation; generic decoders must not invent a blanket Transaction ID rule.
 - **Status:** Deferred from Base Profile. Any future Profile that uses a CONTROL opcode must define its complete request/response schema, correlation, errors, duplicate behavior and timeout before implementation.
 
 ### CPA-002 — Message framing and structural validation
@@ -51,8 +51,8 @@ The C reference layer provides structural message decoding, Protocol Info parsin
 - **Severity:** P2 — optional reliable-Event Profile.
 - Baseline Event identity is its Event Resource ID. An Event that declares `SEQUENCED` or `REPLAYABLE` reliability must declare its sequence scope and carry the required sequence metadata. BEST_EFFORT Events MUST NOT carry EVENT_SEQUENCE or EVENT_EPOCH.
 - A separate global EVENT_STREAM_ID is not required for the Base Profile. If a future device needs multiple independently acknowledged streams under one Event Resource, that Profile must define the additional identity and replay contract.
-- EVENT_ACK and EVENT_REPLAY remain optional; no application-level ACK/replay is required for baseline Event delivery.
-- **Status:** Baseline Event behavior implemented in the Python SDK; reliable delivery/replay deferred.
+- No EVENT_ACK or EVENT_REPLAY opcode is currently allocated. Any future reliable-Event extension must define its complete sequence, acknowledgement, replay and recovery contract before allocating fields or opcodes.
+- **Status:** Baseline Event behavior implemented in the Python SDK; reliable delivery/replay deferred without a current CONTROL allocation.
 
 ### CPA-004 — Device Model discovery and pagination
 
@@ -96,8 +96,8 @@ The C reference layer provides structural message decoding, Protocol Info parsin
 ### CPA-009 — Machine-readable CONTROL opcode schemas
 
 - **Severity:** P2 — optional Profile work.
-- The opcode registry is an identifier registry, not a mandate to implement every proposal. The Base Profile does not require the optional CONTROL operations listed in the registry.
-- **Status:** Deferred. Do not expand the core schema or add mandatory control machinery merely to make every proposed opcode appear complete.
+- The registry retains only three optional Session Handshake candidates. The Base Profile requires no CONTROL opcode. Advanced proposals for capability discovery, Event ACK/replay, Operation status, flow control and session close were withdrawn and their former values remain unassigned.
+- **Status:** Advanced CONTROL catalogue withdrawn. Optional handshake wire schemas remain deferred; do not expand the core schema merely to complete speculative controls.
 
 ## 4. Base Profile and optional mechanisms
 
@@ -108,7 +108,7 @@ The C reference layer provides structural message decoding, Protocol Info parsin
 | Transaction | Non-zero REQUEST ID, RESPONSE echoes ID; EVENT uses zero | Opcode-specific CONTROL correlation |
 | Discovery | One complete `org.udas.core.device_model` bootstrap Property | Pagination, snapshot cursors and model digests |
 | Resources | Generic Property / Operation / Event | Advanced operation progress, cancellation and status polling |
-| Events | BEST_EFFORT supported | SEQUENCED/REPLAYABLE, ACK and replay |
+| Events | BEST_EFFORT supported | SEQUENCED/REPLAYABLE only under a separately specified extension; no current ACK/replay opcode allocation |
 | Idempotency | No universal deduplication token required | REQUEST_TOKEN where cross-retry deduplication is required |
 | Operation tracking | Synchronous Operation | OPERATION_INSTANCE_ID for declared asynchronous tracking |
 | State concurrency | Ordinary Property semantics | STATE_VERSION for declared versioned Properties |
