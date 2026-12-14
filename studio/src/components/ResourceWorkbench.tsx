@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { buildResourceRequest } from "../domain/resourceCodec";
 import { parseDeviceModelText, type DeviceModel } from "../domain/deviceModel";
 
@@ -57,7 +57,7 @@ export function ResourceWorkbench({ onUseInInspector }: Props) {
     setPreviewInfo(`已导入 ${result.model.resources.length} 个资源；${result.warnings[0]}`);
   };
 
-  const importFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
