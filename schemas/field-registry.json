@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.1-proposal",
+  "registry_version": "0.2.0-draft.1",
   "field_id_encoding": {
     "wire_type_u16": "little-endian",
     "critical_bit": 15,
@@ -296,52 +296,96 @@
     {
       "value": 1,
       "name": "SESSION_HELLO",
-      "direction": "controller_to_device"
+      "direction": "controller_to_device",
+      "encoding": "U16_LE",
+      "status": "proposal"
     },
     {
       "value": 2,
       "name": "SESSION_ACCEPT",
-      "direction": "device_to_controller"
+      "direction": "device_to_controller",
+      "encoding": "U16_LE",
+      "status": "proposal"
     },
     {
       "value": 3,
       "name": "SESSION_REJECT",
-      "direction": "device_to_controller"
+      "direction": "device_to_controller",
+      "encoding": "U16_LE",
+      "status": "proposal"
     },
     {
       "value": 4,
       "name": "CAPABILITY_READ",
-      "direction": "controller_to_device"
+      "direction": "controller_to_device",
+      "encoding": "U16_LE",
+      "status": "proposal"
     },
     {
       "value": 5,
       "name": "CAPABILITY_DATA",
-      "direction": "device_to_controller"
+      "direction": "device_to_controller",
+      "encoding": "U16_LE",
+      "status": "proposal"
     },
     {
       "value": 6,
       "name": "EVENT_ACK",
-      "direction": "controller_to_device"
+      "direction": "controller_to_device",
+      "encoding": "U16_LE",
+      "status": "proposal"
     },
     {
       "value": 7,
       "name": "EVENT_REPLAY",
-      "direction": "controller_to_device"
+      "direction": "controller_to_device",
+      "encoding": "U16_LE",
+      "status": "proposal"
     },
     {
       "value": 8,
       "name": "OPERATION_STATUS",
-      "direction": "controller_to_device"
+      "direction": "controller_to_device",
+      "encoding": "U16_LE",
+      "status": "proposal"
     },
     {
       "value": 9,
       "name": "FLOW_CONTROL",
-      "direction": "bidirectional"
+      "direction": "bidirectional",
+      "encoding": "U16_LE",
+      "status": "proposal"
     },
     {
       "value": 10,
       "name": "SESSION_CLOSE",
-      "direction": "bidirectional"
+      "direction": "bidirectional",
+      "encoding": "U16_LE",
+      "status": "proposal"
     }
+  ],
+  "registry_document": "docs/17-field-and-control-registry.md",
+  "identifier_spaces": {
+    "message_type": "U8 message-header value; not a CONTROL_OPCODE or Field ID",
+    "control_opcode": "U16 little-endian value carried by Field ID 0x0001 in CONTROL messages",
+    "field_id": "15-bit value carried in TLV Type bits 0-14; Critical is bit 15",
+    "resource_kind": "U8 resource category",
+    "resource_id": "UTF-8 device-model resource identifier",
+    "capability_id": "Capability identifier in device model namespace",
+    "transaction_id": "U32 session-scoped request/response correlation; zero reserved for messages without transaction correlation",
+    "request_token": "128-bit operation deduplication token; distinct from Transaction ID",
+    "operation_instance_id": "128-bit device-assigned identifier for an accepted operation instance"
+  },
+  "control_opcode_encoding": "U16_LE",
+  "control_opcode_range": {
+    "standard": "0x0001-0x3FFF",
+    "unassigned": "0x000B-0x3FFF",
+    "reserved": "0x4000-0xFFFF"
+  },
+  "notes": [
+    "All assignments are proposals and are not frozen.",
+    "CONTROL_OPCODE is the U16 value of Field ID 0x0001; it is not the Field ID itself.",
+    "Product business functions are represented by manufacturer-defined Property, Operation and Event resources, not by CONTROL_OPCODE values.",
+    "Complete payload layouts and transaction correlation rules for several control operations remain open; see docs/17-field-and-control-registry.md."
   ]
 }
