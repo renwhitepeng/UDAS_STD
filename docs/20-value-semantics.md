@@ -159,3 +159,64 @@ UDAS 机器可读资源模型使用 JSON Schema Draft 2020-12 描述逻辑值约
 逻辑 `minimum`、`maximum`、`exclusiveMinimum`、`exclusiveMaximum`、`multipleOf` 作用于解码后的逻辑值。编码器必须验证逻辑值可按 wire type 和 scale 精确表示，再转换成线上值。若 wire type 为 I16 且 scale=1，则逻辑值 25.3 编码为 raw I16=253；若编码结果超出 I16 范围，必须拒绝。
 
 Operation 的 `security` 是正交维度对象，分别描述链路加密、链路认证、Bonding 和应用授权；不得将它们混为一个线性安全等级。`execution`、`idempotency` 和 `timeout_ms` 是 Operation 的基础行为契约；`request_token_required`、`preconditions`、`effects`、`max_concurrent`、`rate_limit`、`cancellable` 和 `result_retention_ms` 是仅在启用相应行为时声明的可选契约。
+
+
+## 20.14 Schema-to-wire Mapping（嵌套值编码）
+
+本节规定 JSON Schema 逻辑值如何映射到 ARGUMENTS、RESULT 和 EVENT_PAYLOAD 的嵌套 TLV。该映射是通用资源解析器的一部分，不为每个设备品类增加专用编码器。
+
+### 20.14.1 通用容器
+
+- ARGUMENTS、RESULT、EVENT_PAYLOAD 的 TLV Value 均为一段连续的嵌套 TLV 序列。
+- 嵌套 TLV 沿用 2-octet Type + 2-octet Length + Value 的格式，整数均为 little-endian。
+- 嵌套 Field ID 属于当前资源 Schema 的局部命名空间，取值为 1–0x7FFF；同一个 ID 可以在不同资源或不同父对象 Schema 中重复使用，不需要进入顶层全局 Field ID 注册表。
+- 嵌套 Type 的 bit 15 仍为 Critical；低 15 bit 为当前父 Schema 内的成员 ID。
+- 空对象编码为空的嵌套 TLV 序列（Value 长度为 0）；不得通过缺失字段或隐式 Null 表达空对象。
+
+### 20.14.2 根值与对象成员
+
+1. 根 Schema 为标量或数组时，使用局部 Field ID=1 的单个嵌套 TLV 包装根值；该字段的 Value 按根 Schema 的 wire type 编码。
+2. 根 Schema 为 object 时，每个 properties 成员的 Schema 必须声明 x-udas-field-id。该 ID 在当前 object 内必须唯一且位于 1–0x7FFF。成员 Value 按成员自己的 Schema 编码。
+3. object 成员的 x-udas-critical 缺省为 true。接收端遇到未知 Critical 成员必须拒绝该值；未知 non-critical 成员可跳过。
+4. 同一 object 中重复出现的成员 ID 必须拒绝。数组通过 ARRAY 编码表达，不通过重复 TLV 成员表达。
+5. 嵌套 object 重新建立自己的局部 Field ID 作用域；不同层级可以复用相同数值。
+6. JSON Schema 的 required 决定必需成员；缺少必需成员必须拒绝。additionalProperties 不改变未知 Critical/non-critical 的线缆处理规则。
+
+### 20.14.3 数组
+
+x-udas-wire-type: ARRAY 的 Value 编码如下：
+
+| 顺序 | 字段 | 长度 | 说明 |
+|---|---|---:|---|
+| 1 | Element Count | U16 LE | 数组元素数量 |
+| 2 | Element Length | U16 LE | 当前元素编码后的字节长度 |
+| 3 | Element Value | Element Length | 按 items Schema 编码的元素 |
+
+Element Length + Element Value 对每个元素重复一次。空数组编码为 Element Count=0。接收端必须验证元素数量、单元素长度、累计长度和 Schema 限制；不得超出声明的最大元素数或消息长度。
+
+### 20.14.4 基础 wire type 映射
+
+| JSON Schema 逻辑类型 | x-udas-wire-type | Value 编码 |
+|---|---|---|
+| boolean | U8 | 0=false，1=true |
+| integer / 定点 number | 对应 U8/U16/U32/U64 或 I8/I16/I32/I64 | 固定宽度、小端序；定点值按 x-udas-scale 转换 |
+| floating number | F32/F64 | IEEE 754 binary32/binary64，小端序 |
+| string | UTF8 | 严格 UTF-8 字节；长度由外层 TLV Length 给出 |
+| bytes | BYTES | 原始 octets；长度由外层 TLV Length 给出 |
+| object | NESTED_TLV | 按本节的对象成员映射递归编码 |
+| array | ARRAY | 按 20.14.3 编码 |
+
+### 20.14.5 设备模型引导文档
+
+保留的 well-known bootstrap Property org.udas.core.device_model 使用 UTF8_JSON wire type。其逻辑值为完整 UDAS Device Model 对象，线上 Value 为 UTF-8 JSON 文档字节：
+
+- 文档必须符合 schemas/device-model.schema.json；
+- 必须使用严格 UTF-8，不得包含 BOM；重复 JSON 对象键必须拒绝；
+- JSON 空白和对象键顺序不具有语义，发送端 SHOULD 使用紧凑 JSON 以减少 BLE 传输开销；
+- 该 Property 通过通用 PROPERTY Read 访问，成功响应的 RESULT 使用根值包装规则（局部 Field ID=1，其 Value 为 UTF8_JSON 字节）；
+- 该 bootstrap Property 是基础 Profile 保留资源，不需要在它所返回的 Device Model 内再次声明自身，也不需要伪造 Capability 归属；
+- 基础 Profile 的完整模型必须能放入一条有界逻辑 RESPONSE。当前工程候选为模型 JSON 文档不超过 4000 octets、逻辑消息不超过 4096 octets；两项上限在 MCU/Android/iOS 实测前均为 Proposal。基础 Profile 不要求分页；超过上限时返回 MESSAGE_TOO_LARGE，不得静默截断。只有真实设备证明单消息上限不足时，才另行定义可选分页扩展。
+
+### 20.14.6 一致性要求
+
+资源模型解析器必须先按资源 ID 加载对应 Schema，再解析其嵌套 TLV。不得把 Schema-local Field ID 当作顶层 Field ID，也不得依赖 JSON Schema properties 的文本顺序。Schema、嵌套编码和 golden vectors 必须随同一模型版本发布。
