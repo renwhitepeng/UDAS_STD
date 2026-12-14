@@ -12,7 +12,7 @@
 - Python ResourceServer 已接入 ResourceSecurityPolicy，在 Property Read/Write、Operation Invoke 和 Event delivery 路径执行资源级安全检查；可信上下文由宿主 security_context_provider 注入，不接受远端消息自报状态。
 - 分别检查链路加密、链路认证、Bonding 和应用授权；新增 SECURITY 0x0406 BONDING_REQUIRED，避免把 Bonding 缺失错误映射为认证失败。
 - vendor_defined 授权回调异常时 fail closed；新增 Bonding 拒绝及授权异常负向测试，并断言处理器不会执行。
-- 更新 Security Implementation Contract、Security Requirements、错误注册表和 CPA-010 审计状态。仍需真实 BLE Stack/应用身份适配、重连/撤销生命周期和硬件安全验证。
+- 新增线程安全 SecurityContextStore，按连接管理可信上下文；支持断连、所有权变更、主体撤销和 generation-guarded rebind，拒绝旧连接的迟到回调。仍需真实 BLE Stack/应用身份适配和硬件安全验证。
 
 
 ### 厂商接入实施指南
@@ -41,8 +41,8 @@
 
 ### Device Model / VES 规范一致性
 
-- 新增独立 Kotlin/JVM 参考核心与 JDK 17 CI：实现消息/TLV、Protocol Info、Schema 值编解码、Device Model JSON Schema 校验及 bootstrap RESPONSE 解析；6 项 Kotlin parity tests 直接读取共享向量。
-- 最新 GitHub Actions Run #521 全部通过：17 项 C smoke、18 项协议向量、25 组消息/Protocol Info/分片向量、61 项 Python SDK、6 项 Kotlin parity tests，以及 Schema/VES/Registry/JSON 检查。
+- 新增独立 Kotlin/JVM 通用参考实现与 JDK 17 CI：实现消息/TLV、Protocol Info、Schema 值编解码、Device Model 校验、bootstrap、通用 Resource Client/Server 和 fail-closed 资源安全策略；12 项 Kotlin parity/client/server tests 直接读取共享向量。
+- 最新 GitHub Actions Run #544 全部通过：17 项 C smoke、18 项协议向量、25 组消息/Protocol Info/分片向量、65 项 Python SDK、12 项 Kotlin 测试，以及 Schema/VES/Registry/JSON 检查。
 - 完成当前 Base Profile 的 P0 仓库级收敛检查点：统一 Property 同步写入与异步 Operation ACCEPTED 生命周期，明确 4096-octet 消息目标尚未冻结，并在核心审计中记录已完成项与外部互操作门槛。下一阶段转向独立 SDK/平台实现，不扩张推测性协议机制。
 - 明确响应生命周期：Property Read/Write 与同步 Operation 使用 COMPLETED；RECEIVED 为可选非终结确认；异步 Operation 的 ACCEPTED 终结初始事务，后续通过 Operation Instance 关联的 Event/Property 表达，不在原 Transaction ID 上追加终结 RESPONSE。同步核心总规范、消息帧、会话、资源模型、SDK 行为和注册表。
 - 修正第 13 章对资源必需字段的过度描述，使其与 `device-model.schema.json` 的实际结构一致；名称、类别、触发器和运行时说明不再被误写成当前核心模型的必需线缆字段。
