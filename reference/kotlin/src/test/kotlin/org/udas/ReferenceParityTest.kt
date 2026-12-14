@@ -284,4 +284,15 @@ class ReferenceParityTest {
         assertTrue(reassembler.hasActiveTransfer())
     }
 
+    @Test
+    fun bleFragmenterMatchesSharedMtu23Vector() {
+        val vector = readJson("tests/vectors/fragmentation.json").path("vectors")[0]
+        val logical = vector.path("logical_hex").asText().chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val expected = vector.path("fragments").map { it.asText() }
+        val fragmenter = BleFragmenter(attMtu = 23, maxLogicalMessage = 4096)
+        val actual = fragmenter.fragment(logical).map { hex(it) }
+        assertEquals(expected, actual)
+        assertTrue(actual.all { it.length / 2 <= 20 })
+    }
+
 }
