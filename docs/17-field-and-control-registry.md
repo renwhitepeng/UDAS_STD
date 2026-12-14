@@ -76,7 +76,9 @@ ARGUMENTS 和 RESULT 的内部编码应继续使用嵌套 TLV，不得直接传�
 
 ## 17.6 厂商扩展范围
 
-Field ID 0x0001–0x3FFF 由 UDAS 标准注册表分配；0x4000–0x7FFE 保留给经注册的厂商/组织扩展命名空间，具体分配方式须与 Vendor ID 绑定；0x7FFF 保留。Critical 位不参与编号空间分配。
+Field ID 是 UDAS 线上 TLV 字段类型编号，不是厂商业务 Capability ID 或 Resource ID。Field ID 0x0001–0x3FFF 由 UDAS 标准注册表分配；0x4000–0x7FFE 为未来协议级厂商/组织 TLV 字段扩展预留，具体分配和 Vendor ID 绑定规则尚待冻结；0x7FFF 保留。Critical 位不参与编号空间分配。
+
+厂商定义温度设置、亮度、工作模式等业务功能时，通常只需使用 UDAS 已定义的 RESOURCE_ID、ARGUMENTS、RESULT 等标准字段承载厂商命名空间下的资源和数据，不需要为每个业务功能申请或分配新的 Field ID。业务资源标识遵循 [《UDAS 厂商扩展规范》](21-vendor-extension-specification.md)。
 
 ## 17.7 冻结要求
 
