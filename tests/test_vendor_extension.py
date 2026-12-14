@@ -159,10 +159,26 @@ class VendorExtensionPackageTests(unittest.TestCase):
 
     def test_object_member_requires_schema_local_field_id(self):
         package = copy.deepcopy(PACKAGE)
-        event = next(r for r in package["device_model"]["resources"] if r["kind"] == "event")
-        event["payload_schema"]["properties"] = {
-            "value": {"type": "string", "x-udas-wire-type": "UTF8", "x-udas-max-bytes": 32}
-        }
+        model = package["device_model"]
+        model["resources"].append({
+            "resource_id": "com.acme.test.event",
+            "capability_refs": [model["capabilities"][0]["capability_id"]],
+            "kind": "event",
+            "payload_schema": {
+                "type": "object",
+                "x-udas-wire-type": "NESTED_TLV",
+                "properties": {
+                    "value": {"type": "string", "x-udas-wire-type": "UTF8", "x-udas-max-bytes": 32}
+                }
+            },
+            "security": {
+                "link_encryption": "required",
+                "link_authentication": "not_required",
+                "bonding": "optional",
+                "application_authorization": "public"
+            },
+            "reliability": "best_effort"
+        })
         self.assertTrue(any("x-udas-field-id" in e for e in validate_package(package)))
 
 
