@@ -83,10 +83,10 @@
         }
       },
       "PSA-010": {
-        "status": "host_contract",
+        "status": "automated",
         "evidence": {
-          "path": "docs/27-platform-security-adapter-contract.md",
-          "needle": "remote"
+          "path": "reference/python/tests/test_sdk.py",
+          "needle": "def test_remote_operation_claims_cannot_override_trusted_security_context"
         }
       },
       "PSA-011": {
