@@ -18,19 +18,20 @@
     {
       "name": "one_byte_payload_request",
       "valid": true,
-      "wire_hex": "0101000c010001000000000001006100",
+      "wire_hex": "0101000c05000100000000000180010061",
       "expected": {
         "protocol_major": 1,
         "message_type": 1,
         "flags": 0,
         "header_length": 12,
-        "payload_length": 1,
+        "payload_length": 5,
         "transaction_id": 1,
         "tlv": [
           {
-            "type": 1,
             "length": 1,
-            "value_hex": "61"
+            "value_hex": "61",
+            "critical": true,
+            "field_id": 1
           }
         ]
       }
