@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Kotlin 安全上下文生命周期参考实现
+
+- Kotlin 新增线程安全、按连接隔离的 `SecurityContextStore`，支持 generation guarded bind、invalidate、principal revocation 和 ownership-change invalidation。
+- 提供 `asProvider()` 接入通用 ResourceServer；无上下文或已失效时返回全 false 的安全状态，受保护资源 fail closed。
+- 新增 Kotlin 测试覆盖重连代际、旧回调拒绝、主体撤销、所有权转移、共享 PSA 向量加载和失效后的 provider 行为。
+- 明确该组件不采集平台 BLE 状态，也不自动取消已经派发的在途 Operation；具体 Android/iOS/固件适配仍未实现。
+
 ### 平台安全适配器契约
 
 - 新增独立的 UDAS Platform Security Adapter Contract，定义 BLE 平台/固件可信状态与 UDAS 安全运行时之间的平台无关接口边界。
