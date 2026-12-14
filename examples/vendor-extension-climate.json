@@ -71,7 +71,7 @@
                 "fan",
                 "eco_plus"
               ],
-              "x-udas-field-id": 1,
+              "x-udas-member-id": 1,
               "x-udas-wire-type": "UTF8",
               "x-udas-max-bytes": 8
             }
@@ -87,7 +87,7 @@
           "properties": {
             "applied": {
               "type": "boolean",
-              "x-udas-field-id": 1,
+              "x-udas-member-id": 1,
               "x-udas-wire-type": "U8",
               "x-udas-false": 0,
               "x-udas-true": 1
@@ -122,7 +122,7 @@
           "properties": {
             "confirm": {
               "type": "boolean",
-              "x-udas-field-id": 1,
+              "x-udas-member-id": 1,
               "x-udas-wire-type": "U8",
               "x-udas-false": 0,
               "x-udas-true": 1
