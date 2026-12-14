@@ -478,6 +478,28 @@
                     "sequence_scope"
                   ]
                 }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "reliability": {
+                      "const": "best_effort"
+                    }
+                  },
+                  "required": [
+                    "reliability"
+                  ]
+                },
+                "then": {
+                  "not": {
+                    "anyOf": [
+                      { "required": ["sequence_scope"] },
+                      { "required": ["replay_supported"] },
+                      { "required": ["retention_count"] },
+                      { "required": ["retention_ms"] }
+                    ]
+                  }
+                }
               }
             ]
           }
