@@ -20,7 +20,7 @@ def create_package(root: Path, package_version: str = "1.0.0") -> Path:
     output = root / "sensor.uip"
     profile.write_text(json.dumps({"profile_id": "org.udas.ble", "profile_version": "1.0"}), encoding="utf-8")
     defaults.write_text("{}", encoding="utf-8")
-    compatibility.write_text("{}", encoding="utf-8")
+    compatibility.write_text(json.dumps({"platforms": ["windows"], "transports": ["ble"], "firmware_compatibility": ">=1.0.0"}), encoding="utf-8")
     build_package(
         device_model_path=ROOT / "examples" / "device-model-sensor.json",
         protocol_profile_path=profile,
