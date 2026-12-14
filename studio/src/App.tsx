@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { parseHex, toHexByte } from "./domain/hex";
 import { decodeHexResult, fieldName } from "./domain/protocol";
 import { correlateObservation } from "./domain/interaction";
@@ -12,6 +13,8 @@ type ActivityLog = { id: number; time: string; level: "INFO" | "WARN" | "ERROR";
 type InteractionRecord = { id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESPONSE_MATCHED" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number };
 type BleDevice = { id: string; address: string; local_name: string | null; rssi: number | null; tx_power_level: number | null; service_uuids: string[] };
 type GattService = { uuid: string; primary: boolean; characteristics: Array<{ uuid: string; properties: string; descriptors: string[] }> };
+type BleNotificationEvent = { device_id: string; characteristic_uuid: string; value: number[]; received_at: string };
+type BlePacket = { id: number; direction: "RX" | "TX"; characteristic: string; hex: string; time: string };
 
 const pages: Page[] = ["Devices", "Inspector", "Interactions", "Resources", "Tests", "Logs", "Reports"];
 
@@ -28,6 +31,9 @@ function App() {
   const [bleConnectingId, setBleConnectingId] = useState<string | null>(null);
   const [bleConnectedDeviceId, setBleConnectedDeviceId] = useState<string | null>(null);
   const [gattServices, setGattServices] = useState<GattService[]>([]);
+  const [selectedGattUuid, setSelectedGattUuid] = useState("");
+  const [gattWriteHex, setGattWriteHex] = useState("");
+  const [blePackets, setBlePackets] = useState<BlePacket[]>([]);
   const [selectedFieldOffset, setSelectedFieldOffset] = useState<number | null>(null);
   const [nextRecordId, setNextRecordId] = useState(3);
   const [interactions, setInteractions] = useState<InteractionRecord[]>([]);
@@ -105,6 +111,67 @@ function App() {
       const message = error instanceof Error ? error.message : String(error);
       setBleError(message);
       addEvent(`BLE 断开连接失败：${message}`, "ERROR", "TRANSPORT", { code: "BLE_DISCONNECT_FAILED" });
+    }
+  };
+
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    listen<BleNotificationEvent>("udas://ble-notification", (event) => {
+      const packet = event.payload;
+      const hex = packet.value.map((value) => toHexByte(value)).join(" ");
+      setBlePackets((old) => [{ id: Date.now(), direction: "RX", characteristic: packet.characteristic_uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
+      addEvent(`收到 GATT Notify/Indicate：${packet.value.length} bytes`, "INFO", "TRANSPORT", { code: "GATT_NOTIFICATION_RECEIVED" });
+    }).then((stop) => { unlisten = stop; }).catch((error) => {
+      addEvent(`BLE 通知监听初始化失败：${String(error)}`, "ERROR", "TRANSPORT", { code: "GATT_LISTENER_FAILED" });
+    });
+    return () => { unlisten?.(); };
+  }, []);
+
+  const readGattCharacteristic = async (uuid: string) => {
+    if (!bleConnectedDeviceId) return;
+    try {
+      const value = await invoke<number[]>("ble_gatt_read", { deviceId: bleConnectedDeviceId, characteristicUuid: uuid });
+      const hex = value.map((byte) => toHexByte(byte)).join(" ");
+      setBlePackets((old) => [{ id: Date.now(), direction: "RX", characteristic: uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
+      addEvent(`GATT Read 成功：${value.length} bytes`, "INFO", "TRANSPORT", { code: "GATT_READ_COMPLETED" });
+    } catch (error) {
+      addEvent(`GATT Read 失败：${String(error)}`, "ERROR", "TRANSPORT", { code: "GATT_READ_FAILED" });
+    }
+  };
+
+  const writeGattCharacteristic = async (uuid: string) => {
+    if (!bleConnectedDeviceId) return;
+    const parsedValue = parseHex(gattWriteHex);
+    if (!parsedValue.ok) { addEvent(parsedValue.error, "WARN", "TRANSPORT", { code: "GATT_WRITE_INVALID_HEX" }); return; }
+    try {
+      await invoke("ble_gatt_write", { deviceId: bleConnectedDeviceId, characteristicUuid: uuid, value: parsedValue.bytes });
+      setBlePackets((old) => [{ id: Date.now(), direction: "TX", characteristic: uuid, hex: parsedValue.normalized, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
+      addEvent(`GATT Write Request 已完成：${parsedValue.bytes.length} bytes；不代表 UDAS 业务响应`, "INFO", "TRANSPORT", { code: "GATT_WRITE_COMPLETED" });
+    } catch (error) {
+      addEvent(`GATT Write Request 失败：${String(error)}`, "ERROR", "TRANSPORT", { code: "GATT_WRITE_FAILED" });
+    }
+  };
+
+  const subscribeGattCharacteristic = async (uuid: string) => {
+    if (!bleConnectedDeviceId) return;
+    try {
+      await invoke("ble_gatt_subscribe", { deviceId: bleConnectedDeviceId, characteristicUuid: uuid });
+      setSelectedGattUuid(uuid);
+      addEvent(`已订阅 GATT Notify/Indicate：${uuid}`, "INFO", "TRANSPORT", { code: "GATT_SUBSCRIBED" });
+    } catch (error) {
+      addEvent(`GATT 订阅失败：${String(error)}`, "ERROR", "TRANSPORT", { code: "GATT_SUBSCRIBE_FAILED" });
+    }
+  };
+
+  const unsubscribeGattCharacteristic = async (uuid: string) => {
+    if (!bleConnectedDeviceId) return;
+    try {
+      await invoke("ble_gatt_unsubscribe", { deviceId: bleConnectedDeviceId, characteristicUuid: uuid });
+      if (selectedGattUuid === uuid) setSelectedGattUuid("");
+      addEvent(`已取消 GATT 订阅：${uuid}`, "INFO", "TRANSPORT", { code: "GATT_UNSUBSCRIBED" });
+    } catch (error) {
+      addEvent(`取消 GATT 订阅失败：${String(error)}`, "ERROR", "TRANSPORT", { code: "GATT_UNSUBSCRIBE_FAILED" });
     }
   };
 
@@ -272,7 +339,7 @@ function App() {
           </section>
         </section> : <section className="page-content">
           <div className="page-title-row"><div><h1>{page}</h1><p>{page === "Devices" ? "管理设备发现、连接状态与 GATT 资源。" : page === "Interactions" ? "追踪请求、响应、事务关联和资源操作生命周期。" : page === "Resources" ? "浏览 Device Model、Capability、Property、Operation 与 Event。" : page === "Tests" ? "执行离线向量、协议边界和一致性测试。" : page === "Logs" ? "查看传输、协议、交互、安全和系统诊断事件。" : "导出可复现的会话记录与测试证据。"}</p></div></div>
-          {page === "Devices" ? <section className="panel devices-panel"><div className="panel-head"><div><strong>Bluetooth LE Discovery</strong><small>Windows 原生适配器 · 5 秒扫描 · 真实系统发现结果</small></div><button className="button primary" onClick={scanBleDevices} disabled={bleScanning || bleConnectingId !== null}>{bleScanning ? "正在扫描…" : "扫描附近 BLE 设备"}</button></div>{bleError && <div className="ble-error"><strong>扫描失败</strong><span>{bleError}</span></div>}<div className="device-scan-summary"><span>{bleDevices.length} DEVICES FOUND</span><span>扫描不会自动连接设备</span></div>{bleDevices.length === 0 ? <div className="empty-state">{bleScanning ? "正在请求系统 BLE 适配器并收集广播…" : "尚无扫描结果。点击“扫描附近 BLE 设备”开始真实扫描。请确认 Windows 蓝牙已开启，并允许系统访问蓝牙设备。"}</div> : <div className="device-list">{bleDevices.map((device) => <article className="device-card" key={device.id}><div className="device-main"><strong>{device.local_name || "未命名 BLE 设备"}</strong><code>{device.address}</code><small>RSSI {device.rssi ?? "未知"} dBm · TX {device.tx_power_level ?? "未知"} dBm</small></div><div className="device-services"><span>广播服务 UUID</span>{device.service_uuids.length ? device.service_uuids.map((uuid) => <code key={uuid}>{uuid}</code>) : <small>未提供服务 UUID</small>}</div><div className="device-actions">{bleConnectedDeviceId === device.id ? <><span className="tag connected">CONNECTED</span><button className="button subtle" onClick={() => disconnectBleDevice(device.id)}>断开</button></> : <><span className="tag">DISCOVERED</span><button className="button primary" disabled={bleConnectingId !== null || bleConnectedDeviceId !== null} onClick={() => connectBleDevice(device)}>{bleConnectingId === device.id ? "连接中…" : "连接并发现 GATT"}</button></>}</div>{bleConnectedDeviceId === device.id && <div className="gatt-discovery"><strong>GATT 服务与特征值</strong>{gattServices.length === 0 ? <small>已连接，但设备未返回 GATT 服务。</small> : gattServices.map((service) => <div className="gatt-service" key={service.uuid}><div><code>{service.uuid}</code><small>{service.primary ? "PRIMARY SERVICE" : "SECONDARY SERVICE"}</small></div>{service.characteristics.map((characteristic) => <div className="gatt-characteristic" key={characteristic.uuid}><code>{characteristic.uuid}</code><span>{characteristic.properties || "未声明属性"}</span>{characteristic.descriptors.map((descriptor) => <small key={descriptor}>Descriptor {descriptor}</small>)}</div>)}</div>)}</div>}</article>)}</div>}<p className="semantic-footnote">DISCOVERED 仅表示系统扫描发现广播设备。CONNECTED 表示 BLE GATT 链路已建立并完成服务发现；仍不代表 UDAS Protocol Info 握手成功。设备地址和广播信息由操作系统 BLE API 返回。</p></section> : page === "Interactions" ? <section className="panel interaction-panel"><div className="panel-head"><div><strong>Interaction Timeline</strong><small>本地解析观察记录 · 按 Transaction ID 关联 REQUEST / RESPONSE</small></div><span className="tag">{interactions.length} RECORDS</span></div>{interactions.length === 0 ? <div className="empty-state">尚无交互记录。请在 Inspector 输入并分析有效 UDAS 报文；离线观察不代表设备真实收发。</div> : <div className="interaction-table"><div className="interaction-row interaction-head"><span>时间</span><span>消息</span><span>Transaction ID</span><span>字段</span><span>关联状态</span></div>{interactions.map((item) => <div className="interaction-row" key={item.id}><time>{item.time}</time><strong>{item.messageType}</strong><code>{item.transactionId}</code><span>{item.fieldCount}</span><span className={`interaction-state ${item.outcome.toLowerCase()}`}>{item.outcome === "REQUEST_PENDING" ? "等待响应" : item.outcome === "RESPONSE_MATCHED" ? `已匹配 #${item.matchedRequestId}` : item.outcome === "RESPONSE_UNMATCHED" ? "未匹配请求" : item.outcome === "EVENT_OBSERVED" ? "事件观察" : "控制消息"}</span></div>)}</div>}<p className="semantic-footnote">关联仅针对当前 Studio 工作区内手动分析的报文；未连接设备时，不代表真实传输时序、请求已发送或设备已执行操作。</p></section> : page === "Logs" ? <section className="panel logs-page"><div className="panel-head"><div><strong>Diagnostic Log Explorer</strong><small>按级别、分类、Transaction ID 和诊断码筛选当前工作区日志</small></div><span className="tag">{events.length} / 500</span></div><div className="logs-toolbar"><input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="搜索消息 / 类别 / TX / Code..." /><button className="button subtle" onClick={() => setEvents([])}>清空当前日志</button></div><div className="logs-table"><div className="logs-row logs-head"><span>时间</span><span>级别</span><span>分类</span><span>事务</span><span>诊断码</span><span>内容</span></div>{events.filter((e) => !filter || [e.message, e.level, e.category, String(e.transactionId ?? ""), e.code ?? ""].some((value) => value.toLowerCase().includes(filter.toLowerCase()))).map((e) => <div className="logs-row" key={e.id}><time>{e.time}</time><b className={`level ${e.level.toLowerCase()}`}>{e.level}</b><span>{e.category}</span><code>{e.transactionId ?? "—"}</code><code>{e.code ?? "—"}</code><span>{e.message}</span></div>)}</div><p className="semantic-footnote">日志当前保存在内存中，最多保留 500 条；尚未实现持久化、导出、敏感字段脱敏和会话级归档。</p></section> : <section className="panel placeholder-panel"><div className="placeholder-icon">{page === "Tests" ? "✓" : "▦"}</div><h2>{page} workspace</h2><p>此模块已纳入 Studio MVP 导航和产品边界，功能实现尚未开始。当前不会模拟真实设备或伪造测试结果。</p><span className="tag warning">PLANNED</span></section>}
+          {page === "Devices" ? <section className="panel devices-panel"><div className="panel-head"><div><strong>Bluetooth LE Discovery</strong><small>Windows 原生适配器 · 5 秒扫描 · 真实系统发现结果</small></div><button className="button primary" onClick={scanBleDevices} disabled={bleScanning || bleConnectingId !== null}>{bleScanning ? "正在扫描…" : "扫描附近 BLE 设备"}</button></div>{bleError && <div className="ble-error"><strong>扫描失败</strong><span>{bleError}</span></div>}<div className="device-scan-summary"><span>{bleDevices.length} DEVICES FOUND</span><span>扫描不会自动连接设备</span></div>{bleDevices.length === 0 ? <div className="empty-state">{bleScanning ? "正在请求系统 BLE 适配器并收集广播…" : "尚无扫描结果。点击“扫描附近 BLE 设备”开始真实扫描。请确认 Windows 蓝牙已开启，并允许系统访问蓝牙设备。"}</div> : <div className="device-list">{bleDevices.map((device) => <article className="device-card" key={device.id}><div className="device-main"><strong>{device.local_name || "未命名 BLE 设备"}</strong><code>{device.address}</code><small>RSSI {device.rssi ?? "未知"} dBm · TX {device.tx_power_level ?? "未知"} dBm</small></div><div className="device-services"><span>广播服务 UUID</span>{device.service_uuids.length ? device.service_uuids.map((uuid) => <code key={uuid}>{uuid}</code>) : <small>未提供服务 UUID</small>}</div><div className="device-actions">{bleConnectedDeviceId === device.id ? <><span className="tag connected">CONNECTED</span><button className="button subtle" onClick={() => disconnectBleDevice(device.id)}>断开</button></> : <><span className="tag">DISCOVERED</span><button className="button primary" disabled={bleConnectingId !== null || bleConnectedDeviceId !== null} onClick={() => connectBleDevice(device)}>{bleConnectingId === device.id ? "连接中…" : "连接并发现 GATT"}</button></>}</div>{bleConnectedDeviceId === device.id && <div className="gatt-discovery"><strong>GATT 服务与特征值</strong>{gattServices.length === 0 ? <small>已连接，但设备未返回 GATT 服务。</small> : gattServices.map((service) => <div className="gatt-service" key={service.uuid}><div><code>{service.uuid}</code><small>{service.primary ? "PRIMARY SERVICE" : "SECONDARY SERVICE"}</small></div>{service.characteristics.map((characteristic) => <div className="gatt-characteristic" key={characteristic.uuid}><code>{characteristic.uuid}</code><span>{characteristic.properties || "未声明属性"}</span>{characteristic.descriptors.map((descriptor) => <small key={descriptor}>Descriptor {descriptor}</small>)}<div className="gatt-io-actions">{/read:\s*true/i.test(characteristic.properties) && <button className="button subtle" onClick={() => readGattCharacteristic(characteristic.uuid)}>Read</button>}{/write:\s*true/i.test(characteristic.properties) && <><input aria-label="GATT HEX payload" value={gattWriteHex} onChange={(e) => setGattWriteHex(e.target.value)} placeholder="HEX，例如 01 02 FF" /><button className="button subtle" onClick={() => writeGattCharacteristic(characteristic.uuid)}>Write Request</button></>}{/(notify|indicate):\s*true/i.test(characteristic.properties) && (selectedGattUuid === characteristic.uuid ? <button className="button subtle" onClick={() => unsubscribeGattCharacteristic(characteristic.uuid)}>取消订阅</button> : <button className="button subtle" onClick={() => subscribeGattCharacteristic(characteristic.uuid)}>订阅 Notify</button>)}</div></div>)}</div>)}</div>}</article>)}</div>}<p className="semantic-footnote">DISCOVERED 仅表示系统扫描发现广播设备。CONNECTED 表示 BLE GATT 链路已建立并完成服务发现；仍不代表 UDAS Protocol Info 握手成功。设备地址和广播信息由操作系统 BLE API 返回。</p></section> : page === "Interactions" ? <section className="panel interaction-panel"><div className="panel-head"><div><strong>Interaction Timeline</strong><small>本地解析观察记录 · 按 Transaction ID 关联 REQUEST / RESPONSE</small></div><span className="tag">{interactions.length} RECORDS</span></div>{interactions.length === 0 ? <div className="empty-state">尚无交互记录。请在 Inspector 输入并分析有效 UDAS 报文；离线观察不代表设备真实收发。</div> : <div className="interaction-table"><div className="interaction-row interaction-head"><span>时间</span><span>消息</span><span>Transaction ID</span><span>字段</span><span>关联状态</span></div>{interactions.map((item) => <div className="interaction-row" key={item.id}><time>{item.time}</time><strong>{item.messageType}</strong><code>{item.transactionId}</code><span>{item.fieldCount}</span><span className={`interaction-state ${item.outcome.toLowerCase()}`}>{item.outcome === "REQUEST_PENDING" ? "等待响应" : item.outcome === "RESPONSE_MATCHED" ? `已匹配 #${item.matchedRequestId}` : item.outcome === "RESPONSE_UNMATCHED" ? "未匹配请求" : item.outcome === "EVENT_OBSERVED" ? "事件观察" : "控制消息"}</span></div>)}</div>}<p className="semantic-footnote">关联仅针对当前 Studio 工作区内手动分析的报文；未连接设备时，不代表真实传输时序、请求已发送或设备已执行操作。</p></section> : page === "Logs" ? <section className="panel logs-page"><div className="panel-head"><div><strong>Diagnostic Log Explorer</strong><small>按级别、分类、Transaction ID 和诊断码筛选当前工作区日志</small></div><span className="tag">{events.length} / 500</span></div><div className="logs-toolbar"><input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="搜索消息 / 类别 / TX / Code..." /><button className="button subtle" onClick={() => setEvents([])}>清空当前日志</button></div><div className="logs-table"><div className="logs-row logs-head"><span>时间</span><span>级别</span><span>分类</span><span>事务</span><span>诊断码</span><span>内容</span></div>{events.filter((e) => !filter || [e.message, e.level, e.category, String(e.transactionId ?? ""), e.code ?? ""].some((value) => value.toLowerCase().includes(filter.toLowerCase()))).map((e) => <div className="logs-row" key={e.id}><time>{e.time}</time><b className={`level ${e.level.toLowerCase()}`}>{e.level}</b><span>{e.category}</span><code>{e.transactionId ?? "—"}</code><code>{e.code ?? "—"}</code><span>{e.message}</span></div>)}</div><p className="semantic-footnote">日志当前保存在内存中，最多保留 500 条；尚未实现持久化、导出、敏感字段脱敏和会话级归档。</p></section> : <section className="panel placeholder-panel"><div className="placeholder-icon">{page === "Tests" ? "✓" : "▦"}</div><h2>{page} workspace</h2><p>此模块已纳入 Studio MVP 导航和产品边界，功能实现尚未开始。当前不会模拟真实设备或伪造测试结果。</p><span className="tag warning">PLANNED</span></section>}
         </section>}
       </main>
     </div>
