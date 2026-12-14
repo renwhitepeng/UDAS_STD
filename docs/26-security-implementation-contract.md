@@ -150,11 +150,15 @@ Every negative test MUST assert both the returned error and the absence of prote
 
 ## 9. Reference SDK boundary and current gap
 
-The current Python `ResourceServer` is a generic resource dispatcher and frame builder. It does not yet consume trusted BLE link state or enforce the Resource `security` object. It MUST NOT be presented as a production security enforcement layer or used as the sole protection for a device.
+The Python `ResourceServer` now exposes a testable, fail-closed security interface:
 
-A production device integration MUST place an enforcement adapter in front of the Resource Server (or add an equivalent integrated policy layer) that supplies trusted connection state and performs the checks in Sections 2–6 before dispatch. The current Python reference implementation is useful for protocol/resource behavior tests only; this security gap remains an explicit engineering item.
+- `security_context_provider` supplies a `SecurityContext` from the local BLE adapter and trusted application-session layer. If the provider is absent, raises, or returns an invalid context, required link checks fail closed.
+- `ResourceSecurityPolicy` independently enforces `link_encryption`, `link_authentication`, `bonding` and `application_authorization` before Property/Operation handler dispatch.
+- `vendor_defined` authorization is denied unless a host-supplied `vendor_authorizer` explicitly allows the resource/action.
+- `bootstrap_authorizer` is required for the reserved model bootstrap Property; no bootstrap access is granted when the Profile policy or trusted context is absent.
+- Event emission calls the same resource policy for the connection represented by the server instance before producing a protected Event frame.
 
-The Python reference SDK MUST gain a testable security-policy interface before it can be described as a security-enforcing reference server. The interface must accept only trusted local context supplied by the host integration, fail closed when required context is absent, and keep link checks distinct from application authorization.
+The Python reference SDK still does not implement BLE SMP, derive trusted link state, authenticate application principals, manage credentials or perform platform revocation. The host integration MUST supply those trusted inputs and keep one server/security context scoped to the relevant connection. This interface makes the enforcement path testable; it does not by itself prove production security or replace the platform security adapter.
 
 ## 10. Release gate
 
