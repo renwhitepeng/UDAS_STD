@@ -3,22 +3,6 @@ import XCTest
 
 private struct TestPeripheral: IOSPeripheralHandle {
     let identifier: UUID
-    func testThrowingTrustedProvidersFailClosed() {
-        let registry = IOSGattConnectionRegistry()
-        registry.register(connectionID: "c1", peripheral: TestPeripheral(identifier: UUID()))
-        let source = IOSPlatformSecuritySource(
-            connections: registry,
-            linkSecurity: ThrowingLinkProvider(),
-            principals: ThrowingPrincipalProvider()
-        )
-        let snapshot = source.snapshot(connectionID: "c1")
-        XCTAssertEqual(snapshot?.linkEncrypted, false)
-        XCTAssertEqual(snapshot?.linkAuthenticated, false)
-        XCTAssertNil(snapshot?.principalID)
-        XCTAssertEqual(snapshot?.roles, [])
-        XCTAssertEqual(snapshot?.bonded, false)
-    }
-
 }
 private struct LinkProvider: IOSTrustedLinkSecurityProviding {
     let value: IOSLinkSecurityFacts?
@@ -91,5 +75,21 @@ final class IOSPlatformSecuritySourceTests: XCTestCase {
         XCTAssertEqual(snapshot?.bonded, false)
         XCTAssertEqual(snapshot?.principalID, "user-1")
         XCTAssertEqual(snapshot?.roles, ["owner"])
+    }
+
+    func testThrowingTrustedProvidersFailClosed() {
+        let registry = IOSGattConnectionRegistry()
+        registry.register(connectionID: "c1", peripheral: TestPeripheral(identifier: UUID()))
+        let source = IOSPlatformSecuritySource(
+            connections: registry,
+            linkSecurity: ThrowingLinkProvider(),
+            principals: ThrowingPrincipalProvider()
+        )
+        let snapshot = source.snapshot(connectionID: "c1")
+        XCTAssertEqual(snapshot?.linkEncrypted, false)
+        XCTAssertEqual(snapshot?.linkAuthenticated, false)
+        XCTAssertNil(snapshot?.principalID)
+        XCTAssertEqual(snapshot?.roles, [])
+        XCTAssertEqual(snapshot?.bonded, false)
     }
 }
