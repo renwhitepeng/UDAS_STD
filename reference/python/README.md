@@ -306,3 +306,24 @@ The SDK also exports `AsyncTransportAdapter` and `AsyncTransportError` for event
 The SDK exports `BleGattProfile` and `BleGattTransportAdapter`. The adapter composes a host-provided synchronous native GATT backend with Protocol Info validation, actual ATT MTU handling, Notify subscription, Control Point Write Request fragmentation and Data notification reassembly. It delivers only complete logical UDAS messages to `DeviceRuntime`.
 
 Official UDAS GATT UUIDs are not yet frozen, so the host must inject approved UUIDs through `BleGattProfile`; the SDK deliberately does not invent them. The backend owns OS permissions, scanning, native callback threading and platform error mapping. Async-native APIs need a serialized worker bridge. See `docs/34-udas-ble-gatt-transport-python-reference.md`. The fake-backend tests do not prove native OS or hardware interoperability.
+
+### Native asynchronous BLE transport (Windows/WinRT, macOS/CoreBluetooth)
+
+\`BleakAsyncTransportAdapter\` implements the Python \`AsyncTransportAdapter\` contract using Bleak. On Windows, Bleak uses the native WinRT BLE backend; on macOS it uses CoreBluetooth. It performs service/characteristic validation, Protocol Info compatibility checks, Notify setup, fragment reassembly and serialized Write Request fragments before handing complete logical messages to \`AsyncDeviceRuntime\`.
+
+\`\`\`python
+from udas_sdk import AsyncDeviceRuntime, BleakAsyncTransportAdapter, BleGattProfile
+
+profile = BleGattProfile(
+    service_uuid="approved-service-uuid",
+    control_point_uuid="approved-control-point-uuid",
+    data_uuid="approved-data-uuid",
+    protocol_info_uuid="approved-protocol-info-uuid",
+)
+transport = BleakAsyncTransportAdapter(profile)
+runtime = AsyncDeviceRuntime(transport, model_schema="schemas/device-model.schema.json")
+\`\`\`
+
+The example UUID strings above are placeholders; inject the UUIDs from the approved UDAS BLE profile. The adapter does not scan or implement UI/permission prompts. Supply a Bleak device address or discovered \`BLEDevice\` as the runtime device ID. Each adapter instance is single-use; create a new instance for reconnect. A GATT Write Response confirms one fragment only, not the UDAS Operation.
+
+Automated tests use a fake Bleak client and do not prove Windows driver, OEM, or physical-device interoperability. See \`docs/39-udas-bleak-async-gatt-transport.md\`.
