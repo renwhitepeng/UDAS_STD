@@ -494,6 +494,17 @@ struct BleNotificationEvent {
 }
 
 #[tauri::command]
+async fn ble_get_mtu(state: tauri::State<'_, BleHostState>, device_id: String) -> Result<u16, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let peripheral = state.connections.lock().await.get(&device_id).cloned().ok_or("device is not connected")?;
+        Ok(peripheral.mtu())
+    }
+    #[cfg(not(target_os = "windows"))]
+    { let _ = (state, device_id); Err("native BLE MTU query is currently implemented for Windows only".into()) }
+}
+
+#[tauri::command]
 async fn ble_gatt_read(state: tauri::State<'_, BleHostState>, device_id: String, characteristic_uuid: String) -> Result<Vec<u8>, String> {
     #[cfg(target_os = "windows")]
     {
@@ -599,7 +610,7 @@ fn chrono_free_timestamp() -> String {
 fn main() {
     tauri::Builder::default()
         .manage(BleHostState::default())
-        .invoke_handler(tauri::generate_handler![decode_message_native, session_save, session_load, ble_scan, ble_connect, ble_disconnect, ble_gatt_read, ble_gatt_write, ble_gatt_subscribe, ble_gatt_unsubscribe])
+        .invoke_handler(tauri::generate_handler![decode_message_native, session_save, session_load, ble_scan, ble_connect, ble_disconnect, ble_get_mtu, ble_gatt_read, ble_gatt_write, ble_gatt_subscribe, ble_gatt_unsubscribe])
         .run(tauri::generate_context!())
         .expect("error while running UDAS Studio");
 }
