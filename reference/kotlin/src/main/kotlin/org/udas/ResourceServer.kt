@@ -178,7 +178,7 @@ class ResourceServer(
             val value = ValueCodec.decodeValue(resource["value_schema"], message.fields.getValue(FieldIds.ARGUMENTS).value)
             val result = binding.write.invoke(value, expected)
             val writeResult = result as? PropertyWriteResult
-            val resultValue = writeResult?.value ?: result?.let { toJsonNode(it) }
+            val resultValue = if (writeResult != null) writeResult.value else result?.let { toJsonNode(it) }
             val version = writeResult?.stateVersion
             if (versioned && version == null) throw RemoteFailure(0x05, 0x0501, "versioned write handler must return an atomic state version")
             if (!versioned && version != null) throw RemoteFailure(0x05, 0x0501, "non-versioned Property handler returned STATE_VERSION")
