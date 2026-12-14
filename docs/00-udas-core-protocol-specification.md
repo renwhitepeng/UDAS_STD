@@ -121,9 +121,9 @@ Implementations MUST use the actual negotiated transport limits. They MUST NOT a
 
 ## 5. Session establishment and lifecycle
 
-A Controller MUST discover the UDAS Primary Service and required characteristics, read Protocol Info, verify version compatibility, enable the UDAS Data notification channel, and complete the UDAS session initialization exchange before reporting the session as ready.
+A Controller MUST discover the UDAS Primary Service and required characteristics, read Protocol Info, verify protocol/Profile compatibility, and enable the UDAS Data notification channel before using UDAS resources. An explicit SESSION_HELLO / SESSION_ACCEPT exchange is used only when Protocol Info cannot establish compatibility and the selected profile requires that exchange. A device and Controller MUST NOT perform a redundant negotiation merely to exchange optional feature flags.
 
-A BLE connection alone MUST NOT be reported as a ready UDAS session.
+A BLE connection alone MUST NOT be reported as a ready UDAS session; readiness follows successful Profile discovery and compatibility validation. A session context MAY be maintained for transaction correlation and cleanup without requiring a separate handshake for every connection.
 
 A session has a bounded lifecycle. Session establishment, active operation, termination, disconnect handling and recovery MUST follow the state transitions in [15 Session Lifecycle](15-session-lifecycle.md).
 
