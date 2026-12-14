@@ -70,7 +70,7 @@ Property Read/Write、Operation Invoke 和 Event 发布使用统一消息及资�
 
 ### 4.4 描述信息与协议语义分离
 
-人类可读名称、说明、图标提示和界面分组属于描述或应用呈现信息，不应改变协议行为。此类信息可以作为可选厂商元数据；通用协议解析器不得依赖它们才能完成消息解析和资源交互。
+人类可读名称、说明、图标提示和界面分组属于描述或应用呈现信息，不应改变协议行为。当前 Device Model / Vendor Extension Package Schema 不提供通用自由 metadata 字段；此类信息应放在配套厂商文档或应用资源中，不得向严格 Schema 注入任意字段。通用协议解析器不得依赖描述信息才能完成消息解析和资源交互。
 
 ## 5. 通用电源语义
 
@@ -163,4 +163,4 @@ The standard Power convention is optional:
 - A device declares it only when supported. Read/write access and observability are declared by the device model.
 - It represents logical power state, not physical disconnection or a guaranteed hardware power cut.
 
-The well-known model resource candidate is `org.udas.core.device_model`. Its final wire encoding remains a proposal until schema and golden-vector validation is complete.
+The well-known model bootstrap Property is `org.udas.core.device_model`; its current wire proposal is `UTF8_JSON`, with a 4000-octet document bound inside a 4096-octet logical message. These limits remain provisional pending MCU/Android/iOS validation and must not be treated as frozen.
