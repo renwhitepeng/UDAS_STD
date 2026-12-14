@@ -35,9 +35,13 @@ def validate_package(package):
     cap_ids = [c["capability_id"] for c in capabilities]
     if len(cap_ids) != len(set(cap_ids)):
         errors.append("$.device_model.capabilities: duplicate capability_id")
-    for i, cap_id in enumerate(cap_ids):
-        if not cap_id.startswith(namespace + "."):
-            errors.append(f"$.device_model.capabilities[{i}].capability_id: must be inside vendor namespace")
+    for i, capability in enumerate(capabilities):
+        cap_id = capability["capability_id"]
+        if cap_id in CORE_CAPABILITIES:
+            if capability["version"] != CORE_CAPABILITIES[cap_id]:
+                errors.append(f"$.device_model.capabilities[{i}].version: unsupported UDAS core capability version")
+        elif not cap_id.startswith(namespace + "."):
+            errors.append(f"$.device_model.capabilities[{i}].capability_id: must be inside vendor namespace or a registered UDAS core capability")
 
     resources = model["resources"]
     resource_ids = [r["resource_id"] for r in resources]
