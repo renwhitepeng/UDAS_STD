@@ -430,6 +430,12 @@ python tools/build_integration_package.py --device-model examples/device-model-s
 python tools/validate_integration_package.py dist/environment-sensor.uip
 ```
 
+Python SDK Loader 当前状态：
+- `IntegrationPackage.from_file()` 可从 `.uip` 读取并校验包，返回 DeviceModel 和声明文件；
+- `PackageRegistry` 提供进程内 install/get/list/uninstall，默认拒绝 unsigned；
+- unsigned 开发包必须在 Loader 和 Registry 两处显式启用；
+- 任何签名包当前均拒绝加载，因为签名密码学验证尚未实现。
+
 当前限制：
 - 参考验证器不执行数字签名密码学验证；出现签名文件只会给出未验证警告；
 - Profile/GATT mapping 目前仅执行 JSON 对象级基础检查，尚无独立 Schema 和语义校验；
