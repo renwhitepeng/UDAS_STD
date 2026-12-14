@@ -17,6 +17,71 @@ CORE_CAPABILITIES = {"org.udas.core.power": "1.0"}
 NAMESPACE_RE = re.compile(r"^[a-z0-9]+(?:\.[a-z0-9_-]+)+$")
 
 
+
+WIRE_TYPES = {
+    "U8", "U16", "U32", "U64", "I8", "I16", "I32", "I64",
+    "F32", "F64", "UTF8", "BYTES", "NESTED_TLV", "ARRAY", "UTF8_JSON",
+}
+
+
+def validate_wire_schema(schema, path="$"):
+    """Validate UDAS-specific wire annotations in one JSON Schema tree."""
+    errors = []
+    if not isinstance(schema, dict):
+        return [f"{path}: Schema must be an object"]
+    logical_type = schema.get("type")
+    wire_type = schema.get("x-udas-wire-type")
+    if wire_type not in WIRE_TYPES:
+        return [f"{path}: missing or unsupported x-udas-wire-type"]
+
+    if logical_type == "object":
+        if wire_type not in ("NESTED_TLV", "UTF8_JSON"):
+            errors.append(f"{path}: object requires NESTED_TLV (UTF8_JSON is reserved for bootstrap model)")
+        if wire_type == "UTF8_JSON":
+            return errors
+        properties = schema.get("properties", {})
+        seen = set()
+        for name, child in properties.items():
+            field_id = child.get("x-udas-field-id") if isinstance(child, dict) else None
+            if not isinstance(field_id, int) or isinstance(field_id, bool) or not 1 <= field_id <= 0x7FFF:
+                errors.append(f"{path}.properties.{name}: x-udas-field-id must be an integer in 1..0x7FFF")
+            elif field_id in seen:
+                errors.append(f"{path}.properties.{name}: duplicate x-udas-field-id {field_id} in object")
+            else:
+                seen.add(field_id)
+            critical = child.get("x-udas-critical", True) if isinstance(child, dict) else True
+            if not isinstance(critical, bool):
+                errors.append(f"{path}.properties.{name}: x-udas-critical must be boolean")
+            errors.extend(validate_wire_schema(child, f"{path}.properties.{name}"))
+    elif logical_type == "array":
+        if wire_type != "ARRAY":
+            errors.append(f"{path}: array requires x-udas-wire-type ARRAY")
+        if not isinstance(schema.get("items"), dict):
+            errors.append(f"{path}: array requires an items Schema")
+        else:
+            errors.extend(validate_wire_schema(schema["items"], f"{path}.items"))
+    elif logical_type == "boolean":
+        if wire_type != "U8" or schema.get("x-udas-false") != 0 or schema.get("x-udas-true") != 1:
+            errors.append(f"{path}: boolean requires U8 with x-udas-false=0 and x-udas-true=1")
+    elif logical_type == "string":
+        if wire_type != "UTF8":
+            errors.append(f"{path}: string requires x-udas-wire-type UTF8")
+        max_bytes = schema.get("x-udas-max-bytes")
+        if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes < 1:
+            errors.append(f"{path}: string requires positive x-udas-max-bytes")
+    elif logical_type in ("integer", "number"):
+        numeric = {"U8", "U16", "U32", "U64", "I8", "I16", "I32", "I64", "F32", "F64"}
+        if wire_type not in numeric:
+            errors.append(f"{path}: numeric Schema requires an integer or floating wire type")
+        if logical_type == "number" and wire_type in {"U8", "U16", "U32", "U64", "I8", "I16", "I32", "I64"} and "x-udas-scale" not in schema:
+            errors.append(f"{path}: fixed-point number requires x-udas-scale")
+    elif logical_type == "null":
+        errors.append(f"{path}: implicit Null is not supported by the base profile")
+    elif logical_type is None:
+        errors.append(f"{path}: explicit JSON Schema type is required for wire encoding")
+    return errors
+
+
 def validate_package(package):
     errors = []
     Draft202012Validator.check_schema(PACKAGE_SCHEMA)
@@ -63,6 +128,7 @@ def validate_package(package):
                     Draft202012Validator.check_schema(resource[key])
                 except Exception as exc:
                     errors.append(f"$.device_model.resources[{i}].{key}: invalid JSON Schema: {exc}")
+                errors.extend(validate_wire_schema(resource[key], f"$.device_model.resources[{i}].{key}"))
         for ref_group in ("preconditions", "effects"):
             for j, ref in enumerate(resource.get(ref_group, [])):
                 if ref["resource_id"] not in resource_ids:
