@@ -46,7 +46,7 @@ Transaction ID 仅在当前会话关联 Response。跨重试去重 Token 为可�
 
 基础 BEST_EFFORT Event 不使用事件流序号、确认或历史补取。Controller 如需当前状态，可读取相关 Property。
 
-只有明确声明 SEQUENCED/REPLAYABLE 可选可靠性扩展的设备，才使用该扩展定义的事件流标识、epoch、序号、确认、缓存保留及过期响应。事件确认（若启用）表示 Controller 应用层已处理到指定位置，不等同于 ATT Notification/Indication 确认。
+只有明确声明 SEQUENCED/REPLAYABLE 可选可靠性扩展的设备，才使用序号机制。当前以 Event Resource ID 与模型声明的 sequence_scope 确定序列作用域；epoch/序号规则按该作用域解释，不要求额外的全局 EVENT_STREAM_ID。REPLAYABLE 还必须声明缓存保留和补取规则。ACK 仅在 Profile 明确启用时使用；ACK 表示 Controller 应用层已处理到指定位置，不等同于 ATT Notification/Indication 确认。
 
 ## 15.8 断连与重连
 
@@ -62,7 +62,7 @@ Transaction ID 仅在当前会话关联 Response。跨重试去重 Token 为可�
 
 ## 15.10 待验证事项
 
-握手字段编码、Control Opcode 注册、事务隔离期、事件确认粒度、重连后跨会话操作查询以及不同平台后台重连行为，需通过 C/Android/iOS 参考实现与设备实测后冻结。
+可选握手字段编码、Control Opcode 注册、事务隔离期、可选 Event ACK 粒度、重连后跨会话操作查询以及不同平台后台重连行为，需通过 C/Android/iOS 参考实现与设备实测后冻结。基础 Profile 不依赖这些可选机制。
 
 
 ## 15.11 Minimum session profile
