@@ -32,6 +32,15 @@
       "wire_hex": "01800200e100"
     },
     {
+      "name": "float32_exact",
+      "schema": {
+        "type": "number",
+        "x-udas-wire-type": "F32"
+      },
+      "value": 1.5,
+      "wire_hex": "018004000000c03f"
+    },
+    {
       "name": "utf8_string",
       "schema": {
         "type": "string",
