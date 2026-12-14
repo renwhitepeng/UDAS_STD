@@ -33,7 +33,7 @@ UDAS_STD 定义设备与软件平台之间可互操作的通信承载映射、�
 - [UDAS BLE Profile 1.0 提案](docs/11-ble-profile.md)
 - [UDAS 消息帧与编码提案](docs/12-message-framing.md)
 - [设备资源模型提案](docs/13-device-resource-model.md)
-- [错误注册表提案](docs/14-error-registry.md)
+- [错误注册表提案](docs/14-error-registry.md)\n- [会话生命周期提案](docs/15-session-lifecycle.md)\n- [一致性与互操作测试](docs/16-conformance-testing.md)
 - [机器可读 Schema](schemas/)
 - [C 参考编解码器](reference/c/README.md)
 - [规范变更记录](CHANGELOG.md)
