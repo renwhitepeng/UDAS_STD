@@ -421,7 +421,9 @@ DeviceRuntime
 - ZIP 安全检查、文件清单/大小/SHA-256、入口引用校验；
 - Device Model Schema 校验；
 - 可选 VES Schema 与现有 VES 语义校验；
-- 基础正向/负向自动化测试。
+- 基础正向/负向自动化测试；
+- Python CLI Builder：从 Device Model、Profile、Defaults、Compatibility 和可选 VES/GATT/测试证据构建 `.uip`，写入前自动运行验证器；
+- Python SDK Loader：`IntegrationPackage.from_file()` 和进程内 `PackageRegistry`，并通过显式开发策略控制 unsigned 包。
 
 CLI 打包示例：
 
@@ -439,14 +441,14 @@ Python SDK Loader 当前状态：
 当前限制：
 - 参考验证器不执行数字签名密码学验证；出现签名文件只会给出未验证警告；
 - Profile/GATT mapping 目前仅执行 JSON 对象级基础检查，尚无独立 Schema 和语义校验；
-- 未实现 Studio `.uip` 导出器、SDK Package Registry/Loader、签名信任根、撤销和生产安装策略；
+- 未实现 Studio 图形化 `.uip` 导出向导、Registry 持久化、SDK Runtime 与 BLE Transport/Resource Client 绑定、签名信任根、撤销和生产安装策略；
 - 当前 validator 的 `VALID_WITH_WARNINGS` 只表示结构/哈希/已实现的模型检查通过，不代表设备真机互操作。
 
 ## 17. 交付路线
 
-- **Phase A — Package Format：** 冻结最小 manifest、目录、哈希和静态 Schema。
-- **Phase B — Studio Export：** 从现有 Device Model/VES/Profile/GATT mapping 生成包，运行离线验证并导出。
-- **Phase C — Python SDK Loader：** 实现 inspect、validate、install、registry 和模型资源装载。
+- **Phase A — Package Format：** 已有 0.1.0-draft Manifest Schema、ZIP 校验器和基础测试；仍需经过互操作试点后再冻结格式。
+- **Phase B — Export：** Python CLI Builder 已实现；下一步将相同构建服务接入 Studio 图形化导出向导。
+- **Phase C — Python SDK Loader：** `from_file`、模型资源装载和进程内 Registry 已实现；后续补充持久化、升级/回滚和完整兼容性评估。
 - **Phase D — Runtime Integration：** 将 SDK Loader 与 BLE Transport Adapter、Resource Client 连接。
 - **Phase E — Trust & Lifecycle：** 签名、撤销、升级、回滚、兼容策略。
 - **Phase F — Vendor Pilot：** 至少两个独立厂商/设备品类的 Studio→UIP→SDK 端到端试点。
