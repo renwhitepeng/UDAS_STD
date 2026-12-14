@@ -461,3 +461,17 @@ Python SDK Loader 当前状态：
 - **Phase F — Vendor Pilot：** 至少两个独立厂商/设备品类的 Studio→UIP→SDK 端到端试点。
 
 每一阶段都需要机器可读测试、负向测试和明确的成熟度声明。
+
+
+## 16.2 Runtime 集成与加载对象完整性（2026-12-14）
+
+新增 Python SDK 平台无关编排层：
+- `DeviceDiscovery` 规范化平台适配器的发现结果；原生扫描仍由平台提供。
+- `PackageResolver` 依据真实设备 vendor_id/model_id 匹配已安装 UIP，要求显式激活版本，并对 SDK、Profile、Protocol、平台、传输、能力和固件约束执行兼容性门禁。
+- `RuntimeManager` 管理多设备连接；连接 bootstrap 后再次校验设备实际身份，身份不符时 fail closed。
+- `DeviceRuntime` 可绑定 UIP 模型并提供通用 Property/Operation/Event 资源交互。
+- `DiagnosticTrace` / `TracingTransportAdapter` 提供有界诊断事件，默认不记录原始 HEX。
+
+Loader 返回的 IntegrationPackage 带有进程内验证标记和内容摘要。Registry 安装、自动匹配和 Runtime 绑定前会重新检查标记与摘要，拒绝直接构造或加载后被修改的对象。该机制用于防止应用层误用/意外变更，不替代数字签名、发布者信任根或防恶意进程篡改；签名密码学验证仍未实现。
+
+当前未实现原生 Android/iOS/Windows BLE 扫描与 GATT Transport、连接前 Protocol Info 主动探测、MTU/分片、Notify 订阅、Studio GUI 导出和真机厂商互操作。平台无关编排层通过自动化测试也不能据此宣称平台 BLE 互操作完成。
