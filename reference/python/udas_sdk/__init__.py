@@ -14,9 +14,11 @@ from .platform_security import PlatformSecurityAdapterManager
 from .integration_package import IntegrationPackage, PackageRegistry
 from .persistent_registry import PersistentPackageRegistry
 from .compatibility import evaluate_package_compatibility
+from .device_manager import DeviceDescriptor, DeviceDiscovery, PackageResolution, PackageResolver, RuntimeManager
+from .diagnostics import DiagnosticTrace, TracingTransportAdapter
 
 __all__ = [
-    "DeviceModel", "DeviceRuntime", "RuntimeState", "TransportAdapter", "TransportError", "IntegrationPackage", "PackageRegistry", "PersistentPackageRegistry", "evaluate_package_compatibility", "FieldID", "Message", "MessageType", "ProtocolError",
+    "DeviceModel", "DeviceRuntime", "RuntimeState", "DeviceDescriptor", "DeviceDiscovery", "PackageResolution", "PackageResolver", "RuntimeManager", "DiagnosticTrace", "TracingTransportAdapter", "TransportAdapter", "TransportError", "IntegrationPackage", "PackageRegistry", "PersistentPackageRegistry", "evaluate_package_compatibility", "FieldID", "Message", "MessageType", "ProtocolError",
     "OperationAccepted", "PropertyBinding", "PropertyReadResult", "PropertyWriteResult", "ProtocolInfo", "RemoteError", "ResourceClient", "ResourceError", "ResourceEvent", "ResourceServer",
     "ResourceKind", "ResourceResponse", "ResultStatus", "TLVField",
     "ResourceSecurityPolicy", "SecurityContext", "SecurityContextStore", "SecurityPolicyError", "PlatformSecurityAdapterManager",
