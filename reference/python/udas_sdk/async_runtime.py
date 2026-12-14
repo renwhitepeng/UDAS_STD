@@ -78,12 +78,25 @@ class AsyncDeviceRuntime:
     def _schedule_data(self, generation, raw):
         loop = self._loop
         if loop is not None and not loop.is_closed():
-            loop.call_soon_threadsafe(self._handle_data, generation, bytes(raw))
+            try:
+                payload = bytes(raw)
+                loop.call_soon_threadsafe(self._handle_data, generation, payload)
+            except (TypeError, ValueError, RuntimeError) as exc:
+                try:
+                    loop.call_soon_threadsafe(
+                        self._record, "PROTOCOL", "CALLBACK_INPUT_REJECTED",
+                        outcome="IGNORED", detail=str(exc),
+                    )
+                except RuntimeError:
+                    pass
 
     def _schedule_disconnect(self, generation, reason=None):
         loop = self._loop
         if loop is not None and not loop.is_closed():
-            loop.call_soon_threadsafe(self._handle_disconnect, generation, reason)
+            try:
+                loop.call_soon_threadsafe(self._handle_disconnect, generation, reason)
+            except RuntimeError:
+                pass
 
     async def connect(self, device_id, *, timeout=10.0, integration_package=None):
         async with self._lifecycle_lock:
@@ -101,11 +114,11 @@ class AsyncDeviceRuntime:
             generation = self._generation
             self.device_id = str(device_id)
             self._set_state(RuntimeState.CONNECTING)
-            self.transport.set_receiver(
-                lambda raw: self._schedule_data(generation, raw),
-                lambda reason=None: self._schedule_disconnect(generation, reason),
-            )
             try:
+                self.transport.set_receiver(
+                    lambda raw: self._schedule_data(generation, raw),
+                    lambda reason=None: self._schedule_disconnect(generation, reason),
+                )
                 await self.transport.connect(self.device_id)
                 if self.state == RuntimeState.FAILED:
                     raise AsyncTransportError("transport disconnected during connect")
@@ -127,7 +140,7 @@ class AsyncDeviceRuntime:
             except BaseException as exc:
                 try:
                     await self.transport.disconnect()
-                except Exception:
+                except BaseException:
                     pass
                 self._fail_connection(exc, generation)
                 raise
