@@ -30,7 +30,7 @@
       "resource_id": "org.udas.core.device_model",
       "kind": "PROPERTY",
       "logical_type": "device_model_document",
-      "required": false,
+      "required": true,
       "access": {
         "readable": true,
         "writable": false,
@@ -38,11 +38,18 @@
       },
       "semantics": "Well-known bootstrap resource candidate returning the complete device model.",
       "interaction": "generic_property_read",
-      "status": "proposal_pending_wire_encoding_and_size_validation",
+      "status": "proposal_encoding_defined_pending_interoperability_validation",
       "constraints": [
-        "A small model should be returned as one bounded document.",
-        "Pagination is optional and only introduced when real size limits require it."
-      ]
+        "This is a profile-reserved bootstrap Property and is not repeated in the model document it returns.",
+        "Read through generic PROPERTY REQUEST/RESPONSE; no dedicated CAPABILITY_READ/CAPABILITY_DATA control exchange.",
+        "The complete compact JSON document is returned in one bounded response in the baseline profile.",
+        "The 4000-octet document and 4096-octet logical-message limits are provisional engineering bounds pending MCU/Android/iOS validation.",
+        "If the model exceeds the baseline bound, return MESSAGE_TOO_LARGE; do not truncate. Pagination is not baseline-required and may be defined only as a separate extension."
+      ],
+      "wire_type": "UTF8_JSON",
+      "encoding": "UTF-8 JSON document conforming to schemas/device-model.schema.json; strict UTF-8, no BOM, duplicate object keys rejected",
+      "max_document_octets": 4000,
+      "max_logical_message_octets": 4096
     }
   ]
 }
