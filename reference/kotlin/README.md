@@ -13,10 +13,11 @@ This is an independent Kotlin/JVM implementation of the UDAS wire and schema-val
 - Generic Resource Server for Property/Operation dispatch, bootstrap model response and Event emission.
 - Fail-closed resource security policy for link encryption, link authentication, Bonding and application authorization, driven by host-supplied trusted context.
 - Bounded BLE fragmenter/reassembler with monotonic Transfer IDs, overlap/range checks, timeout and shared fragmentation-vector tests.
-- Platform-neutral GATT session orchestration for connect/discovery, Protocol Info compatibility, MTU-aware fragment writes, notification reassembly and disconnect cleanup.
+- Platform-neutral Controller/GATT Client Session for connect/discovery, Protocol Info compatibility, MTU-aware fragment writes, notification reassembly and disconnect cleanup.
+- Connection-scoped Device/GATT Server Session for Control Point reassembly, generic Resource Server dispatch, Protocol Info reads, Data notifications and Event emission.
 - Shared message, Protocol Info, value-encoding and fragmentation golden vectors plus client/server/session round-trip tests.
 
-The implementation includes generic Kotlin Resource Client/Server interfaces and testable resource security policy, but not concrete Android BluetoothGatt or iOS CoreBluetooth adapters, SMP integration, application identity lifecycle or production platform security adapters. Those remain separate engineering tasks.
+The implementation includes generic Kotlin Resource Client/Server interfaces and testable resource security policy, but not concrete Android BluetoothGatt or iOS CoreBluetooth Client/Server adapters, SMP integration, application identity lifecycle or production platform security adapters. Those remain separate engineering tasks.
 
 ## Run tests
 
@@ -39,4 +40,4 @@ The Kotlin implementation must remain device-category agnostic. New device categ
 - Async Operation handlers return `OperationAccepted(instanceId)`; later progress/completion is emitted as Event/Property data associated with that instance. Property handlers remain synchronous at the protocol resource layer.
 - Security context must come from the platform adapter/trusted application session. Missing required context is denied; the SDK does not manufacture BLE or principal trust.
 
-The GATT host must call `UdasGattSession.tick()` periodically so idle partial transfers are expired even when no later notification arrives, and must call `close()` on disconnect.
+The GATT host must call `UdasGattSession.tick()` or `UdasGattServerSession.tick()` periodically so idle partial transfers are expired even when no later fragment arrives, and must close the corresponding session on disconnect.
