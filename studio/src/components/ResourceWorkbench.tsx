@@ -4,13 +4,14 @@ import { parseDeviceModelText, type DeviceModel } from "../domain/deviceModel";
 
 type Props = {
   onUseInInspector: (hex: string) => void;
+  onModelLoaded: (model: DeviceModel | null) => void;
 };
 
 function toHex(bytes: number[]): string {
   return bytes.map((value) => value.toString(16).padStart(2, "0").toUpperCase()).join(" ");
 }
 
-export function ResourceWorkbench({ onUseInInspector }: Props) {
+export function ResourceWorkbench({ onUseInInspector, onModelLoaded }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const nextTransactionId = useRef(1);
   const [modelText, setModelText] = useState("");
@@ -45,11 +46,13 @@ export function ResourceWorkbench({ onUseInInspector }: Props) {
     const result = parseDeviceModelText(modelText);
     if (!result.ok) {
       setModel(null);
+      onModelLoaded(null);
       setModelError(`${result.code}: ${result.error}`);
       setSelectedResourceId("");
       return;
     }
     setModel(result.model);
+    onModelLoaded(result.model);
     setModelError(null);
     setSelectedResourceId(result.model.resources[0]?.resource_id ?? "");
     setPreviewHex("");
