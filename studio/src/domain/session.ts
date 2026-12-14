@@ -23,12 +23,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function validInteraction(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  return Number.isSafeInteger(value.id) && typeof value.time === "string" && messageTypes.includes(String(value.messageType)) && Number.isSafeInteger(value.transactionId) && Number.isSafeInteger(value.fieldCount) && (value.fieldCount as number) >= 0 && outcomes.includes(String(value.outcome)) && (value.matchedRequestId === undefined || Number.isSafeInteger(value.matchedRequestId));
+  return typeof value.id === "number" && Number.isSafeInteger(value.id) && typeof value.time === "string" && messageTypes.includes(String(value.messageType)) && typeof value.transactionId === "number" && Number.isSafeInteger(value.transactionId) && typeof value.fieldCount === "number" && Number.isSafeInteger(value.fieldCount) && value.fieldCount >= 0 && outcomes.includes(String(value.outcome)) && (value.matchedRequestId === undefined || (typeof value.matchedRequestId === "number" && Number.isSafeInteger(value.matchedRequestId)));
 }
 
 function validEvent(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  return Number.isSafeInteger(value.id) && typeof value.time === "string" && levels.includes(String(value.level)) && categories.includes(String(value.category)) && typeof value.message === "string" && (value.transactionId === undefined || Number.isSafeInteger(value.transactionId)) && (value.code === undefined || typeof value.code === "string");
+  return typeof value.id === "number" && Number.isSafeInteger(value.id) && typeof value.time === "string" && levels.includes(String(value.level)) && categories.includes(String(value.category)) && typeof value.message === "string" && (value.transactionId === undefined || (typeof value.transactionId === "number" && Number.isSafeInteger(value.transactionId))) && (value.code === undefined || typeof value.code === "string");
 }
 
 export function loadStudioSession(storage: SessionStorageLike): StudioSession | null {
