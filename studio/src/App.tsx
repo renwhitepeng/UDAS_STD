@@ -51,7 +51,8 @@ function App() {
   const inspect = () => {
     if (!parsed.ok) { addEvent(parsed.error, "ERROR"); return; }
     const result = decodeHexResult(parsed);
-    addEvent(result?.ok ? `UDAS ${result.message.messageType} 解码成功；${result.message.fields.length} 个 TLV 字段` : `协议解析失败：${result && !result.ok ? result.error : "未知错误"}`, result?.ok ? "INFO" : "WARN", "PROTOCOL", result?.ok ? { transactionId: result.message.transactionId } : { code: result && !result.ok ? result.code : "UNKNOWN" });\n    if (result?.ok) recordInteraction(result.message.messageType, result.message.transactionId, result.message.fields.length);
+    addEvent(result?.ok ? `UDAS ${result.message.messageType} 解码成功；${result.message.fields.length} 个 TLV 字段` : `协议解析失败：${result && !result.ok ? result.error : "未知错误"}`, result?.ok ? "INFO" : "WARN", "PROTOCOL", result?.ok ? { transactionId: result.message.transactionId } : { code: result && !result.ok ? result.code : "UNKNOWN" });
+    if (result?.ok) recordInteraction(result.message.messageType, result.message.transactionId, result.message.fields.length);
   };
 
   return <div className="app-shell">
