@@ -57,6 +57,22 @@ describe("Device Model driven Event decoder", () => {
     expect(rejected).toMatchObject({ ok: false, code: "UNKNOWN_CRITICAL_MEMBER" });
   });
 
+  it("decodes a UTF8_JSON object root using the Field ID 1 wrapper", () => {
+    const resource = eventResource();
+    resource.payload_schema = {
+      type: "object",
+      properties: { alarm: { type: "string" } },
+      required: ["alarm"],
+      additionalProperties: false,
+      "x-udas-wire-type": "UTF8_JSON"
+    };
+    const json = [...new TextEncoder().encode(JSON.stringify({ alarm: "threshold" }))];
+    const result = decodeDeviceEvent(message(tlv(1, json)), resource);
+    expect(result).toMatchObject({ ok: true, event: { payload: { alarm: "threshold" } } });
+    const missing = decodeDeviceEvent(message(tlv(1, new TextEncoder().encode("{}").reduce((a, b) => [...a, b], []))), resource);
+    expect(missing).toMatchObject({ ok: false, code: "REQUIRED_FIELD" });
+  });
+
   it("rejects missing sequence metadata for a sequenced Event", () => {
     expect(decodeDeviceEvent(message(payload(), false), eventResource()))
       .toMatchObject({ ok: false, code: "EVENT_SEQUENCE_MISSING" });
