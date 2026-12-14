@@ -7,6 +7,7 @@
 - DeviceRuntime 增加 RUNTIME 状态、PROTOCOL 请求/响应/超时/帧拒绝及 RESOURCE Read/Write/Invoke/Event 诊断事件。
 - 新增发现去重、输入校验、UIP 版本策略、兼容性门禁、多 package 歧义、身份不匹配 fail-closed、多设备管理和诊断追踪测试。
 - Manifest 的 `required_capabilities` 由宿主 SDK 能力集提供（RuntimeManager 的 `sdk_capabilities`），不使用远端设备广告能力代替；缺少宿主能力事实时兼容性结果为 INDETERMINATE。
+- 修正 PackageResolver 测试夹具的 Manifest 共享状态，确保能力约束测试互不污染、与执行顺序无关。
 - 未验证的 UIP 对象在打开 Transport 前即被拒绝；DeviceRuntime Trace 测试验证 RUNTIME/PROTOCOL/RESOURCE 三类事件关联，默认不记录 HEX。
 - 明确原生 Android/iOS/Windows BLE Scanner/GATT Adapter、连接前 Protocol Info 读取、MTU/分片、Notify 订阅及真机互操作仍属平台交付项；本阶段只完成平台无关 Python SDK 编排层。
 
