@@ -72,3 +72,16 @@ Transaction ID 仅在当前会话关联 Response。跨会话重试必须使用 O
 ## 15.10 待验证事项
 
 握手字段编码、Control Opcode 注册、事务隔离期、事件确认粒度、重连后跨会话操作查询以及不同平台后台重连行为，需通过 C/Android/iOS 参考实现与设备实测后冻结。
+
+
+## 15.11 Minimum session profile
+
+The minimum integration profile MUST NOT require a general-purpose negotiation state machine beyond what is needed to establish protocol compatibility.
+
+The Controller first reads UDAS Protocol Info and validates the advertised protocol/profile version and basic limits. If this information is sufficient for both endpoints to determine compatibility, the Controller MAY proceed without SESSION_HELLO. If an explicit exchange is required, use only the minimal SESSION_HELLO / SESSION_ACCEPT or SESSION_REJECT exchange. Optional feature negotiation MUST NOT be imposed on devices that do not advertise those features.
+
+A BLE disconnect or bounded inactivity/session timeout is sufficient to terminate the baseline session. SESSION_CLOSE is not required. A new connection starts a new transaction scope; outstanding transactions from the previous session are reported as outcome unknown where appropriate.
+
+Event replay, cross-session operation recovery, mandatory flow control and model snapshot negotiation are not part of the minimum session profile. They are optional only when explicitly supported by both endpoints. This section supersedes any earlier wording in this chapter that implies those advanced mechanisms are mandatory for every device.
+
+See [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
