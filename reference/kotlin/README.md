@@ -10,9 +10,11 @@ This is an independent Kotlin/JVM implementation of the UDAS wire and schema-val
 - Schema-driven Boolean, integer, fixed-point, floating-point, UTF-8, BYTES, nested-object, ARRAY and reserved bootstrap UTF8_JSON value encoding.
 - Device Model JSON Schema validation, capability/resource reference validation and bootstrap RESPONSE parsing.
 - Generic Property Read/Write, Operation Invoke and Event decoding through a model-driven Kotlin Resource Client.
-- Shared message, Protocol Info and value-encoding golden vectors plus generic client round-trip tests.
+- Generic Resource Server for Property/Operation dispatch, bootstrap model response and Event emission.
+- Fail-closed resource security policy for link encryption, link authentication, Bonding and application authorization, driven by host-supplied trusted context.
+- Shared message, Protocol Info and value-encoding golden vectors plus client/server round-trip tests.
 
-The implementation includes a generic Kotlin Resource Client, but not yet a Kotlin Resource Server, Android GATT transport, iOS transport or production security enforcement. Those remain separate engineering tasks.
+The implementation includes generic Kotlin Resource Client/Server interfaces and testable resource security policy, but not Android GATT transport, iOS transport, SMP integration, application identity lifecycle or production platform security adapters. Those remain separate engineering tasks.
 
 ## Run tests
 
