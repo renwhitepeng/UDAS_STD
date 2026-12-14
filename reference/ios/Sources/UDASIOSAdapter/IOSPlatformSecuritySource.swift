@@ -113,3 +113,143 @@ public final class IOSPlatformSecuritySource {
         )
     }
 }
+
+
+/// Thread-safe, connection-scoped store for normalized iOS security facts.
+/// A generation token prevents callbacks from an invalidated lifecycle from rebinding.
+public final class IOSSecurityContextStore {
+    private let lock = NSLock()
+    private var current: IOSPlatformSecuritySnapshot?
+    private var currentGeneration: UInt64 = 0
+
+    public init() {}
+
+    public var generation: UInt64 {
+        lock.lock(); defer { lock.unlock() }
+        return currentGeneration
+    }
+
+    @discardableResult
+    public func invalidate() -> UInt64 {
+        lock.lock(); defer { lock.unlock() }
+        current = nil
+        currentGeneration &+= 1
+        return currentGeneration
+    }
+
+    @discardableResult
+    public func bind(_ snapshot: IOSPlatformSecuritySnapshot,
+                     expectedGeneration: UInt64) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard expectedGeneration == currentGeneration else { return false }
+        current = IOSPlatformSecuritySnapshot(
+            linkEncrypted: snapshot.linkEncrypted,
+            linkAuthenticated: snapshot.linkAuthenticated,
+            principalID: snapshot.principalID,
+            roles: snapshot.roles
+        )
+        currentGeneration &+= 1
+        return true
+    }
+
+    public func snapshot() -> IOSPlatformSecuritySnapshot? {
+        lock.lock(); defer { lock.unlock() }
+        return current
+    }
+
+    @discardableResult
+    public func revokePrincipal(_ principalID: String) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard current?.principalID == principalID else { return false }
+        current = nil
+        currentGeneration &+= 1
+        return true
+    }
+}
+
+/// Coordinates per-connection iOS security context lifecycle and revocation races.
+/// It mirrors the Kotlin/Python platform-neutral manager semantics; the host must
+/// still enforce the same generation at its UDAS dispatch/commit boundary.
+public final class IOSPlatformSecurityAdapterManager {
+    private let lock = NSRecursiveLock()
+    private let source: IOSPlatformSecuritySource
+    private var stores: [String: IOSSecurityContextStore] = [:]
+    private var revocationEpoch: UInt64 = 0
+
+    public init(source: IOSPlatformSecuritySource) { self.source = source }
+
+    @discardableResult
+    public func onConnectionEstablished(_ connectionID: String) -> IOSSecurityContextStore {
+        precondition(!connectionID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                     "connectionID must not be blank")
+        lock.lock(); defer { lock.unlock() }
+        stores.removeValue(forKey: connectionID)?.invalidate()
+        let store = IOSSecurityContextStore()
+        stores[connectionID] = store
+        return store
+    }
+
+    @discardableResult
+    public func refresh(_ connectionID: String) -> Bool {
+        lock.lock()
+        guard let store = stores[connectionID] else { lock.unlock(); return false }
+        let observedEpoch = revocationEpoch
+        lock.unlock()
+
+        let expectedGeneration = store.invalidate()
+        guard let snapshot = source.snapshot(connectionID: connectionID) else { return false }
+
+        lock.lock(); defer { lock.unlock() }
+        guard stores[connectionID] === store, revocationEpoch == observedEpoch else { return false }
+        return store.bind(snapshot, expectedGeneration: expectedGeneration)
+    }
+
+    @discardableResult
+    public func onLinkSecurityChanged(_ connectionID: String) -> Bool { refresh(connectionID) }
+
+    @discardableResult
+    public func onPrincipalAuthenticated(_ connectionID: String) -> Bool { refresh(connectionID) }
+
+    @discardableResult
+    public func onDisconnected(_ connectionID: String) -> Bool {
+        lock.lock()
+        let store = stores.removeValue(forKey: connectionID)
+        lock.unlock()
+        guard let store else { return false }
+        store.invalidate()
+        return true
+    }
+
+    @discardableResult
+    public func onCredentialRevoked(_ principalID: String) -> Int {
+        lock.lock()
+        revocationEpoch &+= 1
+        let activeStores = Array(stores.values)
+        lock.unlock()
+        return activeStores.reduce(0) { $0 + ($1.revokePrincipal(principalID) ? 1 : 0) }
+    }
+
+    @discardableResult
+    public func onOwnershipChanged() -> Int { invalidateAll() }
+
+    @discardableResult
+    public func onFactoryReset() -> Int { invalidateAll() }
+
+    public func store(for connectionID: String) -> IOSSecurityContextStore? {
+        lock.lock(); defer { lock.unlock() }
+        return stores[connectionID]
+    }
+
+    public var activeConnectionCount: Int {
+        lock.lock(); defer { lock.unlock() }
+        return stores.count
+    }
+
+    private func invalidateAll() -> Int {
+        lock.lock()
+        let activeStores = Array(stores.values)
+        lock.unlock()
+        activeStores.forEach { $0.invalidate() }
+        return activeStores.count
+    }
+}
