@@ -9,6 +9,7 @@ import time
 from .client import ResourceClient
 from .codec import MessageType, ProtocolError, decode_message
 from .device_model import DeviceModel
+from .integration_package import IntegrationPackage
 from .transport import TransportError
 
 
@@ -94,9 +95,9 @@ class DeviceRuntime:
                 max_logical_message=self.max_logical_message,
             )
             if integration_package is not None:
-                packaged_model = getattr(integration_package, "device_model", None)
-                if packaged_model is None or not hasattr(packaged_model, "document"):
+                if not isinstance(integration_package, IntegrationPackage):
                     raise ProtocolError("integration_package must be a validated IntegrationPackage")
+                packaged_model = integration_package.device_model
                 if packaged_model.document != model.document:
                     raise ProtocolError(
                         "connected device Device Model does not exactly match the selected UIP package"
