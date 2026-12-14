@@ -5,13 +5,15 @@ import { parseDeviceModelText, type DeviceModel } from "../domain/deviceModel";
 type Props = {
   onUseInInspector: (hex: string) => void;
   onModelLoaded: (model: DeviceModel | null) => void;
+  onSendRequest: (bytes: number[], resource: DeviceModel["resources"][number], timeoutMs: number) => void;
+  canSend: boolean;
 };
 
 function toHex(bytes: number[]): string {
   return bytes.map((value) => value.toString(16).padStart(2, "0").toUpperCase()).join(" ");
 }
 
-export function ResourceWorkbench({ onUseInInspector, onModelLoaded }: Props) {
+export function ResourceWorkbench({ onUseInInspector, onModelLoaded, onSendRequest, canSend }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const nextTransactionId = useRef(1);
   const [modelText, setModelText] = useState("");
@@ -22,6 +24,7 @@ export function ResourceWorkbench({ onUseInInspector, onModelLoaded }: Props) {
   const [valueText, setValueText] = useState("{}");
   const [expectedVersion, setExpectedVersion] = useState("");
   const [previewHex, setPreviewHex] = useState("");
+  const [previewBytes, setPreviewBytes] = useState<number[]>([]);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewInfo, setPreviewInfo] = useState<string | null>(null);
 
@@ -56,6 +59,7 @@ export function ResourceWorkbench({ onUseInInspector, onModelLoaded }: Props) {
     setModelError(null);
     setSelectedResourceId(result.model.resources[0]?.resource_id ?? "");
     setPreviewHex("");
+    setPreviewBytes([]);
     setPreviewError(null);
     setPreviewInfo(`已导入 ${result.model.resources.length} 个资源；${result.warnings[0]}`);
   };
@@ -126,6 +130,7 @@ export function ResourceWorkbench({ onUseInInspector, onModelLoaded }: Props) {
     }
     const hex = toHex(result.bytes);
     setPreviewHex(hex);
+    setPreviewBytes(result.bytes);
     setPreviewError(null);
     setPreviewInfo(`已生成离线 REQUEST 预览 · TX ${transactionId} · ${result.bytes.length} bytes。尚未发送到设备。`);
   };
@@ -201,7 +206,8 @@ export function ResourceWorkbench({ onUseInInspector, onModelLoaded }: Props) {
               <textarea readOnly value={previewHex} rows={5} />
               <div className="resource-preview-actions">
                 <button className="button subtle" onClick={() => onUseInInspector(previewHex)}>载入 Inspector 三视图</button>
-                <span>预览不会发送到真实设备</span>
+                <button className="button primary" disabled={!canSend} onClick={() => onSendRequest(previewBytes, selectedResource, selectedResource.timeout_ms ?? 10_000)}>发送到已就绪设备</button>
+                <span>{canSend ? "发送前仍会执行资源安全策略与会话预检" : "需先连接设备并完成 UDAS Session Bootstrap"}</span>
               </div>
             </div>}
           </> : <div className="empty-state">选择一个资源开始构建请求。</div>}
