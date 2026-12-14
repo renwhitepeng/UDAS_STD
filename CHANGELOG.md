@@ -120,3 +120,11 @@
 - 将 Request Token、Operation Instance ID、事件序号/补取、分页、流控和会话关闭等高级机制按实际需求可选化。
 - 同步通用接入原则、资源模型、会话、注册表、VES、核心总规范和工程审计的架构说明。
 - 本次是架构决策收敛，不代表线缆格式冻结或真实硬件互操作已完成。
+
+
+### 最小设备模型字段收敛
+
+- 调整 Device Model JSON Schema：Operation 不再强制携带 request_token_required 和 cancellable；省略分别表示不要求跨重试去重、不可取消。
+- BEST_EFFORT Event 不再强制携带 sequence_scope；仅 SEQUENCED/REPLAYABLE Event 必须声明序号作用域。
+- 移除异步 Operation 一律强制 Request Token 的语义验证，改为由资源实际幂等/重试需求决定。
+- 增加最小模型、标准 Power 能力、BEST_EFFORT Event 和序号字段条件约束测试。
