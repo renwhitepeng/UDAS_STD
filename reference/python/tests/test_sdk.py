@@ -270,6 +270,17 @@ class ResourceClientTests(unittest.TestCase):
                 request_token=token,
             )
 
+    def test_best_effort_event_rejects_sequence_fields(self):
+        resource_id = "org.udas.event.threshold_crossed"
+        payload = encode_value(SENSOR.schema_for(resource_id, "payload"), {"value": 22.5})
+        frame = encode_message(MessageType.EVENT, 0, [
+            TLVField(FieldID.RESOURCE_ID, resource_id.encode()),
+            TLVField(FieldID.EVENT_PAYLOAD, payload),
+            TLVField(FieldID.EVENT_SEQUENCE, bytes((1, 0, 0, 0))),
+        ])
+        with self.assertRaises(ProtocolError):
+            self.sensor_client.decode_event(frame)
+
     def test_property_read_response_decodes_by_resource_schema(self):
         resource_id = "org.udas.property.temperature"
         schema = SENSOR.schema_for(resource_id, "value")
@@ -506,6 +517,11 @@ class ResourceServerTests(unittest.TestCase):
         self.assertEqual(response.fields[6].value[0], ResultStatus.FAILED)
         self.assertEqual(response.fields[7].value[0], 0x01)
         self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0106)
+
+    def test_best_effort_event_emitter_rejects_sequence_fields(self):
+        server = ResourceServer(SENSOR)
+        with self.assertRaises(ProtocolError):
+            server.emit_event("org.udas.event.threshold_crossed", {"value": 22.5}, sequence=1)
 
     def test_event_emission_round_trip(self):
         resource_id = "org.udas.event.threshold_alarm"
