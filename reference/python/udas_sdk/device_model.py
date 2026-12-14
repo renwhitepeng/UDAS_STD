@@ -4,8 +4,8 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, ValidationError
 
-from .codec import ProtocolError
-from .value_codec import validate_wire_schema
+from .codec import MessageType, ProtocolError, ResultStatus, decode_message, decode_tlv_sequence
+from .value_codec import decode_value, validate_wire_schema
 
 
 def _unique_object_pairs(pairs):
@@ -84,6 +84,38 @@ class DeviceModel:
                         f"resources[{index}].{schema_name}",
                     )
         return cls(model)
+
+    @classmethod
+    def from_bootstrap_response(
+        cls,
+        frame,
+        model_schema,
+        transaction_id,
+        max_document_octets=4000,
+        max_logical_message=4096,
+    ):
+        frame = bytes(frame)
+        if len(frame) > max_logical_message:
+            raise ProtocolError("bootstrap RESPONSE exceeds max_logical_message")
+        message = decode_message(frame)
+        if message.message_type != MessageType.RESPONSE:
+            raise ProtocolError("device-model bootstrap must be a RESPONSE")
+        if message.transaction_id != transaction_id:
+            raise ProtocolError("bootstrap RESPONSE Transaction ID mismatch")
+        if message.fields[6].value[0] != ResultStatus.COMPLETED:
+            raise ProtocolError("device-model bootstrap did not complete successfully")
+        if 3 in message.fields and message.fields[3].value.decode("utf-8") != "org.udas.core.device_model":
+            raise ProtocolError("bootstrap RESPONSE RESOURCE_ID mismatch")
+        if 5 not in message.fields:
+            raise ProtocolError("device-model bootstrap RESPONSE requires RESULT")
+        root_value = decode_tlv_sequence(message.fields[5].value)
+        if 1 not in root_value:
+            raise ProtocolError("UTF8_JSON bootstrap root wrapper is missing")
+        if len(root_value[1].value) > max_document_octets:
+            raise ProtocolError("Device Model JSON exceeds max_document_octets")
+        bootstrap_schema = {"type": "object", "x-udas-wire-type": "UTF8_JSON"}
+        document = decode_value(bootstrap_schema, message.fields[5].value, allow_utf8_json=True)
+        return cls.from_json(document, model_schema)
 
     @classmethod
     def from_file(cls, model_path, model_schema_path):
