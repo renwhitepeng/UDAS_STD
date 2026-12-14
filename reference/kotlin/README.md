@@ -12,6 +12,7 @@ This is an independent Kotlin/JVM implementation of the UDAS wire and schema-val
 - Generic Property Read/Write, Operation Invoke and Event decoding through a model-driven Kotlin Resource Client.
 - Generic Resource Server for Property/Operation dispatch, bootstrap model response and Event emission.
 - Fail-closed resource security policy for link encryption, link authentication, Bonding and application authorization, driven by host-supplied trusted context.
+- Thread-safe, connection-scoped `SecurityContextStore` with generation-guarded bind, invalidation, principal revocation, owner-transfer invalidation and a fail-closed `ResourceServer` provider.
 - Bounded BLE fragmenter/reassembler with monotonic Transfer IDs, overlap/range checks, timeout and shared fragmentation-vector tests.
 - Platform-neutral Controller/GATT Client Session for connect/discovery, Protocol Info compatibility, MTU-aware fragment writes, notification reassembly and disconnect cleanup.
 - Connection-scoped Device/GATT Server Session for Control Point reassembly, generic Resource Server dispatch, Protocol Info reads, Data notifications and Event emission.
@@ -38,6 +39,6 @@ The Kotlin implementation must remain device-category agnostic. New device categ
 - For a `state_versioned` Property, `read` must return `PropertyReadResult(value, stateVersion)` from one atomic snapshot. `write` receives the optional expected version and must atomically compare-and-apply; return `PropertyWriteResult(value, newStateVersion)` from that same commit.
 - If an Operation declares `request_token_required`, the handler receives the 128-bit token. Deduplication and parameter-consistency behavior are implemented by the Operation handler according to its declared idempotency contract; the generic dispatcher does not invent global deduplication semantics.
 - Async Operation handlers return `OperationAccepted(instanceId)`; later progress/completion is emitted as Event/Property data associated with that instance. Property handlers remain synchronous at the protocol resource layer.
-- Security context must come from the platform adapter/trusted application session. Missing required context is denied; the SDK does not manufacture BLE or principal trust.
+- Security context must come from the platform adapter/trusted application session. Create one `SecurityContextStore` per live connection and pass `store.asProvider()` to `ResourceServer`; invalidation returns an all-false context to the dispatcher, and a later trusted snapshot must be rebound with the current generation. The store does not discover BLE state or cancel in-flight handlers.
 
 The GATT host must call `UdasGattSession.tick()` or `UdasGattServerSession.tick()` periodically so idle partial transfers are expired even when no later fragment arrives, and must close the corresponding session on disconnect.
