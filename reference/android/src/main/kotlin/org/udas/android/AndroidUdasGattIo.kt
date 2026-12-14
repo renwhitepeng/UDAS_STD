@@ -91,6 +91,11 @@ class AndroidUdasGattIo(
                     result.completeExceptionally(IllegalStateException("BluetoothDevice.connectGatt returned null"))
                 } else {
                     gatt = opened
+                    handler.postDelayed({
+                        if (connectFuture === result && !result.isDone) {
+                            failConnect(java.util.concurrent.TimeoutException("Timed out waiting for Android GATT connection, discovery or MTU negotiation"))
+                        }
+                    }, operationTimeoutMs)
                 }
             } catch (error: Throwable) {
                 connectFuture = null
@@ -252,6 +257,8 @@ class AndroidUdasGattIo(
     }
 
     private fun finishDisconnect(error: Throwable?) {
+        closed = true
+        notificationExecutor.shutdown()
         failAll(error ?: IllegalStateException("GATT disconnected"))
         notificationListener = null
         val current = gatt
