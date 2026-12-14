@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/renwhitepeng/UDAS_STD/blob/main/schemas/udas-message.schema.json",
+  "title": "UDAS Logical Message",
+  "description": "Abstract JSON representation; binary wire encoding is defined in docs/12-message-framing.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_major",
+    "message_type",
+    "flags",
+    "header_length",
+    "transaction_id",
+    "payload"
+  ],
+  "properties": {
+    "protocol_major": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 255
+    },
+    "message_type": {
+      "enum": [
+        "REQUEST",
+        "RESPONSE",
+        "EVENT",
+        "CONTROL"
+      ]
+    },
+    "flags": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "header_length": {
+      "const": 12
+    },
+    "transaction_id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "payload": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/$defs/tlv"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "const": "REQUEST"
+          }
+        },
+        "required": [
+          "message_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "transaction_id": {
+            "minimum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "const": "RESPONSE"
+          }
+        },
+        "required": [
+          "message_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "transaction_id": {
+            "minimum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "message_type": {
+            "const": "EVENT"
+          }
+        },
+        "required": [
+          "message_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "transaction_id": {
+            "const": 0
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "tlv": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "value_hex",
+        "critical"
+      ],
+      "properties": {
+        "type": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "value_hex": {
+          "type": "string",
+          "pattern": "^(?:[0-9A-Fa-f]{2})*$"
+        },
+        "critical": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    }
+  }
+}
