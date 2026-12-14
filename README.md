@@ -14,6 +14,8 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - 复用 Bluetooth LE 标准能力，不重复发明链路层、属性协议或配对机制。
 - 将设备语义与 GATT Service/Characteristic 解耦。
 - 以设备能力和机器可读模型驱动集成，而不是按型号硬编码。
+- 一次实现通用传输、协议解析、模型解析和资源交互，多品类复用。
+- 核心只定义跨品类通用语义；品类业务功能由厂商扩展描述。
 - 区分属性、操作、事件和协议控制消息。
 - 明确传输接收、操作接受和操作完成的不同语义。
 - 将安全、兼容性、错误处理和互操作测试作为规范组成部分。
@@ -45,6 +47,8 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [值类型、范围、精度与单位语义](docs/20-value-semantics.md)
 - [厂商扩展规范 UDAS-VES 0.3.0-draft.1（独立对外规范）](docs/21-vendor-extension-specification.md)\n- [核心协议工程审计与未关闭问题](docs/22-core-protocol-audit.md)
 - [通用接入与最小实现原则](docs/23-generic-integration-principles.md)
+- [通用接入架构决策（核心/扩展边界、最小 Profile、Power 约定）](docs/24-generic-access-architecture-decision.md)
+- [机器可读核心资源约定](schemas/core-resource-conventions.json)
 - [厂商扩展包 JSON Schema](schemas/vendor-extension-package.schema.json)
 - [厂商扩展包示例](examples/vendor-extension-climate.json)
 - [厂商扩展包语义验证器](tests/validate_vendor_extension.py)
