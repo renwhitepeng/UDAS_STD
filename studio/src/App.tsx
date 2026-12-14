@@ -253,7 +253,7 @@ function App() {
               const responseResource = response?.resourceId
                 ? activeDeviceModelRef.current?.resources.find((item) => item.resource_id === response.resourceId)
                 : undefined;
-              const resultDecode = response && responseResource && response.resultHex
+              const resultDecode = response && responseResource && response.resultHex !== undefined
                 ? decodeResourceResult(response, responseResource)
                 : null;
               const decodedResultValue = resultDecode?.ok && resultDecode.hasResult ? resultDecode.value : undefined;
