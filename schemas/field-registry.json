@@ -371,7 +371,7 @@
     "field_id": "15-bit value carried in TLV Type bits 0-14; Critical is bit 15",
     "resource_kind": "U8 resource category",
     "resource_id": "UTF-8 device-model resource identifier",
-    "capability_id": "Capability identifier in device model namespace",
+    "capability_id": "UDAS-registered core capability or manufacturer-defined capability identifier in the device model namespace",
     "transaction_id": "U32 session-scoped request/response correlation; zero reserved for messages without transaction correlation",
     "request_token": "128-bit operation deduplication token; distinct from Transaction ID",
     "operation_instance_id": "128-bit device-assigned identifier for an accepted operation instance"
