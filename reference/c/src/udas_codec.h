@@ -9,7 +9,12 @@
 #define UDAS_TLV_FIELD_MASK 0x7FFFu
 
 typedef enum { UDAS_MSG_REQUEST=1, UDAS_MSG_RESPONSE=2, UDAS_MSG_EVENT=3, UDAS_MSG_CONTROL=4 } udas_message_type_t;
-typedef enum { UDAS_OK=0, UDAS_ERR_ARGUMENT, UDAS_ERR_TRUNCATED, UDAS_ERR_HEADER, UDAS_ERR_LENGTH, UDAS_ERR_TYPE, UDAS_ERR_TRANSACTION, UDAS_ERR_TLV, UDAS_END } udas_status_t;
+typedef enum {
+    UDAS_OK=0, UDAS_ERR_ARGUMENT, UDAS_ERR_TRUNCATED, UDAS_ERR_HEADER,
+    UDAS_ERR_LENGTH, UDAS_ERR_TYPE, UDAS_ERR_TRANSACTION, UDAS_ERR_TLV,
+    UDAS_ERR_UNKNOWN_CRITICAL_FIELD, UDAS_ERR_DUPLICATE_FIELD,
+    UDAS_ERR_FIELD_MESSAGE, UDAS_ERR_CONTROL_OPCODE, UDAS_END
+} udas_status_t;
 typedef struct { uint8_t protocol_major; uint8_t message_type; uint8_t flags; uint8_t header_length; uint16_t payload_length; uint32_t transaction_id; const uint8_t *payload; } udas_message_view_t;
 typedef struct { uint16_t field_id; uint8_t critical; uint16_t length; const uint8_t *value; } udas_tlv_view_t;
 
