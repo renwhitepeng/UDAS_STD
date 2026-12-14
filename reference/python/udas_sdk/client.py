@@ -157,6 +157,8 @@ class ResourceClient:
         epoch = message.fields.get(12)
         sequence = message.fields.get(13)
         timestamp = message.fields.get(14)
+        if resource.get('reliability') in ('sequenced', 'replayable') and sequence is None:
+            raise ProtocolError('sequenced/replayable Event requires EVENT_SEQUENCE')
         return ResourceEvent(
             resource_id=resource_id,
             payload=payload,
