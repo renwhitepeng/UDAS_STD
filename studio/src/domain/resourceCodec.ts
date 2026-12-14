@@ -135,7 +135,7 @@ function encodeValue(value: unknown, schema: JsonSchema, depth: number, path: st
   const scale = Number(schema["x-udas-scale"] ?? 0);
   validateLogicalValue(value, schema, path);
 
-  if (schema.type === "object" || wireType === "NESTED_TLV") {
+  if (wireType === "NESTED_TLV") {
     if (!value || typeof value !== "object" || Array.isArray(value)) fail("VALUE_TYPE", `${path} 必须是 object。`);
     const objectValue = value as Record<string, unknown>;
     const properties = schema.properties ?? {};
