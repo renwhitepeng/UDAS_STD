@@ -244,7 +244,7 @@ After disconnect, an unresolved operation MUST be represented as unknown unless 
 
 ## 11. Event delivery and state consistency
 
-Every Event MUST declare its payload schema in the Device Model. Its business trigger semantics MUST be documented by the applicable vendor/Profile contract; the current core Device Model Schema does not define a separate trigger field. BEST_EFFORT is the baseline delivery mode and does not require event sequence numbers, acknowledgements, replay or retained event history. A device may expose a current-state Property for resynchronization.
+Every Event MUST declare its payload schema in the Device Model. Its business trigger semantics MUST be documented by the applicable vendor/Profile contract; the current core Device Model Schema does not define a separate trigger field. BEST_EFFORT is the baseline delivery mode and MUST NOT carry EVENT_EPOCH/EVENT_SEQUENCE; it does not require acknowledgements, replay or retained event history. A device may expose a current-state Property for resynchronization.
 
 Only an Event that explicitly declares an optional SEQUENCED or REPLAYABLE reliability profile MUST define its sequence scope and epoch/reset behavior. REPLAYABLE additionally MUST define retention and replay behavior; acknowledgement semantics are required only if that Profile explicitly uses ACK. GATT Notification/Indication delivery guarantees remain distinct from any such application-level reliability.
 
