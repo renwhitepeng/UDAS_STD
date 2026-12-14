@@ -91,14 +91,20 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
 
     def _make_client(self, device_id):
         if self._client_factory is not None:
-            return self._client_factory(\n                device_id, timeout=self.connect_timeout,\n                disconnected_callback=self._backend_disconnected,\n            )
+            return self._client_factory(
+                device_id, timeout=self.connect_timeout,
+                disconnected_callback=self._backend_disconnected,
+            )
         try:
             from bleak import BleakClient
         except ImportError as exc:
             raise AsyncTransportError(
                 "Bleak is required for native BLE transport; install the 'bleak' package"
             ) from exc
-        return BleakClient(\n            device_id, timeout=self.connect_timeout,\n            disconnected_callback=self._backend_disconnected,\n        )
+        return BleakClient(
+            device_id, timeout=self.connect_timeout,
+            disconnected_callback=self._backend_disconnected,
+        )
 
     async def connect(self, device_id: str) -> None:
         if not self._receiver_registered:
@@ -181,7 +187,20 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
                 raise AsyncTransportError(f"UDAS GATT bootstrap rejected: {exc}") from exc
             raise AsyncTransportError(f"BLE GATT connect/bootstrap failed: {exc}") from exc
 
-    def _backend_disconnected(self, client) -> None:\n        loop = self._loop\n        if loop is None:\n            return\n        try:\n            loop.call_soon_threadsafe(\n                lambda: asyncio.create_task(\n                    self._fail(AsyncTransportError("BLE peripheral disconnected"))\n                )\n            )\n        except RuntimeError:\n            return\n\n    def _notification_callback(self, sender, data) -> None:
+    def _backend_disconnected(self, client) -> None:
+        loop = self._loop
+        if loop is None:
+            return
+        try:
+            loop.call_soon_threadsafe(
+                lambda: asyncio.create_task(
+                    self._fail(AsyncTransportError("BLE peripheral disconnected"))
+                )
+            )
+        except RuntimeError:
+            return
+
+    def _notification_callback(self, sender, data) -> None:
         loop = self._loop
         if loop is None:
             return
