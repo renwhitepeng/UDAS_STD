@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { parseHex, toHexByte } from "./domain/hex";
 import { decodeHexResult, decodeMessage, fieldName } from "./domain/protocol";
 import { fragmentUdasMessage, UdasBleReassembler } from "./domain/udasFragmentation";
-import { correlateObservation } from "./domain/interaction";
+import { correlateObservation, correlateOperationEvent } from "./domain/interaction";
 import { parseStudioSession, serializeStudioSession } from "./domain/session";
 import { acceptProtocolInfo, beginUdasSession, decodeUdasProtocolInfo, markUdasDataChannelSubscribed, type UdasSessionSnapshot } from "./domain/udasSession";
 import { ResourceWorkbench } from "./components/ResourceWorkbench";
@@ -268,15 +268,10 @@ function App() {
               const deviceEvent = eventResult?.ok ? eventResult.event : null;
               const correlation = correlateObservation(interactionsRef.current, message.messageType, message.transactionId, sessionGenerationRef.current);
               const operationInstanceHex = deviceEvent?.operationInstanceId?.map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase();
-              const operationRequest = operationInstanceHex
-                ? [...interactionsRef.current].reverse().find((item) =>
-                    item.sessionGeneration === sessionGenerationRef.current &&
-                    item.messageType === "REQUEST" &&
-                    item.responseStatus === "ACCEPTED" &&
-                    item.operationInstanceId === operationInstanceHex
-                  )
+              const operationRequestId = operationInstanceHex
+                ? correlateOperationEvent(interactionsRef.current, operationInstanceHex, sessionGenerationRef.current)
                 : undefined;
-              const matchedRequestId = correlation.matchedRequestId ?? operationRequest?.id;
+              const matchedRequestId = correlation.matchedRequestId ?? operationRequestId;
               setInteractions((old) => {
                 const record: InteractionRecord = {
                   id: Date.now(), time: new Date().toLocaleTimeString(), createdAtMs: Date.now(), sessionGeneration: sessionGenerationRef.current, messageType: message.messageType,
