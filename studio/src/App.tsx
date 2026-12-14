@@ -335,6 +335,8 @@ function App() {
       reassemblerRef.current.reset();
       txTransferIdRef.current = 1;
       setUdasSession(profileReady);
+      sessionRef.current = profileReady;
+      maxLogicalMessageRef.current = decoded.value.maxLogicalMessage;
       if (profileReady.state !== "PROFILE_READY") {
         addEvent(profileReady.error || "UDAS Protocol/Profile 不兼容", "ERROR", "PROTOCOL", { code: "UDAS_PROFILE_INCOMPATIBLE" });
         return;
@@ -345,6 +347,7 @@ function App() {
       setSubscribedGattUuids((old) => old.includes(udasDataUuid) ? old : [...old, udasDataUuid]);
       const ready = markUdasDataChannelSubscribed(profileReady);
       setUdasSession(ready);
+      sessionRef.current = ready;
       addEvent("UDAS BLE Session 已就绪；当前尚未启用 UDAS 帧收发/分片编解码", "INFO", "PROTOCOL", { code: "UDAS_SESSION_READY" });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
