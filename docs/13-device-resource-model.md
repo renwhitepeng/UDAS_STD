@@ -8,7 +8,7 @@
 
 每个资源必须具有稳定的 resource_id，在设备模型命名空间内唯一。推荐反向域名风格的 UTF-8 标识，例如 org.udas.sensor.temperature。标识大小写敏感，发布后不得改变语义或复用。高频传输可由注册表分配紧凑数值别名，但别名必须映射到规范标识。
 
-每项资源必须定义名称、类别、模型版本、适用设备类别、依赖能力、访问安全级别、数据 Schema 和生命周期状态。厂商私有资源必须使用独立厂商命名空间，不得占用标准命名空间。
+每项资源必须定义名称、类别、模型版本、适用设备类别、依赖能力、访问安全级别、对应类别的 Schema 和生命周期状态。Property 使用 value_schema；Operation 使用 input_schema/result_schema（可选 progress_schema）；Event 使用 payload_schema。值类型、范围、单位和精度遵循 [第 20 章](20-value-semantics.md)。厂商私有资源必须使用独立厂商命名空间，不得占用标准命名空间。
 
 ## 13.2 Property
 
@@ -18,7 +18,7 @@ Property Write 的响应必须区分拒绝、已接受和已应用。若写入�
 
 ## 13.3 Operation
 
-Operation 表示有明确生命周期的设备动作。定义必须包括输入/结果 Schema、前置条件、权限、幂等性、超时、取消能力、结果保留策略及部分副作用语义。
+Operation 表示有明确生命周期的设备动作。定义必须包括 input_schema、result_schema、可选 progress_schema、前置条件、权限、幂等性、超时、取消能力、结果保留策略及部分副作用语义。
 
 异步操作先返回 ACCEPTED，并分配稳定 operation_instance_id；进度和最终结果通过 Event 发布，或由状态查询取得。客户端超时后不得仅凭 Transaction ID 重发非幂等操作。
 
@@ -26,7 +26,7 @@ Operation 表示有明确生命周期的设备动作。定义必须包括输入/
 
 ## 13.4 Event
 
-Event 表示设备主动发生的事实，不是可写属性。每项 Event 必须定义载荷 Schema、触发条件、序号作用域、可靠性等级、补取能力、保留期限和时间戳可信度。
+Event 表示设备主动发生的事实，不是可写属性。每项 Event 必须定义 payload_schema、触发条件、序号作用域、可靠性等级、补取能力、保留期限和时间戳可信度。
 
 建议可靠性等级：
 - BEST_EFFORT：允许丢失；可通过状态读取恢复当前状态。
