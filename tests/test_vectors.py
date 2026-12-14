@@ -127,6 +127,42 @@ if failures:
     print('FAILED:', ', '.join(failures))
     sys.exit(1)
 
+
+protocol_info_vectors = json.loads((ROOT / 'tests/vectors/protocol-info.json').read_text(encoding='utf-8'))['vectors']
+
+
+def parse_protocol_info(raw):
+    if len(raw) < 8:
+        raise ValueError('truncated Protocol Info')
+    format_version, record_length = raw[0], raw[1]
+    if format_version != 1:
+        raise ValueError('unsupported Protocol Info format')
+    if record_length < 8 or record_length != len(raw):
+        raise ValueError('Protocol Info length mismatch')
+    protocol_major, protocol_minor, profile_major, profile_minor = raw[2:6]
+    max_logical_message = int.from_bytes(raw[6:8], 'little')
+    if protocol_major == 0 or profile_major == 0 or max_logical_message == 0:
+        raise ValueError('invalid Protocol Info value')
+    compatible = protocol_major == 1 and profile_major == 1 and max_logical_message >= 4096
+    return compatible
+
+
+protocol_info_failures = []
+for vector in protocol_info_vectors:
+    try:
+        compatible = parse_protocol_info(bytes.fromhex(vector['wire_hex']))
+        actual = True
+    except ValueError:
+        compatible = None
+        actual = False
+    if actual != vector['valid']:
+        protocol_info_failures.append(vector['name'])
+    if actual and 'base_compatible' in vector and compatible != vector['base_compatible']:
+        protocol_info_failures.append(vector['name'] + ':compatibility')
+if protocol_info_failures:
+    print('PROTOCOL INFO FAILED:', ', '.join(protocol_info_failures))
+    sys.exit(1)
+
 fragment_vectors = json.loads((ROOT / 'tests/vectors/fragmentation.json').read_text(encoding='utf-8'))['vectors']
 
 
@@ -181,4 +217,4 @@ for vector in fragment_vectors:
 if fragment_failures:
     print('FRAGMENT FAILED:', ', '.join(fragment_failures))
     sys.exit(1)
-print('passed', len(vectors), 'UDAS message vectors and', len(fragment_vectors), 'fragment vectors')
+print('passed', len(vectors), 'UDAS message vectors,', len(protocol_info_vectors), 'Protocol Info vectors and', len(fragment_vectors), 'fragment vectors')
