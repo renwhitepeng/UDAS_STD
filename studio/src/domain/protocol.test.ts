@@ -27,6 +27,13 @@ describe("UDAS message decoder — shared C parity vectors", () => {
 describe("UDAS field registry labels", () => {
   it("maps registered identifiers and preserves unknown extension identifiers", () => {
     expect(fieldName(3)).toBe("RESOURCE_ID");
+    expect(fieldName(6)).toBe("RESULT_STATUS");
+    expect(fieldName(7)).toBe("ERROR_DOMAIN");
+    expect(fieldName(8)).toBe("ERROR_CODE");
+    expect(fieldName(12)).toBe("EVENT_EPOCH");
+    expect(fieldName(16)).toBe("PROTOCOL_MINOR");
+    expect(fieldName(18)).toBe("MAX_LOGICAL_MESSAGE");
+    expect(fieldName(24)).toBe("DETAIL");
     expect(fieldName(25)).toBe("EVENT_PAYLOAD");
     expect(fieldName(300)).toBe("UNKNOWN_EXTENSION");
   });
