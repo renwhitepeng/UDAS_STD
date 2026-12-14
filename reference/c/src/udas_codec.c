@@ -69,6 +69,8 @@ udas_status_t udas_decode_message(const uint8_t *buf, size_t len, udas_message_v
         while (offset < payload_len) {
             st = udas_tlv_next(out->payload, payload_len, &offset, &tlv);
             if (st != UDAS_OK) return st;
+            /* 0x7FFF is reserved in the top-level Field ID registry. */
+            if (tlv.field_id == 0x7FFFu) return UDAS_ERR_TLV;
             if (field_is_known(tlv.field_id)) {
                 uint32_t bit = (uint32_t)1u << (tlv.field_id - 1u);
                 if ((seen_fields & bit) != 0u) return UDAS_ERR_DUPLICATE_FIELD;
