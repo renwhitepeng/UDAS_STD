@@ -315,3 +315,5 @@ A second documentation-to-schema pass found that the older prose required severa
 - The baseline does not mandate a generic model-change notification mechanism. Runtime changes must follow a separately specified Profile/vendor contract.
 
 These changes deliberately remove implied fields rather than expanding the Device Model schema. No new core fields, opcodes or lifecycle mechanisms were added.
+
+The VES metadata section was also aligned with the strict schema: Device Model and Vendor Extension Package 1.1 currently expose no general free-form metadata field. Descriptive labels and help text belong in accompanying documentation/application resources; vendors must not insert arbitrary keys into a model that uses additionalProperties=false.
