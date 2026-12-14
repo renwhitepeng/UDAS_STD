@@ -87,6 +87,6 @@ SDK 错误至少区分 TRANSPORT、PROFILE、PROTOCOL、SESSION、RESOURCE、SEC
 - `setDataNotificationListener(listener)`：注册/移除 Data Characteristic Notification 接收回调。
 - `disconnect()`：断开连接并清理平台 GATT 资源。
 
-UDAS Session 负责 Protocol Info/Profile 兼容性检查、逻辑消息校验、分片发送、Notification 重组和完整消息解析。Adapter 只负责 GATT 操作，不解释 Property/Operation/Event 业务语义。
+UDAS Session 负责 Protocol Info/Profile 兼容性检查、逻辑消息校验、分片发送、Notification 重组和完整消息解析。Host 必须周期性调用 Session 的 `tick()` 以释放无后续分片到达的超时重组缓存；断连时必须调用 `close()` 清理会话。Adapter 只负责 GATT 操作，不解释 Property/Operation/Event 业务语义。
 
 **异步完成边界：** Adapter 的 GATT Write Response 只表示 ATT 写入已被接收，不表示 UDAS Request 已完成。Session 的发送 Future/Promise 只在本次 Fragment 写入队列完成后结束；应用请求的最终结果仍通过匹配 Transaction ID 的 UDAS RESPONSE 获取。断连时必须重置 Fragment Reassembler、使旧 Session 失效，并由 Host 使该连接的 SecurityContextStore 失效；不得盲目重发非幂等 Operation。
