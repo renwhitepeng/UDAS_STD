@@ -226,7 +226,7 @@ The baseline discovery path returns a complete bounded device model through the 
 
 ## 10. Operation lifecycle, timeout and idempotency
 
-An Operation definition MUST declare the applicable execution model, input/result schema, timeout behavior, idempotency semantics, security requirement and concurrency constraints.
+An Operation definition MUST declare its execution model, input/result schema and applicable security and idempotency semantics. Timeout, deduplication token, concurrency/rate limits, cancellation, progress and retained asynchronous status metadata are required only when the Operation declares those optional behaviors.
 
 The protocol distinguishes at least the following outcomes:
 
@@ -238,15 +238,15 @@ The protocol distinguishes at least the following outcomes:
 
 The exact wire status values and legal state transitions are governed by the framing, resource-model, error-registry and session-lifecycle specifications and MUST be consistent across them.
 
-A timeout does not prove that an operation did not execute. A Controller MUST NOT blindly retry a non-idempotent Operation. Where request-token deduplication is required, the token MUST be distinct from the session Transaction ID and its retention and duplicate-response behavior MUST be specified.
+A timeout does not prove that an operation did not execute. A Controller MUST NOT blindly retry a non-idempotent Operation. Request-token deduplication is optional; when an Operation requires it, the token MUST be distinct from the session Transaction ID and its scope, retention and duplicate-response behavior MUST be specified.
 
 After disconnect, an unresolved operation MUST be represented as unknown unless a defined recovery/query procedure determines its outcome.
 
 ## 11. Event delivery and state consistency
 
-Event delivery semantics MUST explicitly state sequence scope, sequence behavior, reliability, replay support, retention and timestamp quality where applicable.
+Every Event MUST define its payload schema and trigger semantics. BEST_EFFORT is the baseline delivery mode and does not require event sequence numbers, acknowledgements, replay or retained event history. A device may expose a current-state Property for resynchronization.
 
-Notification or Indication transport behavior alone does not provide UDAS application-level event reliability. If an Event is declared replayable or reliable, the implementation MUST support the corresponding sequence, acknowledgement, deduplication and recovery rules.
+Only an Event that explicitly declares an optional sequenced or replayable reliability profile MUST define the corresponding sequence scope, stream/epoch behavior, acknowledgement, retention and recovery rules. GATT Notification/Indication delivery guarantees remain distinct from any such application-level reliability.
 
 Stateful Properties SHOULD expose a state version or equivalent concurrency mechanism where stale writes or lost updates are possible. Conditional updates, cache freshness, resynchronization and conflict handling MUST follow the resource/session specifications.
 
@@ -286,7 +286,7 @@ Implementations MUST enforce finite limits for:
 - maximum device-model and resource-definition size;
 - maximum schema depth and collection length;
 - maximum active transactions and operations;
-- maximum event retention and pagination size.
+- limits for optional event retention or model pagination, only when those features are declared.
 
 Malformed, overlapping, conflicting, oversized or expired fragments MUST be rejected and MUST NOT cause unbounded allocation or memory exhaustion. Disconnect MUST clear connection-scoped reassembly state.
 
@@ -317,7 +317,7 @@ The conformance suite MUST cover:
 - capability/model parsing and schema validation;
 - value type, range, unit, precision and encoding boundaries;
 - Operation lifecycle, timeout, retry and idempotency;
-- Event sequencing, loss, replay and deduplication;
+- baseline best-effort Event delivery, plus sequencing/replay tests only for implementations declaring those optional profiles;
 - authorization failures;
 - fragmentation, malformed fragments and resource exhaustion boundaries;
 - version compatibility and unknown extensions.
