@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { parseHex, toHexByte } from "./domain/hex";
-import { decodeHexResult } from "./domain/protocol";
+import { decodeHexResult, fieldName } from "./domain/protocol";
 
 type NativeDecode = { ok: boolean; engine: string; status_code: number; status: string; error: string | null; message: null | { protocol_major: number; message_type: string; message_type_code: number; flags: number; header_length: number; payload_length: number; transaction_id: number; fields: Array<{ field_id: number; critical: boolean; length: number; value_hex: string; payload_offset: number }> } };
 
@@ -104,6 +104,25 @@ function App() {
               <div className="protocol-node root-node"><strong>UDAS Message</strong><span>{decoded.message.messageType}</span></div>
               <div className="protocol-node"><strong>Header · {decoded.message.headerLength} bytes</strong><small>Protocol Major: {decoded.message.protocolMajor} · Flags: 0x{decoded.message.flags.toString(16).padStart(2, "0").toUpperCase()} · Payload Length: {decoded.message.payloadLength}</small><small>Transaction ID: {decoded.message.transactionId}</small></div>
               <div className="protocol-node"><strong>Payload · {decoded.message.fields.length} TLV fields</strong>{decoded.message.fields.length === 0 ? <small>Empty payload</small> : decoded.message.fields.map((field, index) => <div className="field-row" key={index}><span>#{field.fieldId} {field.known ? "Known" : "Extension"}{field.critical ? " · Critical" : ""}</span><code>{field.valueHex || "(empty)"}</code><small>{field.length} bytes · offset 0x{field.offset.toString(16).toUpperCase()}</small></div>)}</div>
+            </div>}
+          </section>
+          <section className="panel semantic-panel">
+            <div className="panel-head"><div><strong>Semantic View</strong><small>字段注册表映射 · 保留原始值 · 不猜测厂商语义</small></div><span className={`tag ${decoded?.ok ? "good" : "warning"}`}>{decoded?.ok ? "STRUCTURE MAPPED" : "WAITING"}</span></div>
+            {!decoded ? <div className="empty-state">等待有效的 UDAS 消息。</div> : !decoded.ok ? <div className="empty-state">结构解析失败，暂不生成语义映射。</div> : <div className="semantic-content">
+              <div className="semantic-header">
+                <div><small>MESSAGE TYPE</small><strong>{decoded.message.messageType}</strong></div>
+                <div><small>PROTOCOL</small><strong>v{decoded.message.protocolMajor}</strong></div>
+                <div><small>TRANSACTION ID</small><strong>{decoded.message.transactionId}</strong></div>
+                <div><small>PAYLOAD</small><strong>{decoded.message.payloadLength} bytes</strong></div>
+              </div>
+              {decoded.message.fields.length === 0 ? <div className="empty-state">当前消息没有 TLV 字段。</div> : <div className="semantic-fields">
+                {decoded.message.fields.map((field, index) => <div className="semantic-field" key={`${field.fieldId}-${index}`}>
+                  <div className="semantic-field-title"><strong>{fieldName(field.fieldId)}</strong><span>Field ID {field.fieldId}</span><span>{field.known ? "标准字段" : "扩展字段"}</span>{field.critical && <span className="critical-label">CRITICAL</span>}</div>
+                  <code>{field.valueHex || "(empty value)"}</code>
+                  <small>{field.length} bytes · frame offset 0x{field.offset.toString(16).toUpperCase()}</small>
+                </div>)}
+              </div>}
+              <p className="semantic-footnote">当前只将 Field ID 映射到已登记的字段名称。字段值仍按原始 HEX 展示；待接入消息 Schema、Device Model 和 VES 后，再进行类型化语义解析。</p>
             </div>}
           </section>
         </section> : <section className="page-content">
