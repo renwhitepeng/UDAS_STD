@@ -16,6 +16,11 @@ class VendorExtensionPackageTests(unittest.TestCase):
     def test_package_schema_is_valid(self):
         Draft202012Validator.check_schema(SCHEMA)
 
+    def test_legacy_package_format_is_rejected(self):
+        package = copy.deepcopy(PACKAGE)
+        package['package_format_version'] = '1.0'
+        self.assertTrue(any('1.1' in e for e in validate_package(package)))
+
     def test_reference_vendor_package_is_valid(self):
         self.assertEqual(validate_package(PACKAGE), [])
 
@@ -51,6 +56,12 @@ class VendorExtensionPackageTests(unittest.TestCase):
         package = copy.deepcopy(PACKAGE)
         package["device_model"]["resources"].append(copy.deepcopy(package["device_model"]["resources"][0]))
         self.assertTrue(any("duplicate resource_id" in e for e in validate_package(package)))
+
+    def test_duplicate_capability_refs_rejected(self):
+        package = copy.deepcopy(PACKAGE)
+        refs = package['device_model']['resources'][0]['capability_refs']
+        refs.append(refs[0])
+        self.assertTrue(any('duplicate capability reference' in e for e in validate_package(package)))
 
     def test_dangling_operation_resource_reference_rejected(self):
         package = copy.deepcopy(PACKAGE)
