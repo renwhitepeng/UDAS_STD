@@ -19,11 +19,12 @@ static uint8_t field_message_mask(uint16_t id) {
         case 16u: case 17u: case 18u: case 19u:
         case 20u: case 21u: case 22u: case 23u: return 0x08u;
         case 24u: return 0x02u;                        /* DETAIL */
+        case 25u: return 0x04u;                        /* EVENT_PAYLOAD */
         default: return 0u;
     }
 }
 
-static int field_is_known(uint16_t id) { return id >= 1u && id <= 24u; }
+static int field_is_known(uint16_t id) { return id >= 1u && id <= 25u; }
 
 udas_status_t udas_decode_message(const uint8_t *buf, size_t len, udas_message_view_t *out) {
     uint16_t payload_len;
