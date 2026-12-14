@@ -109,3 +109,34 @@ udas_status_t udas_tlv_next(const uint8_t *payload, size_t payload_len, size_t *
     *offset = pos + value_len;
     return UDAS_OK;
 }
+
+
+udas_status_t udas_decode_protocol_info(const uint8_t *buf, size_t len, udas_protocol_info_t *out) {
+    uint8_t record_length;
+    if (buf == NULL || out == NULL) return UDAS_ERR_ARGUMENT;
+    if (len < UDAS_PROTOCOL_INFO_V1_SIZE) return UDAS_ERR_TRUNCATED;
+    if (buf[0] != 1u) return UDAS_ERR_VERSION;
+    record_length = buf[1];
+    if (record_length < UDAS_PROTOCOL_INFO_V1_SIZE || (size_t)record_length != len)
+        return UDAS_ERR_LENGTH;
+    if (buf[2] == 0u || buf[4] == 0u) return UDAS_ERR_HEADER;
+    if (rd16(&buf[6]) == 0u) return UDAS_ERR_HEADER;
+
+    out->format_version = buf[0];
+    out->record_length = record_length;
+    out->protocol_major = buf[2];
+    out->protocol_minor = buf[3];
+    out->profile_major = buf[4];
+    out->profile_minor = buf[5];
+    out->max_logical_message = rd16(&buf[6]);
+    out->extensions = len > UDAS_PROTOCOL_INFO_V1_SIZE ? &buf[UDAS_PROTOCOL_INFO_V1_SIZE] : NULL;
+    out->extensions_length = len - UDAS_PROTOCOL_INFO_V1_SIZE;
+    return UDAS_OK;
+}
+
+int udas_protocol_info_is_base_compatible(const udas_protocol_info_t *info) {
+    if (info == NULL) return 0;
+    return info->protocol_major == 1u &&
+           info->profile_major == 1u &&
+           info->max_logical_message >= UDAS_BASE_MIN_LOGICAL_MESSAGE;
+}
