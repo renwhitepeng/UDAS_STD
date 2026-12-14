@@ -405,9 +405,7 @@
               "result_schema",
               "idempotency",
               "execution",
-              "timeout_ms",
-              "cancellable",
-              "request_token_required"
+              "timeout_ms"
             ],
             "not": {
               "anyOf": [
@@ -439,8 +437,7 @@
           "then": {
             "required": [
               "payload_schema",
-              "reliability",
-              "sequence_scope"
+              "reliability"
             ],
             "not": {
               "anyOf": [
@@ -460,7 +457,29 @@
                   ]
                 }
               ]
-            }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "reliability": {
+                      "enum": [
+                        "sequenced",
+                        "replayable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "reliability"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "sequence_scope"
+                  ]
+                }
+              }
+            ]
           }
         }
       ]
