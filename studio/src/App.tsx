@@ -96,6 +96,11 @@ function App() {
       const services = await invoke<GattService[]>("ble_connect", { deviceId: device.id });
       setBleConnectedDeviceId(device.id);
       setGattServices(services);
+      setUdasControlUuid("");
+      setUdasDataUuid("");
+      setUdasProtocolInfoUuid("");
+      setUdasSession({ state: "GATT_CONNECTED" });
+      setBlePackets([]);
       addEvent(`GATT 连接成功并发现 ${services.length} 个服务；UDAS 握手尚未开始`, "INFO", "TRANSPORT", { code: "GATT_DISCOVERY_COMPLETED" });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -112,6 +117,9 @@ function App() {
       setBleConnectedDeviceId(null);
       setGattServices([]);
       setSubscribedGattUuids([]);
+      setUdasControlUuid("");
+      setUdasDataUuid("");
+      setUdasProtocolInfoUuid("");
       setUdasSession({ state: "DISCONNECTED" });
       addEvent("BLE 设备已断开连接", "INFO", "TRANSPORT", { code: "BLE_DISCONNECTED" });
     } catch (error) {
