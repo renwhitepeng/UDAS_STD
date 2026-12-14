@@ -4,6 +4,8 @@ from .codec import (
     ResultStatus, TLVField, decode_message, encode_message, parse_protocol_info,
 )
 from .client import RemoteError, ResourceClient, ResourceEvent, ResourceResponse
+from .runtime import DeviceRuntime, RuntimeState
+from .transport import TransportAdapter, TransportError
 from .device_model import DeviceModel
 from .server import OperationAccepted, PropertyBinding, PropertyReadResult, PropertyWriteResult, ResourceError, ResourceServer
 from .value_codec import decode_value, encode_value, validate_wire_schema
@@ -14,7 +16,7 @@ from .persistent_registry import PersistentPackageRegistry
 from .compatibility import evaluate_package_compatibility
 
 __all__ = [
-    "DeviceModel", "IntegrationPackage", "PackageRegistry", "PersistentPackageRegistry", "evaluate_package_compatibility", "FieldID", "Message", "MessageType", "ProtocolError",
+    "DeviceModel", "DeviceRuntime", "RuntimeState", "TransportAdapter", "TransportError", "IntegrationPackage", "PackageRegistry", "PersistentPackageRegistry", "evaluate_package_compatibility", "FieldID", "Message", "MessageType", "ProtocolError",
     "OperationAccepted", "PropertyBinding", "PropertyReadResult", "PropertyWriteResult", "ProtocolInfo", "RemoteError", "ResourceClient", "ResourceError", "ResourceEvent", "ResourceServer",
     "ResourceKind", "ResourceResponse", "ResultStatus", "TLVField",
     "ResourceSecurityPolicy", "SecurityContext", "SecurityContextStore", "SecurityPolicyError", "PlatformSecurityAdapterManager",
