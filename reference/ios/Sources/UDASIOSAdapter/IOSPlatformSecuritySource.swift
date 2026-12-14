@@ -74,15 +74,14 @@ public protocol IOSTrustedPrincipalProviding {
 public struct IOSPlatformSecuritySnapshot: Equatable {
     public let linkEncrypted: Bool
     public let linkAuthenticated: Bool
-    public let bonded: Bool
+    public let bonded: Bool = false
     public let principalID: String?
     public let roles: Set<String>
 
-    public init(linkEncrypted: Bool, linkAuthenticated: Bool, bonded: Bool = false,
+    public init(linkEncrypted: Bool, linkAuthenticated: Bool,
                 principalID: String?, roles: Set<String>) {
         self.linkEncrypted = linkEncrypted
         self.linkAuthenticated = linkAuthenticated
-        self.bonded = bonded
         self.principalID = principalID
         self.roles = roles
     }
@@ -109,7 +108,6 @@ public final class IOSPlatformSecuritySource {
         return IOSPlatformSecuritySnapshot(
             linkEncrypted: linkFacts?.encrypted == true,
             linkAuthenticated: linkFacts?.authenticated == true,
-            bonded: false,
             principalID: principal?.principalID,
             roles: principal?.roles ?? []
         )
