@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.2.0-draft.1",
+  "registry_version": "0.2.0-draft.2",
   "field_id_encoding": {
     "wire_type_u16": "little-endian",
     "critical_bit": 15,
