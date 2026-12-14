@@ -168,11 +168,7 @@ A passing CI run is evidence only for the checks executed by that run. It is not
 
 ## 8. CI evidence
 
-GitHub Actions **Run #450** completed successfully for code/spec checkpoint `5da5c524fff98eb01fad71544ed343f449785104`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49268669278).
-
-The run passed C build/smoke tests, Device Model Schema validation, VES package and semantic validation, protocol golden vectors, identifier registry checks, Python SDK tests (**50 passed**) and JSON artifact validation.
-
-Later commits in this audit checkpoint are documentation-only. Run #406 includes the C/Python opcode-specific Session handshake Transaction ID checks, generic bootstrap Resource Server, state-version handling, golden vectors and the current reference SDK code. C smoke tests (17), protocol golden-vector tests (18) and Python SDK tests (50) all passed; Device Model/VES schema checks and JSON artifact validation also passed.
+GitHub Actions **Run #463** completed successfully for code checkpoint `31688779f6ba92a1c693a3eb08c12a4b283b2278`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49272224280). It passed the C reference job, including the Python SDK test suite, C smoke tests, Device Model Schema, VES package/semantic validation, message and value vectors, identifier registry checks and JSON artifact validation. The CONTROL opcode reduction and registry version `0.2.0-draft.4` are included in this successful run. Subsequent changes through this audit revision are documentation-only and do not alter executable code.
 
 ## 9. Change history
 
