@@ -12,13 +12,13 @@
 
 ## 13.2 Property
 
-Property 表示可观察或可配置的设备状态。定义至少包括数据 Schema、单位和量纲、readable/writable/observable 能力、访问安全要求、范围/枚举/精度、默认值、更新语义、状态版本策略，以及写入代表设定值还是触发动作。
+Property 表示可观察或可配置的设备状态。定义至少包括 value_schema、单位和量纲、readable/writable/observable 能力、正交安全要求、范围/枚举/精度、默认值、update_mode、cache_ttl_ms、state_versioned，以及 write_semantics（state/configuration/setpoint）。
 
 Property Write 的响应必须区分拒绝、已接受和已应用。若写入异步生效，最终状态必须通过 Property 更新或 Operation/Event 表达，不能把请求接收等同于状态已改变。
 
 ## 13.3 Operation
 
-Operation 表示有明确生命周期的设备动作。定义必须包括 input_schema、result_schema、可选 progress_schema、前置条件、权限、幂等性、超时、取消能力、结果保留策略及部分副作用语义。
+Operation 表示有明确生命周期的设备动作。定义必须包括 input_schema、result_schema、可选 progress_schema、execution、preconditions、effects、security、idempotency、request_token_required、max_concurrent、rate_limit、timeout_ms、cancellable、result_retention_ms 及部分副作用语义。同步/异步、并发、频率限制和副作用必须机器可读声明。
 
 异步操作先返回 ACCEPTED，并分配稳定 operation_instance_id；进度和最终结果通过 Event 发布，或由状态查询取得。客户端超时后不得仅凭 Transaction ID 重发非幂等操作。
 
@@ -26,7 +26,7 @@ Operation 表示有明确生命周期的设备动作。定义必须包括 input_
 
 ## 13.4 Event
 
-Event 表示设备主动发生的事实，不是可写属性。每项 Event 必须定义 payload_schema、触发条件、序号作用域、可靠性等级、补取能力、保留期限和时间戳可信度。
+Event 表示设备主动发生的事实，不是可写属性。每项 Event 必须定义 payload_schema、触发条件、sequence_scope、reliability、replay_supported、retention_count/retention_ms 和 timestamp_quality。
 
 建议可靠性等级：
 - BEST_EFFORT：允许丢失；可通过状态读取恢复当前状态。
