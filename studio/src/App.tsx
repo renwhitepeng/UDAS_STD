@@ -59,6 +59,7 @@ function App() {
   const [interactions, setInteractions] = useState<InteractionRecord[]>([]);
   const interactionsRef = useRef<InteractionRecord[]>([]);
   const sessionGenerationRef = useRef(0);
+  const resourceSendGuardRef = useRef(false);
   const [events, setEvents] = useState<ActivityLog[]>([
     { id: 1, time: "刚刚", level: "INFO" as const, category: "SYSTEM", message: "Studio 已启动：离线工作区就绪" },
     { id: 2, time: "刚刚", level: "WARN" as const, category: "TRANSPORT" as const, message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
@@ -373,6 +374,10 @@ function App() {
       addEvent("资源请求发送被阻止：BLE / UDAS Session / Control Point 尚未就绪", "WARN", "INTERACTION", { code: "RESOURCE_SEND_NOT_READY" });
       return;
     }
+    if (resourceSendGuardRef.current) {
+      addEvent("另一条资源请求正在写入 GATT，当前请求已阻止。", "WARN", "INTERACTION", { code: "RESOURCE_SEND_BUSY" });
+      return;
+    }
     const security = resource.security;
     if (security.link_encryption !== "not_required" ||
         security.link_authentication !== "not_required" ||
@@ -428,6 +433,7 @@ function App() {
       return;
     }
     txTransferIdRef.current = transferId === 0xffff ? 0 : transferId + 1;
+    resourceSendGuardRef.current = true;
     recordInteraction("REQUEST", decoded.message.transactionId, decoded.message.fields.length, true, timeoutMs);
     addEvent("资源 REQUEST 已登记待响应：Resource=" + resource.resource_id + " · TX=" + decoded.message.transactionId + " · timeout=" + timeoutMs + "ms；开始分片发送。", "INFO", "INTERACTION", { transactionId: decoded.message.transactionId, code: "RESOURCE_REQUEST_STARTED" });
     try {
@@ -439,6 +445,8 @@ function App() {
       addEvent("资源 REQUEST 分片已获 ATT Write Response；这不代表设备已完成业务操作，仍等待 UDAS RESPONSE。", "INFO", "INTERACTION", { transactionId: decoded.message.transactionId, code: "RESOURCE_ATT_CONFIRMED" });
     } catch (error) {
       addEvent("资源 REQUEST 发送中断且不自动重试；设备端结果可能未知：" + String(error), "ERROR", "TRANSPORT", { transactionId: decoded.message.transactionId, code: "RESOURCE_TX_PARTIAL_UNKNOWN" });
+    } finally {
+      resourceSendGuardRef.current = false;
     }
   };
 
