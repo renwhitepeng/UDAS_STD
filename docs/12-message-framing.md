@@ -88,7 +88,7 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 
 ### RESPONSE
 
-每条 RESPONSE 必须且只能包含一个 RESULT_STATUS。PROPERTY Read 成功完成时必须携带按 value_schema 编码的 RESULT；PROPERTY Write 成功完成时 RESULT 可选（如携带则为当前 Property 值）；同步 OPERATION 成功完成时必须携带按 result_schema 编码的 RESULT。异步 OPERATION 的 ACCEPTED 响应可不携带 RESULT，并可按资源声明携带 OPERATION_INSTANCE_ID。FAILED 或 UNKNOWN 必须同时包含 ERROR_DOMAIN 和 ERROR_CODE，不得把本地平台错误伪装为线上错误。基础错误响应不要求 retryable 或 retry_after_ms 线缆字段。
+每条 RESPONSE 必须且只能包含一个 RESULT_STATUS。Property Read/Write 成功响应必须为 COMPLETED；Read 必须携带按 value_schema 编码的 RESULT，Write 的 RESULT 可选（如携带则为写入后 Property 值）。同步 Operation 成功响应必须为 COMPLETED 并携带按 result_schema 编码的 RESULT。异步 Operation 的 ACCEPTED 响应结束本次 Request 事务，可不携带 RESULT，并可按资源声明携带 OPERATION_INSTANCE_ID；后续执行结果通过关联该实例 ID 的 Event/Property 表达，不再对原 Transaction ID 发送第二个终结 RESPONSE。FAILED 或 UNKNOWN 必须同时包含 ERROR_DOMAIN 和 ERROR_CODE，不得把本地平台错误伪装为线上错误。基础错误响应不要求 retryable 或 retry_after_ms 线缆字段。
 
 | 状态 | 含义 |
 |---|---|
@@ -98,7 +98,7 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 | FAILED | 操作未能按定义完成 |
 | UNKNOWN | 断连或恢复边界导致无法确认最终结果 |
 
-状态值和状态转移仍需在操作生命周期章节统一定义。不能把 ACCEPTED 当作 COMPLETED。
+状态语义与转移规则见第 15 章：RECEIVED 仅为可选的非终结接收确认；同步请求随后以一个 COMPLETED、FAILED 或 UNKNOWN RESPONSE 终结。异步 Operation 以 ACCEPTED 终结本次 Request 事务，后续 Operation 生命周期通过 OPERATION_INSTANCE_ID 关联的 Event/Property 表达。Property 不使用 ACCEPTED。不能把 ACCEPTED 当作 COMPLETED。
 
 ### EVENT
 
