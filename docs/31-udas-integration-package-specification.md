@@ -434,6 +434,7 @@ python tools/validate_integration_package.py dist/environment-sensor.uip
 
 Python SDK Loader 当前状态：
 - `IntegrationPackage.from_file()` 可从 `.uip` 读取并校验包，返回 DeviceModel 和声明文件；
+- Loader 对 VES 执行本地 Schema 引用解析、厂商 namespace/Capability 约束、资源前置/效果引用和 REPLAYABLE Event 保留规则检查；
 - `PackageRegistry` 提供进程内 install/get/list/uninstall，默认拒绝 unsigned；
 - unsigned 开发包必须在 Loader 和 Registry 两处显式启用；
 - 任何签名包当前均拒绝加载，因为签名密码学验证尚未实现。
