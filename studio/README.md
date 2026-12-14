@@ -4,15 +4,15 @@ UDAS Studio is the official desktop workbench for device integration, protocol i
 
 ## Current implementation status
 
-This branch introduces the first runnable application shell:
-
 - Tauri 2 desktop host + React/TypeScript UI.
-- IDE-style workspace with Devices, Inspector, Interactions, Resources, Tests, Logs and Reports navigation.
-- Offline HEX input validation and byte/ASCII view.
-- Local activity log with filtering and bounded in-memory history.
-- Explicit capability labels: no BLE transport is connected and no official UDAS codec is integrated yet.
+- Workspace navigation: Devices, Inspector, Interactions, Resources, Tests, Logs and Reports.
+- Offline UDAS HEX inspection with Bytes / Protocol Tree / Semantic View and field selection synchronization.
+- Native Rust Host calls the repository C reference codec for structural comparison.
+- Offline interaction observations and bounded structured diagnostics.
+- SQLite-backed native session snapshot save/restore in the Tauri desktop application.
+- Session JSON import/export with schema and size validation.
 
-The current Inspector is a byte-level utility only. It deliberately does **not** guess UDAS Header, Message Type, Transaction ID, TLV, resource semantics or device-side execution.
+The current timeline is an offline Inspector observation, not proof of device transmission or execution. BLE scanning/GATT, live packet capture, resource operations, automated conformance execution and report generation are not yet implemented. Placeholder pages must not be treated as functional.
 
 ## Requirements
 
@@ -27,6 +27,8 @@ cd studio
 npm install
 npm run dev
 ```
+
+The browser preview does not provide the native SQLite commands. Use the Tauri desktop shell for native session persistence.
 
 ## Run unit tests and production build
 
@@ -43,7 +45,11 @@ npm install
 npm run tauri dev
 ```
 
-The Tauri CLI must be installed in the development environment before running the desktop command. The repository will add pinned CLI/dependency setup and CI packaging after the first platform build is validated.
+## Session storage
+
+The desktop host stores the default workspace snapshot in the app-specific data directory using SQLite (udas-studio.sqlite3). The database uses WAL mode and a versioned payload. JSON import/export remains available for portable snapshots.
+
+Current limitations: one default session slot; no multi-session browser, encryption-at-rest, secret redaction policy, retention controls or database migration beyond the initial table creation. Do not place private keys, tokens or credentials in session data.
 
 ## Architecture boundary
 
@@ -51,9 +57,8 @@ The UI is presentation only. Device I/O, protocol codec, resource operations, se
 
 ## Roadmap
 
-1. Finish this offline Inspector shell and validate Windows desktop packaging.
-2. Connect the official UDAS codec and machine-readable registries.
-3. Add Windows BLE discovery/GATT through a native transport adapter.
-4. Add packet timeline, transaction correlation, diagnostics and session export.
-5. Add Device Model/VES browsing and offline conformance vectors.
-6. Add safe real-device operations, simulator and evidence reports.
+1. Complete and validate Windows desktop packaging and native session persistence.
+2. Add native Windows BLE discovery/GATT through a transport adapter.
+3. Add packet receive/send, fragmentation, transaction lifecycle and robust diagnostics.
+4. Add Device Model/VES browsing and real Property/Operation/Event interactions.
+5. Add conformance/security test execution, simulator, safe replay and evidence reports.
