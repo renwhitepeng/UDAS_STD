@@ -57,10 +57,12 @@ function App() {
   const [selectedFieldOffset, setSelectedFieldOffset] = useState<number | null>(null);
   const [nextRecordId, setNextRecordId] = useState(3);
   const [interactions, setInteractions] = useState<InteractionRecord[]>([]);
+  const interactionsRef = useRef<InteractionRecord[]>([]);
   const [events, setEvents] = useState<ActivityLog[]>([
     { id: 1, time: "刚刚", level: "INFO" as const, category: "SYSTEM", message: "Studio 已启动：离线工作区就绪" },
     { id: 2, time: "刚刚", level: "WARN" as const, category: "TRANSPORT" as const, message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
   ]);
+  interactionsRef.current = interactions;
   activeDeviceModelRef.current = activeDeviceModel;
   dataUuidRef.current = udasDataUuid;
   connectedDeviceRef.current = bleConnectedDeviceId;
@@ -171,6 +173,34 @@ function App() {
 
 
   useEffect(() => {
+    const transactionTimer = window.setInterval(() => {
+      const now = Date.now();
+      const expired = interactionsRef.current.filter((item) =>
+        item.liveRequest === true &&
+        item.messageType === "REQUEST" &&
+        item.outcome === "REQUEST_PENDING" &&
+        now - item.createdAtMs >= 10_000
+      );
+      if (expired.length === 0) return;
+      const expiredIds = new Set(expired.map((item) => item.id));
+      setInteractions((old) => old.map((item) => expiredIds.has(item.id) ? { ...item, outcome: "RESULT_UNKNOWN" } : item));
+      setEvents((old): ActivityLog[] => [
+        ...expired.map((item) => ({
+          id: Date.now() + item.id,
+          time: new Date().toLocaleTimeString(),
+          level: "WARN" as const,
+          category: "INTERACTION" as const,
+          message: "REQUEST 超过默认 10 秒未收到 RESPONSE；设备端结果未知，禁止盲目重试非幂等操作",
+          transactionId: item.transactionId,
+          code: "RESULT_UNKNOWN"
+        })),
+        ...old
+      ].slice(0, 500));
+    }, 1000);
+    return () => window.clearInterval(transactionTimer);
+  }, []);
+
+  useEffect(() => {
     const expiryTimer = window.setInterval(() => {
       if (reassemblerRef.current.expire(Date.now())) {
         const id = Date.now();
@@ -225,10 +255,10 @@ function App() {
                 else eventResult = { ok: false, code: "EVENT_MODEL_RESOURCE_MISSING", error: eventResourceId ? "当前 Device Model 未声明 Event Resource：" + eventResourceId : "Event 缺少 RESOURCE_ID。" };
               }
               const deviceEvent = eventResult?.ok ? eventResult.event : null;
+              const correlation = correlateObservation(interactionsRef.current, message.messageType, message.transactionId);
               setInteractions((old) => {
-                const correlation = correlateObservation(old, message.messageType, message.transactionId);
                 const record: InteractionRecord = {
-                  id: Date.now(), time: new Date().toLocaleTimeString(), messageType: message.messageType,
+                  id: Date.now(), time: new Date().toLocaleTimeString(), createdAtMs: Date.now(), messageType: message.messageType,
                   transactionId: message.transactionId, fieldCount: message.fields.length,
                   outcome: correlation.outcome, matchedRequestId: correlation.matchedRequestId,
                   responseStatus: response?.status,
@@ -238,7 +268,7 @@ function App() {
                 };
                 return [
                   ...old.map((item) => correlation.matchedRequestId === item.id
-                    ? { ...item, outcome: "RESPONSE_MATCHED" as const, responseStatus: response?.status, responseDetail: response?.semantics, resourceId: response?.resourceId, operationInstanceId: record.operationInstanceId }
+                    ? { ...item, outcome: correlation.late ? "RESPONSE_LATE" as const : "RESPONSE_MATCHED" as const, responseStatus: response?.status, responseDetail: response?.semantics, resourceId: response?.resourceId, operationInstanceId: record.operationInstanceId }
                     : item),
                   record
                 ].slice(-200);
@@ -252,11 +282,11 @@ function App() {
                 : "完整 UDAS " + message.messageType + " 已重组并通过帧/TLV 校验";
               setEvents((old): ActivityLog[] => [{
                 id: diagnosticId, time: new Date().toLocaleTimeString(),
-                level: (responseResult && !responseResult.ok) || (eventResult && !eventResult.ok) ? "WARN" as const : response?.status === "FAILED" || response?.status === "UNKNOWN" ? "WARN" as const : "INFO" as const,
+                level: correlation.late || (responseResult && !responseResult.ok) || (eventResult && !eventResult.ok) ? "WARN" as const : response?.status === "FAILED" || response?.status === "UNKNOWN" ? "WARN" as const : "INFO" as const,
                 category: (responseResult && !responseResult.ok) || (eventResult && !eventResult.ok) ? "PROTOCOL" as const : "INTERACTION" as const,
                 message: responseMessage + "；TX=" + message.transactionId,
                 transactionId: message.transactionId,
-                code: response ? "UDAS_RESPONSE_" + response.status : responseResult && !responseResult.ok ? responseResult.code : deviceEvent ? "UDAS_EVENT_DECODED" : eventResult && !eventResult.ok ? eventResult.code : "UDAS_MESSAGE_DECODED"
+                code: correlation.late ? "RESPONSE_LATE" : response ? "UDAS_RESPONSE_" + response.status : responseResult && !responseResult.ok ? responseResult.code : deviceEvent ? "UDAS_EVENT_DECODED" : eventResult && !eventResult.ok ? eventResult.code : "UDAS_MESSAGE_DECODED"
               }, ...old].slice(0, 500));
             }
           }
