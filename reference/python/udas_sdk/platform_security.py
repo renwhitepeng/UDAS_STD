@@ -101,6 +101,8 @@ class PlatformSecurityAdapterManager:
 
     def _invalidate_all(self):
         with self._lock:
+            # Reject trusted source snapshots already in flight across owner/reset transitions.
+            self._revocation_epoch += 1
             stores = tuple(self._stores.values())
         for store in stores:
             store.invalidate()
