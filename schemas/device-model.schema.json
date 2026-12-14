@@ -101,13 +101,44 @@
           ]
         },
         "security": {
-          "enum": [
-            "none",
-            "encrypted",
-            "authenticated",
-            "bonded",
-            "authorized"
-          ]
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "link_encryption",
+            "link_authentication",
+            "bonding",
+            "application_authorization"
+          ],
+          "properties": {
+            "link_encryption": {
+              "enum": [
+                "not_required",
+                "required"
+              ]
+            },
+            "link_authentication": {
+              "enum": [
+                "not_required",
+                "required"
+              ]
+            },
+            "bonding": {
+              "enum": [
+                "not_required",
+                "optional",
+                "required"
+              ]
+            },
+            "application_authorization": {
+              "enum": [
+                "public",
+                "authenticated_principal",
+                "owner",
+                "administrator",
+                "vendor_defined"
+              ]
+            }
+          }
         },
         "value_schema": {
           "type": "object",
@@ -164,6 +195,146 @@
         },
         "cancellable": {
           "type": "boolean"
+        },
+        "execution": {
+          "enum": [
+            "synchronous",
+            "asynchronous"
+          ]
+        },
+        "request_token_required": {
+          "type": "boolean"
+        },
+        "max_concurrent": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rate_limit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_calls",
+            "window_ms"
+          ],
+          "properties": {
+            "max_calls": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "window_ms": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "cooldown_ms": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "resource_id",
+              "operator"
+            ],
+            "properties": {
+              "resource_id": {
+                "type": "string"
+              },
+              "operator": {
+                "enum": [
+                  "eq",
+                  "ne",
+                  "lt",
+                  "lte",
+                  "gt",
+                  "gte",
+                  "in",
+                  "exists"
+                ]
+              },
+              "value": {}
+            }
+          }
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "resource_id",
+              "effect"
+            ],
+            "properties": {
+              "resource_id": {
+                "type": "string"
+              },
+              "effect": {
+                "enum": [
+                  "sets",
+                  "updates",
+                  "increments",
+                  "invalidates",
+                  "emits"
+                ]
+              }
+            }
+          }
+        },
+        "result_retention_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "write_semantics": {
+          "enum": [
+            "state",
+            "configuration",
+            "setpoint"
+          ]
+        },
+        "cache_ttl_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "update_mode": {
+          "enum": [
+            "on_change",
+            "periodic",
+            "on_read",
+            "mixed"
+          ]
+        },
+        "state_versioned": {
+          "type": "boolean"
+        },
+        "sequence_scope": {
+          "enum": [
+            "per_resource",
+            "per_device",
+            "per_stream"
+          ]
+        },
+        "replay_supported": {
+          "type": "boolean"
+        },
+        "retention_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retention_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timestamp_quality": {
+          "enum": [
+            "unavailable",
+            "estimated",
+            "synchronized"
+          ]
         }
       },
       "allOf": [
@@ -180,7 +351,10 @@
           },
           "then": {
             "required": [
-              "value_schema"
+              "value_schema",
+              "readable",
+              "writable",
+              "observable"
             ],
             "not": {
               "anyOf": [
@@ -217,7 +391,12 @@
           "then": {
             "required": [
               "input_schema",
-              "result_schema"
+              "result_schema",
+              "idempotency",
+              "execution",
+              "timeout_ms",
+              "cancellable",
+              "request_token_required"
             ],
             "not": {
               "anyOf": [
@@ -248,7 +427,9 @@
           },
           "then": {
             "required": [
-              "payload_schema"
+              "payload_schema",
+              "reliability",
+              "sequence_scope"
             ],
             "not": {
               "anyOf": [
