@@ -57,12 +57,12 @@ CCCD 用于配置 Data 特征的通知/指示。Service UUID 和 Characteristic 
 
 请求处理必须区分：
 - 承载层写入已完成；
-- UDAS 已接收并完成基础帧校验；
-- 请求已接受执行；
-- 操作已完成或失败；
+- 可选的 UDAS RECEIVED（基础帧/TLV 已校验）；
+- Property Read/Write 或同步 Operation 的终结状态 COMPLETED/FAILED/UNKNOWN；
+- 异步 Operation 的 ACCEPTED（终结本次 Request 事务，后续结果由关联的 Event/Property 表达）；
 - 因断连/恢复边界而结果未知。
 
-不得把 ATT Write Response、UDAS ACCEPTED 和 UDAS COMPLETED 混为同一“成功”。
+Property Write 在协议层同步完成，不使用 ACCEPTED；需要长时间执行的产品动作应建模为 Operation。不得把 ATT Write Response、UDAS RECEIVED、ACCEPTED 和 COMPLETED 混为同一“成功”。
 
 ## 3.6 超时、重试与幂等性
 
