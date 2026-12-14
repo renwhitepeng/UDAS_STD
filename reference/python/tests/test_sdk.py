@@ -596,8 +596,15 @@ class ResourceServerTests(unittest.TestCase):
         operation = next(item for item in model_document["resources"] if item["resource_id"] == resource_id)
         operation["security"]["application_authorization"] = "owner"
         operation["request_token_required"] = False
-        operation["input_schema"]["properties"]["link_encrypted"] = {"type": "boolean"}
-        operation["input_schema"]["properties"]["roles"] = {"type": "array", "items": {"type": "string"}}
+        operation["input_schema"]["properties"]["link_encrypted"] = {
+            "type": "boolean", "x-udas-member-id": 2, "x-udas-wire-type": "U8",
+            "x-udas-false": 0, "x-udas-true": 1,
+        }
+        operation["input_schema"]["properties"]["roles"] = {
+            "type": "array", "x-udas-member-id": 3, "x-udas-wire-type": "ARRAY",
+            "maxItems": 16,
+            "items": {"type": "string", "x-udas-wire-type": "UTF8", "x-udas-max-bytes": 64},
+        }
         operation["input_schema"]["additionalProperties"] = True
         model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
         invoked = []
