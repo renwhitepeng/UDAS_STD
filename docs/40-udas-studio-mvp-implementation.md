@@ -1,63 +1,85 @@
 # UDAS Studio MVP 实施记录与验收边界
 
 **版本：** 0.1.0-dev  
-**状态：** Desktop shell implementation started  
-**代码目录：** `studio/`
+**状态：** Desktop shell + offline protocol inspector + native C codec bridge in progress  
+**代码目录：** studio/
 
-## 1. 本阶段交付
+## 1. 已实现
 
-第一阶段先交付可运行的桌面应用骨架和离线 Inspector：
-
-- Tauri 2 Native Host；
-- React + TypeScript 前端；
-- Devices、Inspector、Interactions、Resources、Tests、Logs、Reports 工作区导航；
-- HEX 输入合法性校验；
-- 字节偏移、HEX、ASCII 三列视图；
-- 本地 Activity Log 和筛选；
-- 明确标注当前离线状态、Codec 未接入、Transport 未连接。
+- Tauri 2 Native Host 与 React + TypeScript 前端工程。
+- Devices、Inspector、Interactions、Resources、Tests、Logs、Reports 工作区导航。
+- HEX 输入校验与字节偏移、HEX、ASCII 视图。
+- UDAS v1 固定 12 字节消息头和顶层 TLV 的 TypeScript 离线解析器。
+- Protocol Tree 展示消息类型、头字段、Transaction ID 和 TLV 字段。
+- Tauri Rust Host 使用 cc crate 编译仓库内 reference/c/src/udas_codec.c。
+- Native Host 暴露 decode_message_native 命令，调用 C udas_decode_message 与 udas_tlv_next。
+- Inspector 提供 TypeScript 解析与 C 参考 Codec 的显式对照入口。
+- Rust 原生桥接单元测试和 studio-native GitHub Actions job 已加入。
+- 本地 Activity Log 和筛选。
 
 ## 2. 当前功能边界
 
-本阶段没有实现：
-- 原生 BLE 扫描、连接、GATT 发现、Read/Write/Notify；
-- UDAS 官方 Codec/Protocol Tree；
-- Device Model/VES 加载与资源交互；
-- Transaction/Interaction Trace；
-- 自动化一致性测试执行器；
-- 会话持久化、导出和报告；
-- 模拟器和真实设备重放。
+当前 Inspector 是离线逻辑消息检查工具，不是完整设备调试器。
 
-UI 中尚未实现的模块只作为导航占位，不得视为功能交付。当前 HEX 分析不解释或猜测任何 UDAS 协议字段。
+尚未实现：
+- 原生 BLE 扫描、连接、GATT 服务发现、Read/Write/Notify；
+- BLE Fragment 视图和真实 Transport Adapter；
+- Protocol Info 与会话生命周期完整调试；
+- Device Model/VES/UIP 加载、语义 Schema 验证和资源交互；
+- 完整 Transaction/Interaction Trace 与 SQLite 会话存储；
+- 自动化一致性测试执行器、报告导出；
+- 模拟器和真实设备重放；
+- Windows/macOS/Linux 桌面打包及真机互操作验收。
 
-## 3. 验收方式
+C Codec 负责基础逻辑消息结构校验，不替代资源 Schema 的语义验证。未知 non-critical 扩展字段保留原始字节；不能把结构解析成功等同于业务消息合法。
 
-```bash
-cd studio
-npm install
-npm test
-npm run build
-```
+## 3. Native Codec Bridge
 
-桌面打包还需在具备 Tauri 2 系统依赖的 Windows 环境执行：
-```bash
-npm run tauri dev
-```
+    HEX Input
+      ├─ TypeScript decoder -> immediate Protocol Tree
+      └─ Tauri invoke
+           -> Rust Host
+                -> C ABI
+                     -> reference/c/src/udas_codec.c
+
+C 参考实现是 Native 对照路径的结构校验权威实现。TypeScript 解析器服务于即时 UI 展示；两者必须通过显式对照与共享测试向量持续验证，不默认假定完全一致。
+
+浏览器 Vite Preview 不包含 Tauri Native Host，调用原生命令会显示不可用；原生对照必须在 Tauri 桌面宿主中执行。
+
+## 4. CI 与验收
+
+前端：
+
+    cd studio
+    npm install
+    npm test
+    npm run build
+
+原生 Host：
+
+    npm install
+    npm run build
+    cargo test --manifest-path studio/src-tauri/Cargo.toml
+
+GitHub Actions 的 studio-native job 安装 Linux Tauri 系统依赖，构建前端并运行 Rust/C Codec 桥接测试。
 
 必须区分：
-- TypeScript/Vite 构建通过；
-- Tauri Windows 桌面打包通过；
-- 离线协议向量测试通过；
-- 原生 BLE 连接测试通过；
-- 真实设备互操作通过。
+- TypeScript/Vite 单元测试和构建通过；
+- Rust/C ABI 桥接测试通过；
+- Tauri Windows/macOS/Linux 桌面打包通过；
+- BLE fake backend 测试通过；
+- 真实设备互操作通过；
+- 正式一致性认证通过。
 
 前一项不自动证明后一项。
 
-## 4. 后续开发顺序
+## 5. 后续开发顺序
 
-1. 接入现有 C Codec/注册表，形成唯一 Protocol Engine Bridge；
-2. 建立 Packet/Trace/Diagnostic 领域模型与 SQLite 会话存储；
-3. 实现 Windows BLE Transport Adapter；
-4. 建立 GATT/HEX/Protocol Tree/Semantic 三视图联动；
-5. 导入 Device Model/VES 与 Integration Package；
-6. 测试套件执行、报告和安全操作确认；
-7. 设备模拟器与受控回放。
+1. 完成 Native Host CI，增加 C/TypeScript 共享结构向量和差异报告。
+2. 形成 Packet/Trace/Diagnostic 领域模型与 SQLite 会话存储。
+3. 实现 Windows BLE Transport Adapter，并与已有 Python Bleak / Android / iOS 适配器的职责边界保持一致。
+4. 实现 GATT / HEX / Protocol Tree / Semantic View 联动。
+5. 导入 Device Model/VES/UIP，接入语义验证和资源浏览。
+6. 实现 Property Read/Write、Operation Invoke、Event Subscribe/Receive 的交互时间线。
+7. 测试套件执行、报告和安全操作确认。
+8. 设备模拟器、受控回放与桌面安装包。
