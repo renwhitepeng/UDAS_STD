@@ -440,7 +440,7 @@ class ResourceServerTests(unittest.TestCase):
         )
         request = ResourceClient(SENSOR).build_property_read(resource_id, 138)
         first = decode_message(server.handle_request(request))
-        self.assertEqual(first.fields[7].value[0], ResultStatus.COMPLETED)
+        self.assertEqual(first.fields[FieldID.RESULT_STATUS].value[0], ResultStatus.COMPLETED)
 
         stale_generation = store.generation
         reconnect_generation = store.invalidate()
@@ -453,7 +453,7 @@ class ResourceServerTests(unittest.TestCase):
             store.bind(TEST_SECURITY_CONTEXT, expected_generation=stale_generation)
         store.bind(TEST_SECURITY_CONTEXT, expected_generation=reconnect_generation)
         reconnected = decode_message(server.handle_request(request))
-        self.assertEqual(reconnected.fields[7].value[0], ResultStatus.COMPLETED)
+        self.assertEqual(reconnected.fields[FieldID.RESULT_STATUS].value[0], ResultStatus.COMPLETED)
         self.assertEqual(len(called), 2)
 
     def test_principal_revocation_invalidates_active_session(self):
@@ -464,7 +464,7 @@ class ResourceServerTests(unittest.TestCase):
             security_context_provider=store,
         )
         request = ResourceClient(SENSOR).build_property_read("org.udas.property.temperature", 139)
-        self.assertEqual(decode_message(server.handle_request(request)).fields[7].value[0], ResultStatus.COMPLETED)
+        self.assertEqual(decode_message(server.handle_request(request)).fields[FieldID.RESULT_STATUS].value[0], ResultStatus.COMPLETED)
         self.assertTrue(store.revoke_principal("test-principal"))
         denied = decode_message(server.handle_request(request))
         self.assertEqual(denied.fields[7].value[0], ResultStatus.FAILED)
