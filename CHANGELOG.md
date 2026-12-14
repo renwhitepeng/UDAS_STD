@@ -4,7 +4,7 @@
 
 ### Android BLE 安全状态来源适配器
 
-- 新增 Android 侧 `AndroidPlatformSecuritySource`，从本地活动 GATT 连接注册表取得 BluetoothDevice，从 Android bondState 读取 Bonding，并通过显式可信提供器取得链路加密/认证事实和应用主体/角色。
+- 新增 Android 侧 `AndroidPlatformSecuritySource` 和线程安全 `InMemoryAndroidGattConnectionRegistry`，从本地活动 GATT 连接注册表取得 BluetoothDevice，从 Android bondState 读取 Bonding，并通过显式可信提供器取得链路加密/认证事实和应用主体/角色。
 - 新增 `AndroidUdasSecurityLifecycle`，将连接、链路安全变化、主体认证、断连、凭据撤销、所有权变更和恢复出厂事件桥接到通用管理器。
 - 不从 BOND_BONDED、GATT 连接成功、配对 UI 或 UDAS 报文推断链路加密/认证；未知事实按 false 处理。Android SDK 编译和真机验证尚未执行，iOS/固件适配仍待完成。
 
