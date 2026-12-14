@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 厂商扩展包机器可验证
+
+- 新增厂商扩展包 JSON Schema，封装 UDAS 规范版本、厂商命名空间、包标识/版本及设备模型。
+- 新增语义验证器，检查厂商身份与命名空间、Capability/Resource 归属、重复标识、跨资源引用、嵌入式 JSON Schema、异步操作去重 token 和可重放事件保留策略。
+- 新增空调厂商扩展示例和自动化负向测试，并将验证纳入 GitHub Actions。
+
 ### UDAS 核心边界与厂商扩展规范
 
 - 新增独立对外文档《UDAS 厂商扩展规范》（UDAS-VES 0.1.0），定义厂商命名空间、Capability/Resource 标识、Property/Operation/Event 业务资源、Schema、枚举、版本、安全、错误和一致性要求。
