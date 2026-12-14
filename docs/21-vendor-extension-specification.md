@@ -408,12 +408,12 @@ Before shipping a UDAS-enabled product, the manufacturer SHOULD verify:
 - [ ] Every resource has a unique stable identifier and correct resource kind.
 - [ ] Every Property has complete value and access semantics.
 - [ ] Every Operation has complete input, result, lifecycle, idempotency and security semantics.
-- [ ] Every Event has complete payload, sequence, reliability and retention semantics.
+- [ ] Every Event declares its payload schema and documented trigger semantics; sequence, retention and replay rules are required only for explicitly declared SEQUENCED/REPLAYABLE extensions.
 - [ ] Every schema has explicit types, bounds, units, lengths and unknown-value behavior.
 - [ ] Vendor metadata cannot override core protocol semantics.
 - [ ] Unknown optional extensions are handled safely.
 - [ ] Authorization is enforced by the device.
-- [ ] Capability discovery, pagination, fragmentation and resource limits are tested.
+- [ ] Base Profile model-Property discovery and declared resource limits are tested; fragmentation is tested when the model/message requires it, and pagination is tested only if a separate optional extension is claimed.
 - [ ] Positive, negative, boundary, malformed-input, compatibility and reconnect test vectors are provided.
 - [ ] The package is validated against the exact UDAS schema and specification revisions claimed by the product.
 
@@ -485,5 +485,5 @@ The JSON Schema enforces the conditional sequence-scope rule. This keeps advance
 ## 18. Change history
 
 - 0.3.0-draft.2: Requires explicit capability_refs for resource ownership; permits registered core capability references; clarifies shared resources and optional lifecycle metadata; aligns bootstrap model discovery with the generic Base Profile.
-- 0.2.0: Added a machine-readable Vendor Extension Package format, a semantic validation tool and automated conformance checks. Clarified that resource-to-capability ownership is validated by identifier prefix in this proposal.
+- 0.2.0: Added a machine-readable Vendor Extension Package format, a semantic validation tool and automated conformance checks. Replaced identifier-prefix ownership with explicit `capability_refs` and schema/semantic validation.
 - 0.1.0: Initial public proposal establishing the separation between UDAS technical interoperability mechanisms and manufacturer-defined business capabilities.
