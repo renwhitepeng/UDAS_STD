@@ -13,6 +13,7 @@
 - 同步 CONTROL 注册表对 `org.udas.core.device_model` / `UTF8_JSON` 引导 Property 的描述，并明确仍属待互操作验证的提案。
 - 新增 C 解码器 Field ID / Message Type 掩码与机器可读注册表的一致性检查，防止手写 C switch 与 JSON 注册表漂移。
 - 统一保留 TLV Field ID 0x7FFF（包括嵌套 Schema-local member ID），将所有 TLV 层级有效范围收敛为 1..0x7FFE，并同步 C、Python SDK、Golden Vectors、注册表和负向测试。
+- 同步 CONTROL 事务关联规则：仅 SESSION_HELLO / ACCEPT / REJECT 基础握手 Opcode 强制 Transaction ID=0；其他 CONTROL Opcode 由各自 Profile 定义，不在通用解析器中一刀切。
 
 
 ### Device Model / VES 规范一致性
