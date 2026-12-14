@@ -49,8 +49,13 @@ udas_security_result_t udas_platform_security_authorize(
     const udas_application_authorizer_t *authorizer,
     uint16_t connection_handle,
     uint8_t action) {
-    if (snapshot == NULL || policy == NULL) {
+    if (snapshot == NULL || policy == NULL || authorizer == NULL ||
+        authorizer->is_generation_current == NULL) {
         return UDAS_SECURITY_SOURCE_UNAVAILABLE;
+    }
+    if (!authorizer->is_generation_current(authorizer->user, connection_handle,
+                                           snapshot->connection_generation)) {
+        return UDAS_SECURITY_AUTHORIZATION_DENIED;
     }
 
     if (policy->require_link_encryption && !snapshot->link_encrypted) {
