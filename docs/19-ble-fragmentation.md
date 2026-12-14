@@ -48,7 +48,7 @@ ATT_MTU=23 时，特征值 Value 上限为 20 octets，分片头占 7 octets，�
 | 重组超时 | 5000 ms | 超时释放缓存并报告诊断 |
 | Transfer ID | U16 | 活动传输期间不得复用 |
 
-这些值为 Profile 工程起点，不是最终硬性要求。Device 必须在能力/会话协商中声明实际可支持上限；Controller 发送数据不得超过 Device 接收上限。
+这些值为 Profile 工程起点，不是最终硬性要求。Device 必须通过 Protocol Info 或所选 Profile 明确声明实际可支持上限；只有 Profile 明确要求握手时才通过会话协商补充参数。Controller 发送数据不得超过 Device 接收上限。
 
 ## 19.6 可靠性与重传
 
