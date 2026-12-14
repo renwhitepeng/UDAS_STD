@@ -100,6 +100,14 @@ function numberBytes(value: unknown, wireType: string, scale: number): number[] 
 }
 
 function validateLogicalValue(value: unknown, schema: JsonSchema, path: string): void {
+  if (schema.type === "boolean" && typeof value !== "boolean") fail("VALUE_TYPE", `${path} 必须是 boolean。`);
+  if (schema.type === "string" && typeof value !== "string") fail("VALUE_TYPE", `${path} 必须是 string。`);
+  if ((schema.type === "number" || schema.type === "integer") && (typeof value !== "number" || !Number.isFinite(value))) {
+    fail("VALUE_TYPE", `${path} 必须是有限数值。`);
+  }
+  if (schema.type === "integer" && typeof value === "number" && !Number.isInteger(value)) fail("VALUE_TYPE", `${path} 必须是整数。`);
+  if (schema.type === "array" && !Array.isArray(value)) fail("VALUE_TYPE", `${path} 必须是数组。`);
+  if (schema.type === "object" && (!value || typeof value !== "object" || Array.isArray(value))) fail("VALUE_TYPE", `${path} 必须是 object。`);
   if (schema.enum && !schema.enum.some((item) => Object.is(item, value))) fail("VALUE_ENUM", `${path} 不在允许的 enum 集合中。`);
   if (typeof value === "number") {
     if (!Number.isFinite(value)) fail("VALUE_TYPE", `${path} 必须是有限数值。`);
