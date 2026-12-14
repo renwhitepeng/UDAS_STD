@@ -43,7 +43,8 @@ udas_status_t udas_decode_message(const uint8_t *buf, size_t len, udas_message_v
     transaction_id = rd32(&buf[6]);
 
     /* Header extensions are not defined by the base profile; reject rather than skip them. */
-    if (buf[0] == 0u || header_len != UDAS_HEADER_SIZE || buf[2] != 0u ||
+    if (buf[0] != UDAS_PROTOCOL_MAJOR) return UDAS_ERR_VERSION;
+    if (header_len != UDAS_HEADER_SIZE || buf[2] != 0u ||
         buf[10] != 0u || buf[11] != 0u) return UDAS_ERR_HEADER;
     if (type < UDAS_MSG_REQUEST || type > UDAS_MSG_CONTROL) return UDAS_ERR_TYPE;
     if ((size_t)payload_len != len - UDAS_HEADER_SIZE) return UDAS_ERR_LENGTH;
