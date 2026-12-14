@@ -169,3 +169,15 @@ SDK 不应内置按摩眼仪、按摩椅、护颈、云肩等产品型号分支�
 ## 11. 变更记录
 
 - 0.1.0-draft.1：确立以减少重复接入开发为目标的核心/扩展边界、可选 Power 语义、最小互操作路径、CONTROL 最小化和高级机制可选化。
+
+
+### 6.1 Model defaults for advanced lifecycle metadata
+
+The machine-readable Device Model Schema MUST NOT force every resource to carry advanced reliability metadata:
+
+- Omitted `request_token_required` means cross-retry deduplication is not required.
+- Omitted `cancellable` means the Operation is not cancellable.
+- BEST_EFFORT Events do not carry a sequence scope; SEQUENCED and REPLAYABLE Events declare one.
+- Operation Instance IDs are only relevant to asynchronous Operations that expose an ongoing lifecycle.
+
+These defaults are part of the minimum-model goal: ordinary devices should not need to declare or implement mechanisms they do not use.
