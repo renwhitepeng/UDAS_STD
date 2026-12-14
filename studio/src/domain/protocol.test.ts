@@ -6,8 +6,10 @@ function fromHex(value: string): number[] {
   return value.match(/.{2}/g)?.map((byte) => Number.parseInt(byte, 16)) ?? [];
 }
 
+const vectors = structuralVectors.vectors as Array<{ name: string; valid: boolean; wire_hex: string; message_type?: string; transaction_id?: number; field_count?: number; status?: string }>;
+
 describe("UDAS message decoder — shared C parity vectors", () => {
-  it.each(structuralVectors.vectors)("$name", (vector) => {
+  it.each(vectors)("$name", (vector) => {
     const result = decodeMessage(fromHex(vector.wire_hex));
     expect(result.ok).toBe(vector.valid);
     if (vector.valid && result.ok) {
