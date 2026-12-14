@@ -331,3 +331,13 @@ A consistency review found the reference SDKs treated the provisional 4096-octet
 - Added Kotlin tests for reconnect generation changes, stale callback rejection, principal-scoped revocation, ownership transfer, shared PSA vector registry loading and provider behavior before/after invalidation.
 - The store defensively copies the roles set when binding. It does not inspect Android/iOS/firmware BLE state and does not cancel Operations already dispatched to handlers.
 - CI is triggered by the implementation and test commits. Android/iOS and embedded adapters remain unimplemented; no hardware conformance is claimed.
+
+
+## 20. Kotlin platform security adapter lifecycle coordinator — 2026-12-14
+
+- Added `PlatformSecuritySource`, a narrow trusted-source interface that returns a normalized per-connection `SecurityContext` or unavailable.
+- Added `PlatformSecurityAdapterManager` to own one `SecurityContextStore` per live connection and coordinate connection establishment, link-security refresh, principal authentication, disconnect, credential revocation, ownership change and factory reset.
+- Refresh invalidates before reading the source; a generation-guarded bind prevents a late asynchronous snapshot from restoring authority after disconnect or a newer transition.
+- Missing or throwing sources remain fail-closed. Disconnect invalidates the old store before removal, so retained providers cannot continue authorizing requests; reconnect receives a new store.
+- Added Kotlin tests for initial unauthorised state, trusted snapshot binding, unavailable/throwing source, disconnect/reconnect isolation, cross-session principal revocation, ownership/factory-reset invalidation and a disconnect-vs-late-snapshot race.
+- CI validates the Kotlin/JVM coordinator and deterministic tests only. Android BluetoothGatt, iOS CoreBluetooth and embedded BLE/SMP source adapters, OS-specific security evidence and physical-device conformance remain external integration gates.
