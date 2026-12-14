@@ -75,3 +75,18 @@ SDK 错误至少区分 TRANSPORT、PROFILE、PROTOCOL、SESSION、RESOURCE、SEC
 ## 18.10 一致性要求
 
 不同平台 SDK 必须使用相同的 golden vectors 和会话行为测试。对同一设备、同一操作和同一错误场景，SDK 对上层暴露的结果状态必须一致；平台差异只能体现在连接能力和诊断元数据，不得改变 UDAS 语义。
+
+## 18.11 BLE GATT Adapter 边界
+
+平台无关的 UDAS Session 可依赖以下最小 GATT Adapter 能力；Android BluetoothGatt、iOS CoreBluetooth 或其他平台实现该接口，不在协议解析器中引入平台 API：
+
+- `connectAndDiscover()`：建立 BLE 连接、发现 UDAS Service/Characteristics，并完成 Data Notify 所需的 CCCD 订阅；完成后才允许读取 Protocol Info。
+- `readProtocolInfo()`：读取 Protocol Info Characteristic 的原始记录。
+- `negotiatedMtu()`：返回当前连接实际协商的 ATT MTU。
+- `writeControlPoint(value, withResponse)`：向 Control Point 写入一个完整 UDAS BLE Fragment；Write Request 为基础路径，Write Without Response 仅在平台和 Profile 明确支持时使用。
+- `setDataNotificationListener(listener)`：注册/移除 Data Characteristic Notification 接收回调。
+- `disconnect()`：断开连接并清理平台 GATT 资源。
+
+UDAS Session 负责 Protocol Info/Profile 兼容性检查、逻辑消息校验、分片发送、Notification 重组和完整消息解析。Adapter 只负责 GATT 操作，不解释 Property/Operation/Event 业务语义。
+
+**异步完成边界：** Adapter 的 GATT Write Response 只表示 ATT 写入已被接收，不表示 UDAS Request 已完成。Session 的发送 Future/Promise 只在本次 Fragment 写入队列完成后结束；应用请求的最终结果仍通过匹配 Transaction ID 的 UDAS RESPONSE 获取。断连时必须重置 Fragment Reassembler、使旧 Session 失效，并由 Host 使该连接的 SecurityContextStore 失效；不得盲目重发非幂等 Operation。
