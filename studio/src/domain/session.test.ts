@@ -36,9 +36,11 @@ describe("Studio session persistence", () => {
     storage.setItem(STUDIO_SESSION_STORAGE_KEY, "{broken");
     expect(loadStudioSession(storage)).toBeNull();
   });
-  it("rejects malformed interaction and log records before restoring", () => {
+  it("rejects unknown message types and malformed interaction and log records before restoring", () => {
     const storage = new MemoryStorage();
     storage.setItem(STUDIO_SESSION_STORAGE_KEY, JSON.stringify({ ...sample, interactions: [{ id: "bad", messageType: "REQUEST" }] }));
+    expect(loadStudioSession(storage)).toBeNull();
+    storage.setItem(STUDIO_SESSION_STORAGE_KEY, JSON.stringify({ ...sample, interactions: [{ ...sample.interactions[0], messageType: "UNKNOWN" }] }));
     expect(loadStudioSession(storage)).toBeNull();
     storage.setItem(STUDIO_SESSION_STORAGE_KEY, JSON.stringify({ ...sample, events: [{ id: 1, level: "TRACE", message: "invalid" }] }));
     expect(loadStudioSession(storage)).toBeNull();
