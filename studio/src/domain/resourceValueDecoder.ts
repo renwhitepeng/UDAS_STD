@@ -202,7 +202,7 @@ export function decodeResourceResult(response: ResourceResponse, resource: Devic
   try {
     if (resource.resource_id !== response.resourceId) fail("RESOURCE_RESULT_MISMATCH", "RESPONSE Resource ID 与 Device Model 资源不匹配。");
     if (resource.kind === "event") fail("RESOURCE_RESULT_KIND", "Event 不是 RESPONSE RESULT 的资源目标。");
-    if (!response.resultHex) return { ok: true, hasResult: false };
+    if (response.resultHex === undefined) return { ok: true, hasResult: false };
     const schema = resource.kind === "property" ? resource.value_schema : resource.result_schema;
     if (!schema) fail("RESOURCE_RESULT_SCHEMA_MISSING", "资源缺少 value_schema / result_schema。");
     const bytes = response.resultHex.split(/\s+/).map((item) => Number.parseInt(item, 16));
