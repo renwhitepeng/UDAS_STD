@@ -80,16 +80,26 @@ class DeviceDescriptor:
 class DeviceDiscovery:
     """Normalize results from a platform-owned scanner callback."""
 
-    def __init__(self, scanner: Callable):
+    def __init__(self, scanner: Callable, *, trace=None):
         if not callable(scanner):
             raise ProtocolError("scanner must be callable")
         self._scanner = scanner
+        self.trace = trace
 
     def scan(self, *, timeout=10.0):
-        if not isinstance(timeout, (int, float)) or timeout <= 0:
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
             raise ProtocolError("scan timeout must be positive")
-        raw_devices = self._scanner(timeout=timeout)
+        if self.trace is not None:
+            self.trace.record("DISCOVERY", "SCAN", outcome="STARTED")
+        try:
+            raw_devices = self._scanner(timeout=timeout)
+        except Exception as exc:
+            if self.trace is not None:
+                self.trace.record("DISCOVERY", "SCAN", outcome="ERROR", detail=str(exc))
+            raise
         if raw_devices is None:
+            if self.trace is not None:
+                self.trace.record("DISCOVERY", "SCAN", outcome="COMPLETED", detail="0 devices")
             return []
         if not isinstance(raw_devices, Iterable) or isinstance(raw_devices, (str, bytes, dict)):
             raise ProtocolError("scanner must return an iterable of device descriptors")
@@ -101,6 +111,8 @@ class DeviceDiscovery:
                 continue
             seen.add(descriptor.device_id)
             devices.append(descriptor)
+        if self.trace is not None:
+            self.trace.record("DISCOVERY", "SCAN", outcome="COMPLETED", detail=f"{len(devices)} devices")
         return devices
 
 
@@ -199,6 +211,8 @@ class RuntimeManager:
                 raise ProtocolError(f"device is already connected or connecting: {descriptor.device_id}")
             self._connecting.add(descriptor.device_id)
         runtime = None
+        if self.trace is not None:
+            self.trace.record("RUNTIME", "CONNECT", device_id=descriptor.device_id, outcome="REQUESTED")
         try:
             resolution = self.resolver.resolve(descriptor)
             transport = self.transport_factory(descriptor)
@@ -219,7 +233,10 @@ class RuntimeManager:
                 self.trace.record("RUNTIME", "READY", device_id=descriptor.device_id,
                                   outcome="SUCCESS", detail=f"{resolution.package.package_id}@{resolution.package.package_version}")
             return runtime
-        except Exception:
+        except Exception as exc:
+            if self.trace is not None:
+                self.trace.record("RUNTIME", "CONNECT_FAILED", device_id=descriptor.device_id,
+                                  outcome="ERROR", detail=str(exc))
             if runtime is not None:
                 try:
                     runtime.disconnect()
