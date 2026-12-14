@@ -85,7 +85,8 @@ delegate queues.
 - Implemented: Python `AsyncTransportAdapter` and Python `AsyncDeviceRuntime` reference implementations with isolated async tests.
 - Implemented: Kotlin `UdasGattSession` with explicit CCCD acknowledgement gating, plus native Android `BluetoothGatt` transport adapter `AndroidUdasGattIo` (Android CI passed).
 - Implemented: native iOS `IOSUdasGattTransport` over CoreBluetooth with serial delegate queue, queued GATT procedures, callback timeouts and notification-state confirmation; iOS CI validation is pending.
+- Implemented: Python `BleakAsyncTransportAdapter` for Windows WinRT/macOS CoreBluetooth backends, including Protocol Info bootstrap, fragment/reassembly and remote disconnect handling; fake-client tests are pending CI.
 - The Android adapter serializes GATT procedures on the main looper, dispatches notifications on a dedicated executor, validates required characteristics, negotiates MTU with a fallback and fails pending operations on disconnect.
-- Not implemented: Windows native GATT transport adapter, Android/iOS scanner and permission UX/automatic reconnect, iOS Swift UDAS protocol/session fragmentation layer, instrumented radio tests and hardware interoperability.
+- Not implemented: a Windows-native SDK separate from Bleak, Android/iOS/Windows scanner and permission UX/automatic reconnect, iOS Swift UDAS protocol/session fragmentation layer, instrumented radio tests and hardware interoperability.
 - The Python and Kotlin runtime/session implementations are separate language references; the Python async interface is not directly executable by Android Kotlin.
 - Contract tests and Android compilation do not establish OS BLE or device interoperability.
