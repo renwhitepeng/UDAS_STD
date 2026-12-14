@@ -230,7 +230,7 @@ export function buildResourceRequest(request: ResourceRequest): ResourceRequestR
     if (!Number.isInteger(transactionId) || transactionId < 1 || transactionId > 0xffffffff) {
       fail("TRANSACTION_ID", "REQUEST Transaction ID 必须是非零 U32。");
     }
-    if (!resource.resource_id || !/^[a-z0-9]+(\\.[a-z0-9_-]+)+$/.test(resource.resource_id)) {
+    if (!resource.resource_id || !/^[a-z0-9]+(\.[a-z0-9_-]+)+$/.test(resource.resource_id)) {
       fail("RESOURCE_ID", "Resource ID 必须符合小写反向域名标识格式。");
     }
     let schema: JsonSchema | undefined;
