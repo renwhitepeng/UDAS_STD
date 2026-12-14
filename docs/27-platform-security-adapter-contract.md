@@ -65,7 +65,7 @@ For every security-relevant transition, the adapter/runtime MUST:
 5. Bind the new context only if all required source data is valid.
 6. Otherwise leave the connection without an authorised context.
 
-A late asynchronous callback from an older generation MUST NOT restore a context invalidated by disconnect, reconnect, revocation or ownership change. Implementations SHOULD use generation-guarded binding equivalent to Python `SecurityContextStore.bind(..., expected_generation=...)`.
+A late asynchronous callback from an older generation MUST NOT restore a context invalidated by disconnect, reconnect, credential revocation, ownership change or factory reset. Global lifecycle transitions MUST advance a manager/session epoch (or provide equivalent serialization) before invalidating active stores, including when a trusted source read is still in flight. Implementations SHOULD use generation-guarded binding equivalent to Python `SecurityContextStore.bind(..., expected_generation=...)`.
 
 A reconnect is a new security lifecycle even if the peer address, device identity or application principal appears unchanged.
 
@@ -191,7 +191,7 @@ The Kotlin reference core provides `PlatformSecuritySource` and `PlatformSecurit
 - `onLinkSecurityChanged` and `onPrincipalAuthenticated` invalidate first, then obtain a fresh source snapshot and bind it only with the generation observed after invalidation.
 - A delayed source callback cannot rebind after disconnect, replacement connection, or another invalidation; generation mismatch is rejected. Credential revocation also advances a manager-wide revocation epoch, including when the matching principal has not yet been bound because a trusted source read is still in flight.
 - `onDisconnected` invalidates before removing the store. Providers retained by old session objects therefore remain fail-closed.
-- `onCredentialRevoked` invalidates all stores whose current principal matches. Ownership change and factory reset invalidate all active stores.
+- `onCredentialRevoked` advances the manager epoch and invalidates all stores whose current principal matches. Ownership change and factory reset also advance that epoch before invalidating all active stores, so a trusted source read already in flight cannot bind a pre-transition principal after either event.
 - The manager does not own BLE APIs, discover pairing state, authenticate users, or cancel in-flight Resource handlers. The host MUST update its trusted identity/credential source before requesting a refresh after ownership or credential changes.
 
 This Kotlin coordinator is platform-neutral reference code, not a concrete Android/iOS/firmware adapter. Platform-specific source implementations and representative hardware tests remain required.
@@ -206,7 +206,7 @@ The Python reference SDK provides `PlatformSecurityAdapterManager` with the same
 - Link-security and principal-authentication refreshes invalidate first, obtain a new trusted snapshot and generation-guard the bind.
 - Disconnect invalidates the store before removing it. Previously retained providers remain fail-closed.
 - Credential revocation advances a manager-wide epoch, preventing any source read already in flight from binding after the revocation event; currently bound matching principals are invalidated.
-- Ownership change and factory reset invalidate every active connection store.
+- Ownership change and factory reset also advance the same manager-wide epoch before invalidating every active connection store. This prevents a source snapshot captured under the previous owner/reset state from binding after the transition.
 - Source exceptions and unavailable snapshots remain fail-closed.
 
 The Python and Kotlin managers are platform-neutral reference implementations. A production platform adapter still must supply facts from its local BLE stack and trusted application identity subsystem, and must update that source before requesting a refresh after a credential or ownership change.
