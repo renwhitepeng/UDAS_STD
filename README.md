@@ -38,7 +38,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [错误注册表提案](docs/14-error-registry.md)
 - [会话生命周期提案](docs/15-session-lifecycle.md)
 - [一致性与互操作测试](docs/16-conformance-testing.md)
-- [标准字段与控制操作注册表](docs/17-field-and-control-registry.md)
+- [协议标识符与控制操作注册表（含 Message Type、Field ID、CONTROL_OPCODE）](docs/17-field-and-control-registry.md)
 - [机器可读字段注册表](schemas/field-registry.json)
 - [跨平台 SDK 接口契约](docs/18-sdk-interface-contract.md)
 - [BLE 分片与重组提案](docs/19-ble-fragmentation.md)
