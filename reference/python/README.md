@@ -10,6 +10,7 @@ This is a platform-independent reference implementation of the generic UDAS data
 - Schema-driven scalar, object, array and nested TLV value encoding/decoding
 - Generic Property Read/Write, Operation Invoke, Response correlation and Event decoding
 - Device-side Resource Server dispatch using application-supplied Property/Operation handlers
+- Fail-closed resource security policy for trusted BLE link state and application principal/role checks
 
 It deliberately contains no device-category branches. A new device is integrated by supplying its Device Model and vendor resource Schemas; the same parser, Resource Client and Resource Server are reused. State-versioned Property handlers return an atomic value/version snapshot and perform expected-version comparison atomically in the write handler.
 
@@ -62,3 +63,40 @@ For a state-versioned Property, the read handler returns `PropertyReadResult(val
 ## Deliberate boundaries
 
 The SDK does not implement Android/iOS BLE APIs, security pairing, UI behavior or a product-specific application. The C reference layer provides bounded fragment reassembly. A platform BLE adapter supplies complete logical messages to this SDK. Advanced ACK/replay, operation-status polling and mandatory session handshake are not part of the baseline path.
+
+## Resource security enforcement boundary
+
+The Python Resource Server now includes a fail-closed policy interface:
+
+- `security_context_provider` supplies a `SecurityContext` created by the local BLE adapter and trusted application-session layer. It must never be populated from UDAS request fields, UI claims or remote metadata.
+- `ResourceSecurityPolicy` checks link encryption, link authentication, bonding and application authorization independently before invoking Property/Operation handlers.
+- `vendor_defined` authorization is denied unless a host-supplied `vendor_authorizer` explicitly allows the resource/action.
+- `bootstrap_authorizer` is required for the reserved Device Model bootstrap Property; no bootstrap access is granted when its Profile policy or trusted context is absent.
+- Event emission checks the current connection's authorization before producing a protected Event frame. A server instance used for Event delivery should be scoped to the corresponding connection/subscriber.
+
+Example host integration:
+
+```python
+from udas_sdk import ResourceSecurityPolicy, SecurityContext
+
+def trusted_context_for_current_connection():
+    # Read only from the local Bluetooth stack and trusted app session.
+    return SecurityContext(
+        link_encrypted=ble_link.is_encrypted(),
+        link_authenticated=ble_link.is_authenticated(),
+        bonded=ble_link.is_bonded(),
+        principal_id=app_session.principal_id,
+        roles=frozenset(app_session.roles),
+    )
+
+device = ResourceServer(
+    model,
+    properties=property_handlers,
+    operations=operation_handlers,
+    security_context_provider=trusted_context_for_current_connection,
+    security_policy=ResourceSecurityPolicy(vendor_authorizer=vendor_policy),
+    bootstrap_authorizer=lambda context: context.link_encrypted,
+)
+```
+
+The host must replace the illustrative `ble_link`, `app_session` and `vendor_policy` values with trusted platform integrations. The SDK does not implement SMP pairing, key management, principal authentication or a platform BLE stack. If required context is missing, access is denied.
