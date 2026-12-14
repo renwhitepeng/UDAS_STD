@@ -13,7 +13,7 @@ UDAS 不维护产品业务功能命令目录。温度、亮度、工作模式、
 标准文本区分以下概念：
 
 - **Message Type**：消息外层类别，区分 REQUEST、RESPONSE、EVENT、CONTROL。
-- **CONTROL_OPCODE**：CONTROL 消息中的 U16 操作标识，仅用于 UDAS 协议自身控制。
+- **CONTROL_OPCODE**：CONTROL 消息中的 U16 操作标识，仅用于不能由 Protocol Info 或通用资源交互表达的协议/会话控制；高级机制为可选扩展。
 - **Field ID**：TLV Type 中的字段标识，描述消息负载中的字段。
 - **Resource Kind**：资源类别 PROPERTY、OPERATION、EVENT。
 - **Resource ID**：设备模型中资源的稳定标识，由资源定义方管理。
@@ -32,7 +32,7 @@ Message Type 是消息头中的 U8，不是 CONTROL_OPCODE，也不是 Field ID�
 |---:|---|---|---|
 | 0x01 | REQUEST | Controller → Device | 非零；由 Controller 分配 |
 | 0x02 | RESPONSE | Device → Controller | 必须回显对应 Request 的非零 ID |
-| 0x03 | EVENT | Device → Controller | 必须为 0；事件顺序由事件流序号表达 |
+| 0x03 | EVENT | Device → Controller | 必须为 0；基础 BEST_EFFORT 不要求事件序号 |
 | 0x04 | CONTROL | 双向 | 基础会话控制使用 0；其他控制操作须按本注册表定义 |
 
 未知 Message Type 不得按已知类型解释。接收端按协议错误规则拒绝，不得静默将其解释为另一消息类型。
@@ -123,9 +123,9 @@ CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在
 2. CONTROL_OPCODE 的编码为 U16 little-endian；未注册值不得被解释为已知操作。
 3. 除本节明确规定外，CONTROL 消息不得携带业务 Resource ID 或业务参数。
 4. CONTROL 消息的字段必需性、参数布局、错误响应和幂等规则必须由对应 Opcode 的定义补充；未定义的字段不得由实现自行赋予跨厂商语义。
-5. SESSION_HELLO、SESSION_ACCEPT、SESSION_REJECT 使用 Transaction ID=0，且仅允许出现在 NEGOTIATING 状态。
-6. SESSION_READY 后发起的控制请求，如 EVENT_ACK、EVENT_REPLAY、OPERATION_STATUS、FLOW_CONTROL 和 SESSION_CLOSE，必须遵循各自定义的会话状态和关联规则。当前版本对这些操作的 Transaction ID/多响应关联规则尚未完全冻结；实现不得自行假设其与 Request 事务关联方式等同。
-7. CAPABILITY_DATA 可能分块返回；分页/分块标识、终止条件和重试语义必须在能力发现规范中定义，不能依赖一次 CONTROL 消息隐含传输完整模型。
+5. 只有 Profile 要求显式握手时，SESSION_HELLO、SESSION_ACCEPT、SESSION_REJECT 才使用 Transaction ID=0；它们不得成为所有设备的强制握手流程。
+6. EVENT_ACK、EVENT_REPLAY、OPERATION_STATUS、FLOW_CONTROL 和 SESSION_CLOSE 均不是基础 Profile 必需操作。任何实现若声明支持其中一项，必须遵循该扩展单独定义并验证的字段、状态、关联和错误规则；本注册表当前提案不足以作为完整线缆定义。
+7. CAPABILITY_READ/CAPABILITY_DATA 不构成基础模型发现机制。基础模型发现使用通用 REQUEST/RESPONSE 读取 well-known model Property；其标识和编码仍待单独冻结。
 8. CONTROL 操作不得用于绕过 Property/Operation/Event 资源模型执行厂商业务动作。
 
 ### 17.6.2 操作细则状态
@@ -153,7 +153,7 @@ CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在
 | Property Write | REQUEST → RESPONSE | RESOURCE_KIND=PROPERTY、RESOURCE_ID、ARGUMENTS；RESULT_STATUS | 写入资源值；响应语义由 write_semantics 决定 |
 | Operation Invoke | REQUEST → RESPONSE | RESOURCE_KIND=OPERATION、RESOURCE_ID、ARGUMENTS、适用时 REQUEST_TOKEN | 调用厂商定义的操作 |
 | Operation Progress/Completion | EVENT | OPERATION_INSTANCE_ID、事件标识和载荷 | 发布异步操作进度或结果 |
-| Resource Event | EVENT | EVENT_ID、EVENT_EPOCH、EVENT_SEQUENCE、事件载荷 | 发布资源事件 |
+| Resource Event | EVENT | RESOURCE_ID/EVENT_ID、事件载荷；可选时间信息 | 发布基础 BEST_EFFORT 事件；序号字段仅用于声明了对应可选可靠性扩展的事件 |
 
 具体 Property/Operation/Event 的参数、Schema、范围、单位、安全和业务行为均由资源定义方声明，并遵循 UDAS-VES。上述表格是交互模式，不是对业务功能的标准化。
 
