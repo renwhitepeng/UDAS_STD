@@ -40,9 +40,7 @@ class MessageHeaderCompatibilityTests(unittest.TestCase):
             decode_message(frame)
 
     def test_base_handshake_control_requires_zero_transaction_id(self):
-        frame = encode_message(MessageType.CONTROL, 7, [
-            TLVField(FieldID.CONTROL_OPCODE, b"\x01\x00"),
-        ])
+        frame = bytes.fromhex("0104000c0600010000000000018002000100")
         with self.assertRaises(ProtocolError):
             decode_message(frame)
 
