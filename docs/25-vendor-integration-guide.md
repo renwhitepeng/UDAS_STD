@@ -182,3 +182,32 @@ This guide does not imply that UDAS is frozen or certified. Before production cl
 - Final security review.
 
 See [Core Protocol Audit](22-core-protocol-audit.md) and [Conformance Test Plan](16-conformance-testing.md) for the release gates.
+
+## 7. 参考实现验证与厂商互操作交付
+
+厂商在提交 Device Model / VES Package 后，至少应运行以下仓库级检查（从仓库根目录执行）：
+
+```bash
+python tests/test_device_model_schema.py
+python -m unittest discover -s tests -p 'test_vendor_extension.py' -v
+python tests/validate_vendor_extension.py
+python tests/test_vectors.py
+python tests/test_field_registry.py
+PYTHONPATH=reference/python python -m unittest discover -s reference/python/tests -v
+mvn -f reference/kotlin/pom.xml test
+```
+
+当前参考模型覆盖传感器、气候控制和照明三类设备。Python 与 Kotlin 通用 Client/Server 使用相同资源交互模型验证 Property Read/Write、Operation Invoke、Event、错误响应和安全策略；Kotlin GATT Session 另行验证 Protocol Info、ATT MTU 分片、Notification 重组和连接生命周期。增加第四种设备品类时，应优先只新增 Device Model / VES Package 和测试数据，不应新增品类专用消息解析分支。
+
+**厂商硬件互操作报告必须单独提供**，不能用 SDK 单元测试代替。报告至少包含：
+
+1. 设备型号、固件版本、BLE 芯片/协议栈版本和 Controller 平台/版本；
+2. GATT Service/Characteristic UUID、属性、CCCD 订阅和实际协商 MTU；
+3. Protocol Info 原始记录及兼容性结果；
+4. `org.udas.core.device_model` bootstrap 请求/响应原始帧与模型校验结果；
+5. 至少一项 Property Read、一项 Property Write、一项 Operation 和一项 Event 的双向原始帧与解码结果；
+6. 负向测试：未知资源、错误 Schema、越权请求、无加密链路访问、分片乱序/重复/超时；
+7. C/Python/Kotlin 对同一组逻辑值和线缆数据的解码一致性结果；
+8. 断连重连、身份撤销/所有权变更后旧 Security Context 不再授权的结果。
+
+任何硬件测试若要求修改通用解析器，必须先判断是否是核心协议缺陷；若只是设备业务差异，应修正 Device Model / VES 描述或对应厂商 Handler。
