@@ -5,7 +5,8 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from udas_sdk import (IntegrationPackage, PackageRegistry, PersistentPackageRegistry,\n                      ProtocolError, evaluate_package_compatibility)
+from udas_sdk import (IntegrationPackage, PackageRegistry, PersistentPackageRegistry,
+                      ProtocolError, evaluate_package_compatibility)
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
