@@ -77,6 +77,8 @@ class ResourceServer:
             self.security_policy.authorize(resource, action, self._trusted_security_context())
         except SecurityPolicyError as error:
             raise ResourceError(error.domain, error.code, error.detail) from error
+        except Exception as error:
+            raise ResourceError(0x04, 0x0403, "security policy evaluation failed") from error
 
     def _authorize_bootstrap(self):
         if self.security_context_provider is None or self.bootstrap_authorizer is None:
