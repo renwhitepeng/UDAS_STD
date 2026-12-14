@@ -168,6 +168,9 @@ def build_package(
         "trust": {"signature_required": False, "signing_key_id": None},
     }
 
+    if firmware_compatibility:
+        manifest["product"]["firmware_compatibility"] = firmware_compatibility
+
     output_path = output_path.resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     temp_path: Path | None = None
