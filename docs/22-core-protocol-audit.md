@@ -1,6 +1,6 @@
 # UDAS Core Protocol Audit
 
-> Version: 0.4.0-draft.5  
+> Version: 0.4.0-draft.6  
 > Status: Active engineering audit — not a protocol freeze  
 > Last reviewed: 2026-12-14
 
@@ -144,7 +144,7 @@ The C reference layer provides structural message decoding, Protocol Info parsin
 
 ## 6. Remaining implementation work
 
-1. **Independent implementation parity:** implement the same schema-driven value vectors in a second language/runtime and compare exact bytes with the Python SDK.
+1. **Kotlin platform completion:** the independent Kotlin/JVM core now passes shared message, Protocol Info, value and Device Model checks; complete its generic Resource Client/Server and platform adapter integration.
 2. **BLE platform adapters:** implement Android and iOS GATT adapters; verify Control Point writes, Data notifications/indications, Protocol Info reads, ATT_MTU handling and reconnect cleanup.
 3. **Real-device interoperability:** test at least two independent controller implementations and two independent device implementations across different vendors/device models.
 4. **Measured resource limits:** measure MCU RAM, message size, fragment timeout, MTU and notification behavior on representative hardware and mobile stacks.
@@ -158,7 +158,7 @@ Optional ACK/replay, pagination, flow control and expanded CONTROL schemas shoul
 UDAS Core must not be declared frozen until all of the following are true:
 
 - No unresolved P0 normative ambiguity remains in the Base Profile.
-- The C framing codec and at least two independent schema-aware implementations pass shared message/value vectors; the Python SDK is the current schema-aware reference, not an independent second implementation.
+- The C framing codec and independent Python/Kotlin schema-aware implementations pass shared message/value vectors. Kotlin currently covers codec, value mapping and Device Model validation; its generic resource APIs and Android GATT adapter are not yet complete.
 - At least two independent controller implementations and two independent device implementations pass the same conformance suite.
 - Real BLE hardware interoperability is demonstrated across at least three device categories or equivalent independently implemented device models.
 - Service/Characteristic UUID ownership and allocation are formally approved.
@@ -169,7 +169,7 @@ A passing CI run is evidence only for the checks executed by that run. It is not
 
 ## 8. CI evidence
 
-GitHub Actions **Run #84** completed successfully for code checkpoint `f2233a8f81c48c1a64b13607482866d878fb841b`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49254326475). The run executed the C reference build/smoke test, 8 Device Model Schema tests, 14 VES semantic tests (including registered core Power capability acceptance and rejection of unregistered core namespaces), the VES example validator, 6 message vectors, 4 fragment vectors, identifier registry validation (24 Field IDs, 10 CONTROL_OPCODE entries and 9 identifier spaces), and JSON parsing for 9 schema/example/vector files. All steps passed. The prior Run #479 remains the broader historical checkpoint for the Python SDK suite (52 tests); Run #84 did not rerun that Python SDK suite. Neither CI run is evidence of real BLE hardware interoperability.
+GitHub Actions **Run #521** completed successfully for code checkpoint `f14a0e674d0ab520fe0fd8c6cf30fbf3f050bd3a`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49274486374). It passed 17 C smoke tests, 18 protocol golden-vector tests, 25 message/Protocol Info/fragment vectors, 61 Python SDK tests, 6 Kotlin parity tests, Device Model Schema, VES package/semantic validation, identifier registry checks and JSON artifact validation. This run includes the independent Kotlin message/value/Device Model core and fail-closed Python security policy with distinct bonding error mapping. CI does not prove real BLE hardware interoperability.
 
 ## 9. Change history
 
@@ -241,7 +241,7 @@ This matches the existing Python Resource Client/Server behavior. The existing C
 | Message structure and lifecycle | Header/TLV/Message Type, Transaction ID, required fields, response/error envelope, Event baseline, CONTROL scope and Property/Operation status transitions documented and covered by vectors/reference behavior | Freeze after independent implementation parity |
 | Device Model discovery | Required read-only bootstrap Property, UTF8_JSON root encoding, strict model Schema, complete bounded response and no mandatory pagination implemented in Python Client/Server | MCU/mobile size and actual GATT validation; 4000/4096 limits remain provisional |
 | Minimal generic interaction | Python Resource Client/Server handles Property, synchronous/asynchronous Operation, Event, error envelope and optional state-version semantics without device-category branches | Independent SDK/runtime and real vendor device adapters |
-| Automated regression | C structural decoder, Python semantic/resource SDK, message/value/fragment vectors, registry checks, VES validation and CI are passing | A second independent schema-aware implementation must run the same vectors |
+| Automated regression | C structural decoder, Python semantic/resource SDK, Kotlin message/value/model core, shared vectors, registry checks, VES validation and CI are passing | Full independent platform BLE and device/controller pair still required |
 
 **P0 repository-level convergence is complete for the current proposal.** This is not a UDAS 1.0 freeze and does not close hardware, Android/iOS, independent implementation, UUID allocation or measured resource-limit gates. The next engineering phase is P1 independent SDK/platform implementation and multi-device interoperability, not more speculative protocol mechanisms.
 
@@ -253,7 +253,7 @@ This matches the existing Python Resource Client/Server behavior. The existing C
 - **Severity:** P1 — production safety and reference implementation gap.
 - The Device Model Schema requires four independent security dimensions on every ordinary Resource: `link_encryption`, `link_authentication`, `bonding` and `application_authorization`.
 - The Security Requirements document describes the dimensions, but inspection of `reference/python/udas_sdk/server.py` shows that `ResourceServer.handle_request()` dispatches to Property/Operation handlers without consuming trusted link-security state or evaluating the Resource `security` object.
-- The Python reference now includes a fail-closed `ResourceSecurityPolicy` hook. It evaluates the four Resource security dimensions before Property/Operation dispatch and Event delivery; the host supplies a per-connection trusted context provider. The SDK does not itself establish BLE security or authenticate the principal, so a misconfigured/untrusted provider remains a production boundary risk.
+- The Python reference now includes a fail-closed `ResourceSecurityPolicy` hook. It evaluates the four Resource security dimensions before Property/Operation dispatch and Event delivery; the host supplies a per-connection trusted context provider. Missing/failed providers and custom policy exceptions fail closed. The SDK does not itself establish BLE security or authenticate the principal, so a misconfigured/untrusted provider remains a production boundary risk.
 - **Decision:** keep BLE link enforcement in the trusted platform/SMP adapter and application authorization in a separate device policy layer. The four dimensions are independent and must be checked for each applicable access. Never accept claimed security state from a remote request.
 - **Implementation:** `reference/python/udas_sdk/security.py` provides independent encryption, link-authentication, bonding and application-authorization checks. Property Read/Write, Operation Invoke and Event delivery call the policy before data exposure/side effects. Vendor-defined policy exceptions deny access. Bonding uses dedicated SECURITY error 0x0406.
 - **Tests:** negative tests assert distinct Bonding failure, vendor authorization callback exception handling, and no Property handler invocation on denial; existing tests cover missing context, link authentication, owner authorization, protected Event delivery and bootstrap access.
@@ -262,7 +262,7 @@ This matches the existing Python Resource Client/Server behavior. The existing C
 The security review must not treat REQUEST_TOKEN, Event sequence numbers, encryption, authentication, Bonding and application authorization as interchangeable controls.
 
 
-## 15. Independent Kotlin core and resource security interface — 2026-12-14
+## 16. Independent Kotlin core and resource security interface — 2026-12-14
 
 ### Kotlin independent reference core
 
@@ -274,11 +274,11 @@ A platform-neutral Kotlin/JVM reference core has been added under `reference/kot
 - bootstrap RESPONSE parsing;
 - parity tests that consume the repository's shared message, Protocol Info and value vectors rather than maintaining duplicate copies.
 
-The GitHub Actions workflow now compiles and tests this implementation on JDK 17. This is a second language implementation, not yet a complete Android BLE adapter, iOS implementation or generic Kotlin Resource Client/Server. Its CI parity result must be checked before it is treated as validated evidence.
+The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #521 passes all 6 Kotlin parity tests against the shared message, Protocol Info and value-encoding vectors, and validates the example Device Model. This is a second language implementation for the wire/value/model core, not yet a complete Android BLE adapter, iOS implementation or generic Kotlin Resource Client/Server.
 
 ### Resource security interface
 
-The Python Resource Server now accepts a trusted `security_context_provider`, a fail-closed `ResourceSecurityPolicy`, and an explicit `bootstrap_authorizer`. The default policy checks link encryption, link authentication, bonding and application authorization independently before Property/Operation handler dispatch. `vendor_defined` authorization is denied unless the host callback explicitly allows it. Protected Event emission performs the same per-connection check. Missing context fails closed for required link conditions; a missing bootstrap policy denies bootstrap access.
+The Python Resource Server now accepts a trusted `security_context_provider`, a fail-closed `ResourceSecurityPolicy`, and an explicit `bootstrap_authorizer`. The default policy checks link encryption, link authentication, bonding and application authorization independently before Property/Operation handler dispatch. Missing required Bonding returns SECURITY 0x0406; `vendor_defined` authorization is denied unless the host callback explicitly allows it, and callback/provider failures fail closed. Protected Event emission performs the same per-connection check. A missing bootstrap policy denies bootstrap access.
 
 The host still owns BLE SMP state acquisition, application principal authentication, credential lifecycle/revocation and platform-specific security. The Python SDK does not manufacture trusted state. The new tests assert both security error mapping and that denied requests do not invoke handlers.
 
