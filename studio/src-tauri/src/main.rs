@@ -311,6 +311,8 @@ struct GattServiceSummary {
 #[cfg(target_os = "windows")]
 #[derive(Default)]
 struct BleHostState {
+    adapter: tokio::sync::Mutex<Option<btleplug::platform::Adapter>>,
+    discovered: tokio::sync::Mutex<std::collections::HashMap<String, btleplug::platform::Peripheral>>,
     connections: tokio::sync::Mutex<std::collections::HashMap<String, btleplug::platform::Peripheral>>,
 }
 
@@ -320,16 +322,23 @@ struct BleHostState;
 
 
 #[tauri::command]
-async fn ble_scan(duration_ms: Option<u64>) -> Result<Vec<BleDeviceSummary>, String> {
+async fn ble_scan(
+    state: tauri::State<'_, BleHostState>,
+    duration_ms: Option<u64>,
+) -> Result<Vec<BleDeviceSummary>, String> {
     #[cfg(target_os = "windows")]
     {
         use btleplug::api::{Central, Manager as _, Peripheral as _, ScanFilter};
         use btleplug::platform::Manager;
         use std::collections::BTreeSet;
         let duration = duration_ms.unwrap_or(5_000).clamp(1_000, 15_000);
-        let manager = Manager::new().await.map_err(|e| format!("initialize Windows BLE manager: {e}"))?;
-        let adapters = manager.adapters().await.map_err(|e| format!("enumerate BLE adapters: {e}"))?;
-        let adapter = adapters.into_iter().next().ok_or("no Bluetooth LE adapter available")?;
+        let mut adapter_guard = state.adapter.lock().await;
+        if adapter_guard.is_none() {
+            let manager = Manager::new().await.map_err(|e| format!("initialize Windows BLE manager: {e}"))?;
+            let adapters = manager.adapters().await.map_err(|e| format!("enumerate BLE adapters: {e}"))?;
+            *adapter_guard = Some(adapters.into_iter().next().ok_or("no Bluetooth LE adapter available")?);
+        }
+        let adapter = adapter_guard.as_ref().expect("adapter initialized");
         adapter.start_scan(ScanFilter::default()).await.map_err(|e| format!("start BLE scan: {e}"))?;
         tokio::time::sleep(std::time::Duration::from_millis(duration)).await;
         let peripherals = adapter.peripherals().await.map_err(|e| format!("read BLE scan results: {e}"));
@@ -337,26 +346,31 @@ async fn ble_scan(duration_ms: Option<u64>) -> Result<Vec<BleDeviceSummary>, Str
         let peripherals = peripherals?;
         stop_result.map_err(|e| format!("stop BLE scan: {e}"))?;
         let mut devices = Vec::new();
+        let mut discovered = std::collections::HashMap::new();
         for peripheral in peripherals {
+            let id = peripheral.id().to_string();
             let properties = peripheral.properties().await
                 .map_err(|e| format!("read BLE peripheral properties: {e}"))?;
             if let Some(properties) = properties {
                 let service_uuids: BTreeSet<String> = properties.services.iter().map(|uuid| uuid.to_string()).collect();
                 devices.push(BleDeviceSummary {
-                    id: peripheral.id().to_string(),
+                    id: id.clone(),
                     address: properties.address.to_string(),
                     local_name: properties.local_name,
                     rssi: properties.rssi,
                     tx_power_level: properties.tx_power_level,
                     service_uuids: service_uuids.into_iter().collect(),
                 });
+                discovered.insert(id, peripheral);
             }
         }
+        *state.discovered.lock().await = discovered;
         devices.sort_by(|a, b| a.local_name.cmp(&b.local_name).then(a.address.cmp(&b.address)));
         Ok(devices)
     }
     #[cfg(not(target_os = "windows"))]
     {
+        let _ = state;
         let _ = duration_ms;
         Err("native BLE scanning is currently implemented for Windows only".into())
     }
@@ -371,15 +385,9 @@ async fn ble_connect(
 ) -> Result<Vec<GattServiceSummary>, String> {
     #[cfg(target_os = "windows")]
     {
-        use btleplug::api::{Central, Manager as _, Peripheral as _};
-        use btleplug::platform::Manager;
-        let manager = Manager::new().await.map_err(|e| format!("initialize BLE manager: {e}"))?;
-        let adapters = manager.adapters().await.map_err(|e| format!("enumerate BLE adapters: {e}"))?;
-        let adapter = adapters.into_iter().next().ok_or("no Bluetooth LE adapter available")?;
-        let peripherals = adapter.peripherals().await.map_err(|e| format!("enumerate discovered peripherals: {e}"))?;
-        let peripheral = peripherals.into_iter()
-            .find(|item| item.id().to_string() == device_id)
-            .ok_or("BLE device is no longer in the adapter's discovered device list; scan again")?;
+        use btleplug::api::Peripheral as _;
+        let peripheral = state.discovered.lock().await.get(&device_id).cloned()
+            .ok_or("BLE device is no longer in the discovery cache; scan again")?;
 
         let was_connected = peripheral.is_connected().await
             .map_err(|e| format!("read BLE connection state: {e}"))?;
