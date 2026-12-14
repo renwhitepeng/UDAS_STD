@@ -34,7 +34,7 @@ data class ProtocolInfo(
     val maxLogicalMessage: Int,
     val extensions: ByteArray
 ) {
-    val baseCompatible: Boolean get() = protocolMajor == 1 && profileMajor == 1 && maxLogicalMessage >= 4096
+    val baseCompatible: Boolean get() = protocolMajor == 1 && profileMajor == 1
 }
 
 object ProtocolCodec {
