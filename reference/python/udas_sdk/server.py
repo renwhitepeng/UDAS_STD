@@ -66,9 +66,11 @@ class ResourceServer:
             return SecurityContext()
         try:
             context = self.security_context_provider()
-        except Exception:
-            return SecurityContext()
-        return context if isinstance(context, SecurityContext) else SecurityContext()
+        except Exception as error:
+            raise ResourceError(0x04, 0x0403, "trusted security context provider failed") from error
+        if not isinstance(context, SecurityContext):
+            raise ResourceError(0x04, 0x0403, "trusted security context provider returned an invalid value")
+        return context
 
     def _authorize_resource(self, resource, action):
         try:
