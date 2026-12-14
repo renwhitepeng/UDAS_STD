@@ -168,6 +168,7 @@ fragment_vectors = json.loads((ROOT / 'tests/vectors/fragmentation.json').read_t
 
 def reassemble(parts, mtu):
     transfer_id = None
+    last_transfer_id = None
     total = None
     data = {}
     saw_start = False
@@ -190,11 +191,16 @@ def reassemble(parts, mtu):
             raise ValueError('invalid START flag')
         if bool(flags & 2) != (end == current_total):
             raise ValueError('invalid END flag')
-        if transfer_id is None:
-            transfer_id, total = current_id, current_total
-        elif current_id != transfer_id:
-            raise ValueError('interleaved or stale transfer id')
-        if current_total != total:
+        if transfer_id is None or current_id != transfer_id:
+            if last_transfer_id is not None and current_id <= last_transfer_id:
+                raise ValueError('stale or decreasing transfer id')
+            transfer_id = current_id
+            last_transfer_id = current_id
+            total = current_total
+            data = {}
+            saw_start = False
+            saw_end = False
+        elif current_total != total:
             raise ValueError('total length mismatch')
         saw_start |= bool(flags & 1)
         saw_end |= bool(flags & 2)
