@@ -23,6 +23,13 @@
 
 ## Unreleased
 
+### iOS 安全上下文生命周期管理
+
+- 新增 `IOSSecurityContextStore` 和 `IOSPlatformSecurityAdapterManager`，按连接独立管理上下文，提供 generation-guarded bind、断连失效、主体撤销、所有权变更和恢复出厂失效。
+- 新增 manager-wide revocation epoch，拒绝凭据撤销期间尚未完成的可信主体快照迟到绑定；新增 Swift 测试覆盖 stale generation 和 pre-bind revocation race。
+- iOS 适配器的生命周期语义与 Python/Kotlin 管理器对齐；Swift Package CI 仍只验证 macOS 上的源码/单元测试，不等于 iOS 真机 BLE 安全验证或 Kotlin/Swift bridge。
+
+
 ### Android BLE 安全状态来源适配器
 
 - 新增 Android 侧 `AndroidPlatformSecuritySource` 和线程安全 `InMemoryAndroidGattConnectionRegistry`，从本地活动 GATT 连接注册表取得 BluetoothDevice，从 Android bondState 读取 Bonding，并通过显式可信提供器取得链路加密/认证事实和应用主体/角色。
