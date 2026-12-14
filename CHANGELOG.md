@@ -10,7 +10,7 @@
 ### 规范一致性与注册表校验
 
 - 统一概述与资源模型对 Event 标识/触发语义的表述；将 4096-octet 逻辑消息值明确为待 MCU/Android/iOS 验证的工程提案，不再提前写成已冻结要求。
-- 更新核心审计：撤回先进 CONTROL 候选编号，记录 Base Profile 的最小 CONTROL 分配及最新 CI Run #463（C/Python/Schema/VES/Golden Vector/Registry 检查通过）。
+- 更新核心审计：撤回先进 CONTROL 候选编号，记录 Base Profile 的最小 CONTROL 分配及最新 CI Run #479（17 项 C smoke、18 项协议向量、25 组消息/Protocol Info/分片向量、52 项 Python SDK 测试，以及 Schema/VES/Registry/JSON 检查全部通过）。
 - 收敛 CONTROL_OPCODE 注册表：仅保留三个可选 Session Handshake 候选；撤回 CAPABILITY_READ/DATA、EVENT_ACK/REPLAY、OPERATION_STATUS、FLOW_CONTROL、SESSION_CLOSE 的未完成候选分配，0x0004–0x000A 不分配；同步限定握手字段与事件确认字段的 Profile 适用范围，并增加注册表防回归测试。
 - 修正核心总规范中 Event 序号与 BEST_EFFORT 基线冲突的描述，明确 Event 使用 Transaction ID=0，序号仅用于声明 SEQUENCED/REPLAYABLE 的可选扩展。
 - 同步 CONTROL 注册表对 `org.udas.core.device_model` / `UTF8_JSON` 引导 Property 的描述，并明确仍属待互操作验证的提案。
