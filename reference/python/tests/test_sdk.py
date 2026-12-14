@@ -200,7 +200,7 @@ class ResourceClientTests(unittest.TestCase):
         frame = encode_message(MessageType.EVENT, 0, [
             TLVField(FieldID.RESOURCE_ID, resource_id.encode()),
             TLVField(FieldID.EVENT_PAYLOAD, encode_value(schema, payload)),
-            TLVField(FieldID.EVENT_SEQUENCE, b'\\x01\\x00\\x00\\x00'),
+            TLVField(FieldID.EVENT_SEQUENCE, b'\x01\x00\x00\x00'),
         ])
         event = self.sensor_client.decode_event(frame)
         self.assertEqual(event.resource_id, resource_id)
