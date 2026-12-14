@@ -109,3 +109,14 @@
 ### 规范状态
 
 本阶段文档为架构、Profile 和消息帧提案。尚未冻结 UUID、最终线上编码、分片参数、能力注册表、错误码或完整安全策略；互操作原型尚未完成。
+
+
+### 通用接入架构决策收敛
+
+- 新增《UDAS 通用接入架构决策》，确立“一次实现通用能力，多次复用设备接入”的工程目标。
+- 明确 Core 统一通信、协议解析、设备模型和 Property/Operation/Event 交互；温度、亮度、模式、按摩档位等品类业务全部由 VES 描述。
+- 定义可选的标准逻辑 Power Property：`org.udas.core.power.state`，Boolean/U8 编码；不支持的设备无需实现，不增加 POWER_ON/POWER_OFF 控制命令。
+- 明确最小接入路径及 CONTROL_OPCODE 的基础/可选/延期分类；Capability Read/Data 不作为基础路径，模型发现优先复用通用 REQUEST/RESPONSE。
+- 将 Request Token、Operation Instance ID、事件序号/补取、分页、流控和会话关闭等高级机制按实际需求可选化。
+- 同步通用接入原则、资源模型、会话、注册表、VES、核心总规范和工程审计的架构说明。
+- 本次是架构决策收敛，不代表线缆格式冻结或真实硬件互操作已完成。
