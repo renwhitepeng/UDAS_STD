@@ -29,6 +29,9 @@ static bool read_principal(void *u, uint16_t h, const char **id, bool *a, bool *
 static bool read_generation(void *u, uint16_t h, uint32_t *g) {
     fixture_t *f=(fixture_t*)u; (void)h; if(f->fail_read)return false; *g=f->generation; return true;
 }
+static bool generation_current(void *u, uint16_t h, uint32_t g) {
+    fixture_t *f=(fixture_t*)u; (void)h; return g == f->generation;
+}
 static bool authorize(void *u, const char *id, uint16_t h, uint32_t g, uint8_t action) {
     fixture_t *f=(fixture_t*)u; (void)h; (void)g; (void)action;
     f->authorize_calls++; return id != NULL && f->allow && g == f->generation;
@@ -38,7 +41,7 @@ static udas_platform_security_source_t source_for(fixture_t *f) {
         read_principal,read_generation,f}; return s;
 }
 static udas_application_authorizer_t authorizer_for(fixture_t *f) {
-    udas_application_authorizer_t a={authorize,f}; return a;
+    udas_application_authorizer_t a={generation_current,authorize,f}; return a;
 }
 
 int main(void) {
