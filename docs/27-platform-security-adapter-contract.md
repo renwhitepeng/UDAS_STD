@@ -150,7 +150,8 @@ Every adapter implementation MUST exercise at least these cases against the same
 | PSA-009 | Platform cannot expose a required security fact | Unknown treated as unsatisfied |
 | PSA-010 | UDAS request claims encryption/bonding | Claim ignored; local adapter state is authoritative |
 | PSA-011 | Event authorization revoked | Protected Event delivery stops |
-| PSA-012 | Revocation races with in-flight dangerous Operation | Documented serialization/cancellation/commit policy is enforced |\n| PSA-013 | Credential revoked while principal snapshot is still being read | Late snapshot bind is rejected; connection remains unauthorised |
+| PSA-012 | Revocation races with in-flight dangerous Operation | Documented serialization/cancellation/commit policy is enforced |
+| PSA-013 | Credential revoked while principal snapshot is still being read | Late snapshot bind is rejected; connection remains unauthorised |
 
 A conformance report MUST identify OS/firmware version, BLE stack/chipset, adapter version, identity subsystem version, tested security transitions and observed results.
 
