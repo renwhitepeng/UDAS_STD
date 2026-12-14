@@ -375,3 +375,11 @@ The Android security-source adapter now has an independent Android library Gradl
 - Android unit/Robolectric tests and physical-device validation remain open.
 
 The selected AGP/Gradle/JDK combination follows the Android Gradle Plugin compatibility guidance; see the [official AGP compatibility documentation](https://developer.android.com/build/releases/about-agp).
+
+
+## 24. Android BLE adapter unit-test gate — 2026-12-14
+
+- Added Android local unit tests for app-generated connection registry isolation/unregister, blank connection ID rejection, missing connection handling, local Bonding mapping, unknown SMP facts, trusted principal/link fact propagation, defensive role snapshot behavior, provider exceptions and lifecycle bridge revocation/disconnect.
+- Android bond-state permission/state exceptions are mapped to `bonded=false`; trusted link/principal provider exceptions map to unavailable facts and fail closed.
+- CI now runs `testDebugUnitTest assembleDebug` in the independent Android SDK job.
+- These tests validate adapter mapping and lifecycle behavior using mocked Android framework objects. They do not establish real controller/SMP encryption or authentication evidence and do not replace OEM/device interoperability testing.
