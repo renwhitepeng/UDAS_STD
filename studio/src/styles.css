@@ -122,3 +122,14 @@
 .gatt-packet code { color: #a5c8ce; overflow-wrap: anywhere; }
 .gatt-packet span { color: #d3dfe3; font: 10px Consolas, monospace; overflow-wrap: anywhere; }
 @media (max-width: 850px) { .gatt-packet { grid-template-columns: 70px 30px 1fr; } .gatt-packet span { grid-column: 1 / -1; } }
+
+
+.udas-bootstrap { display: grid; gap: 9px; padding: 12px; margin-bottom: 14px; border: 1px solid #3a5962; border-radius: 6px; background: #13252d; }
+.udas-bootstrap-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.udas-bootstrap-head strong { color: #b5e1dc; font-size: 11px; letter-spacing: .45px; text-transform: uppercase; }
+.udas-bootstrap > p { margin: 0; color: #9cb0b8; font-size: 10px; line-height: 1.5; }
+.udas-bootstrap > label { display: grid; grid-template-columns: 190px minmax(180px, 1fr); gap: 10px; align-items: center; color: #b9cbd0; font-size: 10px; }
+.udas-bootstrap select { min-width: 0; width: 100%; padding: 7px 9px; color: #d5e5e9; background: #0e1a20; border: 1px solid #3a535c; border-radius: 4px; font: 10px Consolas, monospace; }
+.udas-bootstrap > small { color: #a7c6c6; font-size: 10px; overflow-wrap: anywhere; }
+.udas-bootstrap .udas-session-error { color: #f1a19a; }
+@media (max-width: 760px) { .udas-bootstrap > label { grid-template-columns: 1fr; gap: 5px; } }
