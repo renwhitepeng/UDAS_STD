@@ -133,6 +133,8 @@ class AsyncDeviceRuntime:
                 raise
 
     async def _exchange(self, frame, transaction_id, timeout):
+        if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or timeout <= 0:
+            raise ProtocolError("timeout must be a positive number")
         queue = asyncio.Queue()
         if transaction_id in self._pending:
             raise ProtocolError(f"duplicate in-flight Transaction ID {transaction_id}")
