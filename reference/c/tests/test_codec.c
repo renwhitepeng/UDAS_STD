@@ -39,6 +39,10 @@ int main(void) {
     const uint8_t fragment_jump_id[] = {0x01,0x03,0x00,0x0C,0x00,0x00,0x00,0x01,0x01,0x00,0x0C,0x00,0x00};
     const uint8_t fragment_end_3[] = {0x02,0x03,0x00,0x0C,0x00,0x06,0x00,0x01,0x00,0x00,0x00,0x00,0x00};
     const uint8_t fragment_id_ffff[] = {0x03,0xFF,0xFF,0x01,0x00,0x00,0x00,0xAA};
+    const uint8_t fragment_total_mismatch[] = {0x02,0x01,0x00,0x0D,0x00,0x06,0x00,0x01,0x00,0x00,0x00,0x00,0x00,0x00};
+    const uint8_t fragment_capacity_exceeded[] = {0x01,0x01,0x00,0x41,0x00,0x00,0x00,0xAA};
+    const uint8_t fragment_wrong_end[] = {0x00,0x01,0x00,0x0C,0x00,0x06,0x00,0x01,0x00,0x00,0x00,0x00,0x00};
+    const uint8_t fragment_no_data[] = {0x01,0x01,0x00,0x0C,0x00,0x00,0x00};
     uint8_t reassembly_buffer[64], coverage[8];
     udas_reassembly_t reassembly;
     int fragment_complete;
@@ -82,6 +86,7 @@ int main(void) {
     assert(udas_decode_protocol_info(protocol_info_small_limit, sizeof(protocol_info_small_limit), &info) == UDAS_OK);
     assert(udas_protocol_info_is_base_compatible(&info) == 0);
 
+    assert(udas_reassembly_init(&reassembly, reassembly_buffer, sizeof(reassembly_buffer), coverage, sizeof(coverage) - 1u) == UDAS_ERR_LENGTH);
     assert(udas_reassembly_init(&reassembly, reassembly_buffer, sizeof(reassembly_buffer), coverage, sizeof(coverage)) == UDAS_OK);
     assert(udas_reassembly_feed(&reassembly, fragment_start_1, sizeof(fragment_start_1), 100u, &fragment_complete) == UDAS_OK && fragment_complete == 0);
     assert(udas_reassembly_feed(&reassembly, fragment_start_1, sizeof(fragment_start_1), 110u, &fragment_complete) == UDAS_OK && fragment_complete == 0);
@@ -101,6 +106,10 @@ int main(void) {
 
     udas_reassembly_reset(&reassembly);
     assert(udas_reassembly_feed(&reassembly, fragment_start_1, sizeof(fragment_start_1), 400u, &fragment_complete) == UDAS_OK);
+    assert(udas_reassembly_feed(&reassembly, fragment_total_mismatch, sizeof(fragment_total_mismatch), 405u, &fragment_complete) == UDAS_ERR_FRAGMENT);
+
+    udas_reassembly_reset(&reassembly);
+    assert(udas_reassembly_feed(&reassembly, fragment_start_1, sizeof(fragment_start_1), 406u, &fragment_complete) == UDAS_OK);
     assert(udas_reassembly_feed(&reassembly, fragment_overlap_conflict, sizeof(fragment_overlap_conflict), 410u, &fragment_complete) == UDAS_ERR_FRAGMENT);
     assert(reassembly.active == 0u);
 
@@ -123,6 +132,9 @@ int main(void) {
     assert(udas_reassembly_feed(&reassembly, fragment_bad_start, sizeof(fragment_bad_start), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
     assert(udas_reassembly_feed(&reassembly, fragment_reserved_flags, sizeof(fragment_reserved_flags), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
     assert(udas_reassembly_feed(&reassembly, fragment_zero_id, sizeof(fragment_zero_id), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
+    assert(udas_reassembly_feed(&reassembly, fragment_capacity_exceeded, sizeof(fragment_capacity_exceeded), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
+    assert(udas_reassembly_feed(&reassembly, fragment_wrong_end, sizeof(fragment_wrong_end), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
+    assert(udas_reassembly_feed(&reassembly, fragment_no_data, sizeof(fragment_no_data), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
     assert(udas_reassembly_feed(&reassembly, fragment_jump_id, sizeof(fragment_jump_id), 600u, &fragment_complete) == UDAS_OK && fragment_complete == 0);
     assert(udas_reassembly_feed(&reassembly, fragment_end_3, sizeof(fragment_end_3), 610u, &fragment_complete) == UDAS_OK && fragment_complete == 1);
     assert(udas_reassembly_feed(&reassembly, fragment_start_1, sizeof(fragment_start_1), 620u, &fragment_complete) == UDAS_ERR_FRAGMENT);
