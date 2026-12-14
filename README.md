@@ -41,6 +41,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [跨平台 SDK 接口契约](docs/18-sdk-interface-contract.md)
 - [BLE 分片与重组提案](docs/19-ble-fragmentation.md)
 - [值类型、范围、精度与单位语义](docs/20-value-semantics.md)
+- [厂商扩展规范（独立对外规范）](docs/21-vendor-extension-specification.md)
 - [机器可读 Schema](schemas/)
 - [C 参考编解码器](reference/c/README.md)
 - [规范变更记录](CHANGELOG.md)
