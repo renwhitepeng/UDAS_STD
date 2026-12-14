@@ -12,7 +12,7 @@
       "total_length:u16le",
       "offset:u16le"
     ],
-    "transfer_id_rule": "Sender starts at 1 and increments for every new attempt; receiver synchronizes to first observed nonzero ID then requires sequential IDs."
+    "transfer_id_rule": "Sender starts at 1 and increments for every new attempt; receiver synchronizes to first observed nonzero ID, then requires strictly increasing IDs; gaps are allowed and wrap is forbidden."
   },
   "vectors": [
     {
