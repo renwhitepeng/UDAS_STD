@@ -1,4 +1,5 @@
 import unittest
+from types import SimpleNamespace
 
 from udas_sdk import ProtocolError
 from udas_sdk.device_manager import DeviceDescriptor, DeviceDiscovery, PackageResolver, RuntimeManager
@@ -49,7 +50,7 @@ class FakeRuntime:
         self.device_id = device_id
         self.integration_package = integration_package
         self.connected = True
-        return object()
+        return SimpleNamespace(document={"identity": {"vendor_id": "com.example", "model_id": "env-sensor-01"}})
 
     def disconnect(self):
         self.disconnected = True
