@@ -429,6 +429,39 @@ class ResourceServerTests(unittest.TestCase):
         self.assertEqual(response.fields[7].value[0], 0x04)
         self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0402)
 
+    def test_bonding_requirement_has_distinct_error_and_blocks_handler(self):
+        model_document = copy.deepcopy(SENSOR.document)
+        resource_id = "org.udas.property.temperature"
+        next(r for r in model_document["resources"] if r["resource_id"] == resource_id)["security"]["bonding"] = "required"
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        called = []
+        server = ResourceServer(
+            model,
+            properties={resource_id: PropertyBinding(read=lambda: called.append(True) or 22.5)},
+            security_context_provider=lambda: SecurityContext(link_encrypted=True, link_authenticated=True, bonded=False),
+        )
+        request = ResourceClient(model).build_property_read(resource_id, 135)
+        response = decode_message(server.handle_request(request))
+        self.assertEqual(response.fields[7].value[0], 0x04)
+        self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0406)
+        self.assertEqual(called, [])
+
+    def test_vendor_authorizer_exception_fails_closed(self):
+        model_document = copy.deepcopy(SENSOR.document)
+        resource_id = "org.udas.property.temperature"
+        next(r for r in model_document["resources"] if r["resource_id"] == resource_id)["security"]["application_authorization"] = "vendor_defined"
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        server = ResourceServer(
+            model,
+            properties={resource_id: PropertyBinding(read=lambda: 22.5)},
+            security_context_provider=lambda: TEST_SECURITY_CONTEXT,
+            security_policy=ResourceSecurityPolicy(vendor_authorizer=lambda resource, action, context: (_ for _ in ()).throw(RuntimeError("policy backend unavailable"))),
+        )
+        request = ResourceClient(model).build_property_read(resource_id, 136)
+        response = decode_message(server.handle_request(request))
+        self.assertEqual(response.fields[7].value[0], 0x04)
+        self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0403)
+
     def test_owner_policy_requires_trusted_principal_role(self):
         model_document = copy.deepcopy(SENSOR.document)
         resource_id = "org.udas.property.temperature"
