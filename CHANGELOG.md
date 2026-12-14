@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 安全实施审计
+
+- 新增 UDAS Security Implementation Contract，明确链路安全与应用授权双层执行、可信安全上下文、逐资源/逐操作授权、重连与撤销、Event 访问控制、Request Token 安全边界及负向一致性测试。
+- 安全审计发现 Python ResourceServer 当前未读取可信链路状态或执行 Device Model security 策略；已记录为 CPA-010 / P1。文档已明确其不可作为生产安全执行层，运行时 enforcement 与测试仍未实现。
+- 更新核心审计记录和 README 导航；不将文档要求误报为代码已实现。
+
+
 ### 厂商接入实施指南
 
 - 新增独立的 UDAS 厂商接入实施指南，按 Base Profile 实现、Device Model 引导、Capability/Resource 建模、VES Package 生成、自动校验、通用资源处理器集成和硬件互操作测试组织厂商交付流程。
