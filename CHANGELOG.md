@@ -1,5 +1,14 @@
 ## Unreleased
 
+### 原生 iOS CoreBluetooth GATT 适配器
+
+- 新增 `IOSUdasGattTransport`，支持选定 CBPeripheral 连接、服务/特征发现与属性校验。
+- 串行化 CoreBluetooth GATT 读写和 Notify enable 操作，增加连接/操作超时与失败清理。
+- 等待 notification-state callback 确认 Notify 生效；明确区分 GATT Write 完成与 UDAS Operation 完成。
+- 暴露 with-response 最大写入 payload，不虚构 CoreBluetooth 不公开的 ATT MTU。
+- UUID 继续由宿主注入；扫描、权限 UX、协议分片层、自动重连及真机互操作仍待完成。
+
+
 ### 原生 Android BLE GATT 适配器
 
 - 新增 Android `BluetoothGatt` transport adapter，接入共享 Kotlin `UdasGattIo` / `UdasGattSession`。
