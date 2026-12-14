@@ -10,6 +10,7 @@ from validate_vendor_extension import validate_wire_schema
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCHEMA = json.loads((ROOT / 'schemas/device-model.schema.json').read_text(encoding='utf-8'))
 MODEL = json.loads((ROOT / 'examples/device-model-sensor.json').read_text(encoding='utf-8'))
+LIGHTING_MODEL = json.loads((ROOT / 'examples/device-model-lighting.json').read_text(encoding='utf-8'))
 
 class DeviceModelSchemaTests(unittest.TestCase):
     def setUp(self):
@@ -18,6 +19,14 @@ class DeviceModelSchemaTests(unittest.TestCase):
 
     def test_reference_sensor_model_is_valid(self):
         self.assertEqual(list(self.validator.iter_errors(MODEL)), [])
+
+    def test_reference_lighting_model_and_embedded_schemas_are_valid(self):
+        self.assertEqual(list(self.validator.iter_errors(LIGHTING_MODEL)), [])
+        for resource in LIGHTING_MODEL['resources']:
+            for key in ('value_schema', 'input_schema', 'result_schema', 'progress_schema', 'payload_schema'):
+                if key in resource:
+                    Draft202012Validator.check_schema(resource[key])
+                    self.assertEqual(validate_wire_schema(resource[key]), [])
 
     def test_resource_requires_explicit_capability_refs(self):
         model = copy.deepcopy(MODEL)
