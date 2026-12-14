@@ -53,4 +53,4 @@ Controller 不得仅因设备报告较高协议版本，就推断其支持所有
 
 ## 9.6 待冻结事项
 
-基础兼容性通过 Protocol Info 的 protocol_major/profile_major 判定；两者必须与 Controller 支持的主版本一致。相同主版本内的 protocol_minor/profile_minor 差异按向后兼容规则处理，未知可选字段/能力可忽略，未知 Critical 语义必须拒绝。当前 Base Profile 工程提案以 4096 octets 作为逻辑消息上限基线，以容纳完整模型 bootstrap 响应；该数值尚未冻结，须经 MCU、Android、iOS 内存与传输验证后确定。冻结前不得将 4096 视为已发布的最终数值。显式握手仅在 Protocol Info 无法建立兼容性且 Profile 明确要求时使用，见 [第 15 章](15-session-lifecycle.md)。能力声明见 [第 06 章](06-capability-system.md) 和 [第 13 章](13-device-resource-model.md)。
+基础兼容性通过 Protocol Info 的 protocol_major/profile_major 判定；两者必须与 Controller 支持的主版本一致。相同主版本内的 protocol_minor/profile_minor 差异按向后兼容规则处理，未知可选字段/能力可忽略，未知 Critical 语义必须拒绝。`max_logical_message` 是设备在当前连接/Profile 下声明的实际逻辑消息上限，必须大于 0；它是传输能力参数，不是协议主版本兼容性条件。Controller 必须遵守设备声明的上限，不得假定所有设备都支持相同长度。当前 Base Profile 工程目标为 4096 octets，以容纳较完整的模型 bootstrap 响应；该数值尚未冻结，也不是当前所有设备的强制最低门槛。若设备模型超过设备声明的单消息上限，Device 必须返回 MESSAGE_TOO_LARGE，不得截断或静默分页。显式握手仅在 Protocol Info 无法建立兼容性且 Profile 明确要求时使用，见 [第 15 章](15-session-lifecycle.md)。能力声明见 [第 06 章](06-capability-system.md) 和 [第 13 章](13-device-resource-model.md)。
