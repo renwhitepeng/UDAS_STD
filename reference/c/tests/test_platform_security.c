@@ -80,7 +80,17 @@ int main(void) {
     assert(udas_platform_security_snapshot(&source,3U,&snapshot)==UDAS_SECURITY_SOURCE_UNAVAILABLE);
     {
         udas_platform_security_source_t incomplete={0};
+        snapshot.link_encrypted=true;
+        snapshot.link_authenticated=true;
+        snapshot.bonded=true;
+        snapshot.principal_authenticated=true;
+        snapshot.credential_valid=true;
+        snapshot.connection_generation=99U;
+        snapshot.principal_id="stale-principal";
         assert(udas_platform_security_snapshot(&incomplete,3U,&snapshot)==UDAS_SECURITY_SOURCE_UNAVAILABLE);
+        assert(!snapshot.link_encrypted && !snapshot.link_authenticated && !snapshot.bonded);
+        assert(!snapshot.principal_authenticated && !snapshot.credential_valid);
+        assert(snapshot.connection_generation==0U && snapshot.principal_id==NULL);
     }
     puts("UDAS firmware platform security adapter tests passed");
     return 0;
