@@ -21,7 +21,7 @@ These source documents are proposals and are not frozen standards. The Studio im
    - record_length: U8, must equal the exact read length and be at least 8
    - protocol_major / protocol_minor: U8
    - profile_major / profile_minor: U8
-   - max_logical_message: U16 LE, includes the 12-byte UDAS header and must be at least 12
+   - max_logical_message: U16 LE, includes the 12-byte UDAS header and must be nonzero; baseline BLE compatibility additionally requires at least 4096 bytes
    - optional trailing bytes are preserved but not interpreted by the baseline implementation
 5. Require protocol_major=1 and profile_major=1 for this baseline implementation. Minor versions are additive and do not independently cause rejection.
 6. Subscribe to Data Notify and wait for the platform's successful subscription result.
