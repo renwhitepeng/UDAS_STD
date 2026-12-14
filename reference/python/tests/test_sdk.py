@@ -590,6 +590,27 @@ class ResourceServerTests(unittest.TestCase):
             server.emit_event(resource_id, {"sensor": "room", "value": 22.5, "threshold": 22.0}, sequence=1, epoch=1)
         self.assertEqual(raised.exception.code, 0x0403)
 
+    def test_protected_event_delivery_stops_after_principal_revocation(self):
+        model_document = copy.deepcopy(SENSOR.document)
+        resource_id = "org.udas.event.threshold_alarm"
+        next(r for r in model_document["resources"] if r["resource_id"] == resource_id)["security"]["application_authorization"] = "owner"
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        store = SecurityContextStore(TEST_SECURITY_CONTEXT)
+        server = ResourceServer(model, security_context_provider=store)
+
+        first = server.emit_event(
+            resource_id, {"sensor": "room", "value": 22.5, "threshold": 22.0},
+            sequence=1, epoch=1,
+        )
+        self.assertTrue(first)
+        self.assertTrue(store.revoke_principal("test-principal"))
+        with self.assertRaises(ResourceError) as raised:
+            server.emit_event(
+                resource_id, {"sensor": "room", "value": 22.5, "threshold": 22.0},
+                sequence=2, epoch=1,
+            )
+        self.assertEqual(raised.exception.code, 0x0403)
+
     def test_bootstrap_requires_explicit_profile_security_policy(self):
         request = ResourceClient.build_model_read(134)
         response = decode_message(ResourceServer(SENSOR).handle_request(request))
