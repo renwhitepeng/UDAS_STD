@@ -163,4 +163,4 @@ The standard Power convention is optional:
 - A device declares it only when supported. Read/write access and observability are declared by the device model.
 - It represents logical power state, not physical disconnection or a guaranteed hardware power cut.
 
-The well-known model bootstrap Property is `org.udas.core.device_model`; its current wire proposal is `UTF8_JSON`, with a 4000-octet document bound inside a 4096-octet logical message. These limits remain provisional pending MCU/Android/iOS validation and must not be treated as frozen.
+Every UDAS BLE Base Profile device MUST expose the well-known model bootstrap Property `org.udas.core.device_model`; its current wire proposal is `UTF8_JSON`, with a 4000-octet document bound inside a 4096-octet logical message. These limits remain provisional pending MCU/Android/iOS validation and must not be treated as frozen.
