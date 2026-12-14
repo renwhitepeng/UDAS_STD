@@ -295,6 +295,14 @@ Do not implement EVENT_ACK, EVENT_REPLAY, OPERATION_STATUS, FLOW_CONTROL, SESSIO
 This checkpoint does not declare UDAS 1.0 frozen. UUID allocation, final profile parameters, physical-device interoperability, Android/iOS behavior and independent implementation parity remain open.
 
 
+### 9.5 Generic Python SDK and device-side reference — 2026-12-14
+
+The repository now includes a schema-driven Python reference SDK: Device Model bootstrap parsing, generic Property/Operation/Event Resource Client, generic device-side Resource Server, nested TLV/array value codec, state-versioned Property support and language-neutral value golden vectors. The same code path is exercised with sensor and climate Device Models.
+
+GitHub Actions **Run #350** completed successfully for code commit `9bb650e64db10e83129fdb13809f69697d40f785`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49265489485). C build/smoke tests, Device Model Schema, VES validation, semantic validation, protocol golden vectors, identifier registry, Python SDK tests (**40 passed**) and JSON artifact validation all passed.
+
+This closes a substantial reference-implementation gap, not the independent-implementation requirement. The Python SDK is a reference, not a second independent implementation; Android/iOS BLE adapters, third-party implementations and real hardware interoperability remain open.
+
 ### 9.4 Protocol-major decoder rule — 2026-12-14
 
 The consistency review also found that the C base decoder rejected Protocol Major = 0 but accepted any other non-zero major, even though this decoder implements the UDAS 1.x base framing and Protocol Info compatibility requires major version 1. The base codec now defines `UDAS_PROTOCOL_MAJOR = 1` and returns `UDAS_ERR_VERSION` for any other message-header major. The Python golden-vector parser applies the same rule; a Protocol Major = 2 negative vector is shared by the host vector suite, and a corresponding negative C test was added. Chapter 12 states the matching normative rule. This is a strict base-decoder rule, not a general version-negotiation mechanism.
