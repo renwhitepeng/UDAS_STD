@@ -485,10 +485,10 @@ struct BleNotificationEvent {
 async fn ble_gatt_read(state: tauri::State<'_, BleHostState>, device_id: String, characteristic_uuid: String) -> Result<Vec<u8>, String> {
     #[cfg(target_os = "windows")]
     {
-        use btleplug::api::Peripheral as _;
+        use btleplug::api::{CharPropFlags, Peripheral as _};
         let peripheral = state.connections.lock().await.get(&device_id).cloned().ok_or("device is not connected")?;
         let characteristic = peripheral.characteristics().into_iter().find(|c| c.uuid.to_string().eq_ignore_ascii_case(&characteristic_uuid)).ok_or("GATT characteristic not found")?;
-        if !characteristic.properties.read { return Err("GATT characteristic does not support Read".into()); }
+        if !characteristic.properties.contains(CharPropFlags::READ) { return Err("GATT characteristic does not support Read".into()); }
         tokio::time::timeout(std::time::Duration::from_secs(10), peripheral.read(&characteristic)).await
             .map_err(|_| "GATT Read timed out after 10 seconds".to_string())?
             .map_err(|e| format!("GATT Read failed: {e}"))
@@ -501,10 +501,10 @@ async fn ble_gatt_read(state: tauri::State<'_, BleHostState>, device_id: String,
 async fn ble_gatt_write(state: tauri::State<'_, BleHostState>, device_id: String, characteristic_uuid: String, value: Vec<u8>) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        use btleplug::api::{Peripheral as _, WriteType};
+        use btleplug::api::{CharPropFlags, Peripheral as _, WriteType};
         let peripheral = state.connections.lock().await.get(&device_id).cloned().ok_or("device is not connected")?;
         let characteristic = peripheral.characteristics().into_iter().find(|c| c.uuid.to_string().eq_ignore_ascii_case(&characteristic_uuid)).ok_or("GATT characteristic not found")?;
-        if !characteristic.properties.write { return Err("GATT characteristic does not support Write Request".into()); }
+        if !characteristic.properties.contains(CharPropFlags::WRITE) { return Err("GATT characteristic does not support Write Request".into()); }
         let mtu = peripheral.mtu().await.map_err(|e| format!("read negotiated ATT MTU: {e}"))?;
         let max_payload = mtu.saturating_sub(3) as usize;
         if value.len() > max_payload {
@@ -522,10 +522,10 @@ async fn ble_gatt_write(state: tauri::State<'_, BleHostState>, device_id: String
 async fn ble_gatt_subscribe(app: AppHandle, state: tauri::State<'_, BleHostState>, device_id: String, characteristic_uuid: String) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        use btleplug::api::Peripheral as _;
+        use btleplug::api::{CharPropFlags, Peripheral as _};
         let peripheral = state.connections.lock().await.get(&device_id).cloned().ok_or("device is not connected")?;
         let characteristic = peripheral.characteristics().into_iter().find(|c| c.uuid.to_string().eq_ignore_ascii_case(&characteristic_uuid)).ok_or("GATT characteristic not found")?;
-        if !(characteristic.properties.notify || characteristic.properties.indicate) {
+        if !characteristic.properties.intersects(CharPropFlags::NOTIFY | CharPropFlags::INDICATE) {
             return Err("GATT characteristic supports neither Notify nor Indicate".into());
         }
         let mut stream = if state.notification_tasks.lock().await.contains_key(&device_id) {
