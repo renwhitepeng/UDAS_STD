@@ -26,7 +26,7 @@ class LoopbackTransport:
         response = encode_message(
             MessageType.RESPONSE,
             request.transaction_id,
-            [TLVField(FieldID.RESULT_STATUS, b"\\x03")],
+            [TLVField(FieldID.RESULT_STATUS, b"\x03")],
         )
         self.receiver(response)
 
