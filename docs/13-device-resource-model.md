@@ -12,13 +12,13 @@
 
 ## 13.2 Property
 
-Property 表示可观察或可配置的设备状态。定义至少包括 value_schema、单位和量纲、readable/writable/observable 能力、正交安全要求、范围/枚举/精度、默认值、update_mode、cache_ttl_ms、state_versioned，以及 write_semantics（state/configuration/setpoint）。
+Property 表示可读取、写入或观察的设备状态。最小定义包括 value_schema、readable、writable、observable 和适用的安全策略；value_schema 按需定义类型、范围、单位和精度。update_mode、cache_ttl_ms、state_versioned、默认值及 write_semantics 等元数据仅在对该资源有意义时声明，不要求每个 Property 重复携带无实际用途的字段。
 
 Property Write 的响应必须区分拒绝、已接受和已应用。若写入异步生效，最终状态必须通过 Property 更新或 Operation/Event 表达，不能把请求接收等同于状态已改变。
 
 ## 13.3 Operation
 
-Operation 表示通过通用 REQUEST/RESPONSE 调用的设备动作。最小定义必须包括 input_schema、result_schema、execution（同步或异步）以及适用的安全和幂等语义。只有实际需要时才声明 progress_schema、preconditions、effects、request_token_required、max_concurrent、rate_limit、timeout_ms、cancellable、result_retention_ms 等高级元数据；未声明的高级元数据不得被解释为设备支持相应机制。
+Operation 表示通过通用 REQUEST/RESPONSE 调用的设备动作。最小定义必须包括 input_schema、result_schema、execution（同步或异步）、idempotency 和 timeout_ms，以便通用客户端理解执行方式、重试风险和超时边界。只有实际需要时才声明 progress_schema、preconditions、effects、request_token_required、max_concurrent、rate_limit、cancellable、result_retention_ms 等高级元数据；未声明的高级元数据不得被解释为设备支持相应机制。
 
 同步 Operation 通过对应 RESPONSE 返回最终结果。异步 Operation 仅在设备模型明确声明时使用 ACCEPTED、operation_instance_id，以及进度/完成 Event 或状态资源。不得要求只支持同步操作的设备实现操作实例跟踪。
 
