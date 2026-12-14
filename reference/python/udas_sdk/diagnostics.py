@@ -47,7 +47,8 @@ class DiagnosticTrace:
         if device_id is not None:
             events = [item for item in events if item["device_id"] == device_id]
         if limit is not None:
-            events = events[-max(0, int(limit)):]
+            count = max(0, int(limit))
+            events = events[-count:] if count else []
         return [dict(item) for item in events]
 
 
