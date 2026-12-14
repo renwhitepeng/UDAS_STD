@@ -6,12 +6,13 @@ export const UDAS_FRAGMENT_END = 0x02;
 export type UdasFragmentResult =
   | { ok: true; complete: false }
   | { ok: true; complete: true; message: number[] }
-  | { ok: false; code: "FRAGMENT_INVALID" | "FRAGMENT_STALE_TRANSFER" | "FRAGMENT_CAPACITY"; error: string };
+  | { ok: false; code: "FRAGMENT_INVALID" | "FRAGMENT_STALE_TRANSFER"; error: string };
 
 export function fragmentUdasMessage(message: number[], attMtu: number, transferId: number): number[][] {
   if (!Number.isInteger(attMtu) || attMtu < 11) throw new Error("ATT MTU 必须至少为 11，才能容纳 7 字节分片头和 1 字节数据。");
   if (!Number.isInteger(transferId) || transferId < 1 || transferId > 0xffff) throw new Error("Transfer ID 必须为 1..65535；禁止回绕或复用 0。");
   if (message.length < 1 || message.length > 0xffff) throw new Error("逻辑消息长度必须为 1..65535 字节。");
+  if (!message.every((value) => Number.isInteger(value) && value >= 0 && value <= 0xff)) throw new Error("逻辑消息只能包含 0..255 的整数 Byte。");
   const valueLimit = attMtu - 3;
   const dataLimit = valueLimit - UDAS_FRAGMENT_HEADER_SIZE;
   if (dataLimit <= 0) throw new Error("当前 ATT MTU 无法承载 UDAS 分片数据。");
@@ -62,6 +63,7 @@ export class UdasBleReassembler {
   }
 
   feed(fragment: number[], nowMs: number): UdasFragmentResult {
+    if (!fragment.every((value) => Number.isInteger(value) && value >= 0 && value <= 0xff)) return this.invalid("分片必须只包含 0..255 的整数 Byte。");
     if (fragment.length < UDAS_FRAGMENT_HEADER_SIZE + 1) return this.invalid("分片长度不足，必须包含 7 字节头和至少 1 字节数据。");
     const flags = fragment[0];
     const transferId = fragment[1] | (fragment[2] << 8);
