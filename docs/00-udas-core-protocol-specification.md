@@ -226,7 +226,7 @@ Every device conforming to the UDAS BLE Base Profile MUST expose the read-only w
 
 ## 10. Operation lifecycle, timeout and idempotency
 
-An Operation definition MUST declare its execution model, input/result schema and applicable security and idempotency semantics. Timeout, deduplication token, concurrency/rate limits, cancellation, progress and retained asynchronous status metadata are required only when the Operation declares those optional behaviors.
+An Operation definition MUST declare its execution model, input/result schema, idempotency and `timeout_ms`, plus applicable security requirements. Request-token deduplication, concurrency/rate limits, cancellation, progress and retained asynchronous status metadata are optional and are declared only when the Operation actually supports those behaviors.
 
 The wire-level response lifecycle is resource-kind-specific:
 
