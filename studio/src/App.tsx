@@ -122,12 +122,12 @@ function App() {
     listen<BleNotificationEvent>("udas://ble-notification", (event) => {
       const packet = event.payload;
       const hex = packet.value.map((value) => toHexByte(value)).join(" ");
-      setBlePackets((old) => [{ id: Date.now(), direction: "RX", characteristic: packet.characteristic_uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
+      setBlePackets((old) => [{ id: Date.now(), direction: "RX" as const, characteristic: packet.characteristic_uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
       const id = Date.now();
-      setEvents((old) => [{ id, time: new Date().toLocaleTimeString(), level: "INFO", category: "TRANSPORT", message: `收到 GATT Notify/Indicate：${packet.value.length} bytes`, code: "GATT_NOTIFICATION_RECEIVED" }, ...old].slice(0, 500));
+      setEvents((old) => [{ id, time: new Date().toLocaleTimeString(), level: "INFO" as const, category: "TRANSPORT" as const, message: `收到 GATT Notify/Indicate：${packet.value.length} bytes`, code: "GATT_NOTIFICATION_RECEIVED" }, ...old].slice(0, 500));
     }).then((stop) => { if (disposed) stop(); else unlisten = stop; }).catch((error) => {
       const id = Date.now();
-      setEvents((old) => [{ id, time: new Date().toLocaleTimeString(), level: "ERROR", category: "TRANSPORT", message: `BLE 通知监听初始化失败：${String(error)}`, code: "GATT_LISTENER_FAILED" }, ...old].slice(0, 500));
+      setEvents((old) => [{ id, time: new Date().toLocaleTimeString(), level: "ERROR" as const, category: "TRANSPORT" as const, message: `BLE 通知监听初始化失败：${String(error)}`, code: "GATT_LISTENER_FAILED" }, ...old].slice(0, 500));
     });
     return () => { disposed = true; unlisten?.(); };
   }, []);
@@ -150,7 +150,7 @@ function App() {
     if (!parsedValue.ok) { addEvent(parsedValue.error, "WARN", "TRANSPORT", { code: "GATT_WRITE_INVALID_HEX" }); return; }
     try {
       await invoke("ble_gatt_write", { deviceId: bleConnectedDeviceId, characteristicUuid: uuid, value: parsedValue.bytes });
-      setBlePackets((old) => [{ id: Date.now(), direction: "TX", characteristic: uuid, hex: parsedValue.normalized, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
+      setBlePackets((old) => [{ id: Date.now(), direction: "TX" as const, characteristic: uuid, hex: parsedValue.normalized, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
       addEvent(`GATT Write Request 已完成：${parsedValue.bytes.length} bytes；不代表 UDAS 业务响应`, "INFO", "TRANSPORT", { code: "GATT_WRITE_COMPLETED" });
     } catch (error) {
       addEvent(`GATT Write Request 失败：${String(error)}`, "ERROR", "TRANSPORT", { code: "GATT_WRITE_FAILED" });
