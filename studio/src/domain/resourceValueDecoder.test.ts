@@ -69,7 +69,7 @@ describe("Device Model driven Event decoder", () => {
     const json = [...new TextEncoder().encode(JSON.stringify({ alarm: "threshold" }))];
     const result = decodeDeviceEvent(message(tlv(1, json)), resource);
     expect(result).toMatchObject({ ok: true, event: { payload: { alarm: "threshold" } } });
-    const missing = decodeDeviceEvent(message(tlv(1, new TextEncoder().encode("{}").reduce((a, b) => [...a, b], []))), resource);
+    const missing = decodeDeviceEvent(message(tlv(1, Array.from(new TextEncoder().encode("{}")))), resource);
     expect(missing).toMatchObject({ ok: false, code: "REQUIRED_FIELD" });
   });
 
