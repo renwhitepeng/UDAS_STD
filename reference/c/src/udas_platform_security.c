@@ -15,7 +15,12 @@ udas_security_result_t udas_platform_security_snapshot(
     bool principal_authenticated = false;
     bool credential_valid = false;
 
-    if (source == NULL || out == NULL ||
+    if (out == NULL) {
+        return UDAS_SECURITY_SOURCE_UNAVAILABLE;
+    }
+    /* A failed collection must never leave caller-owned stale facts usable. */
+    memset(out, 0, sizeof(*out));
+    if (source == NULL ||
         source->read_link_encrypted == NULL ||
         source->read_link_authenticated == NULL ||
         source->read_bonded == NULL ||
@@ -23,8 +28,6 @@ udas_security_result_t udas_platform_security_snapshot(
         source->read_generation == NULL) {
         return UDAS_SECURITY_SOURCE_UNAVAILABLE;
     }
-
-    memset(out, 0, sizeof(*out));
     if (!source->read_generation(source->user, connection_handle, &generation) ||
         !source->read_link_encrypted(source->user, connection_handle, &encrypted) ||
         !source->read_link_authenticated(source->user, connection_handle, &authenticated) ||
