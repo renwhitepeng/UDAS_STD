@@ -84,22 +84,15 @@ UDAS 定义一个跨品类、可选实现的通用逻辑电源 Property：
 
 ## 5. CONTROL 操作的最小化决策
 
-CONTROL 只承载无法用通用资源模型表达的协议自身生命周期行为。现有编号是未冻结提案，按以下方式处理：
+CONTROL 只承载无法用通用资源模型表达的协议自身生命周期行为。当前注册表仅保留三个未冻结的可选握手候选：
 
-| 当前提案 | 决策 | 基础实现要求 |
+| Opcode | 决策 | 基础实现要求 |
 |---|---|---|
-| SESSION_HELLO (0x0001) | 保留为最小会话握手候选；Protocol Info 足够时可不启用 | 可选，启用时只协商必要版本/Profile |
+| SESSION_HELLO (0x0001) | 仅在 Protocol Info 无法确认兼容性且所选 Profile 明确要求时使用 | 可选；启用前必须冻结完整线缆 Schema |
 | SESSION_ACCEPT (0x0002) | 与 HELLO 配套 | 仅在启用握手时使用 |
-| SESSION_REJECT (0x0003) | 与 HELLO 配套 | 仅在握手无法建立时使用明确拒绝结果 |
-| CAPABILITY_READ (0x0004) | 不纳入基础路径，后续弃用候选 | 使用标准模型 Property Read |
-| CAPABILITY_DATA (0x0005) | 不纳入基础路径，后续弃用候选 | 使用标准 RESPONSE |
-| EVENT_ACK (0x0006) | 可选可靠事件扩展 | BEST_EFFORT 基线不实现 |
-| EVENT_REPLAY (0x0007) | 可选可靠事件扩展 | 仅 REPLAYABLE 事件需要 |
-| OPERATION_STATUS (0x0008) | 不纳入基础路径 | 同步 Operation 不需要；异步状态按资源定义表达 |
-| FLOW_CONTROL (0x0009) | 不纳入基础路径 | 使用有界消息、队列和传输约束；证明确有背压需求再定义可选机制 |
-| SESSION_CLOSE (0x000A) | 不纳入基础路径 | BLE 断开和会话超时完成基础终止 |
+| SESSION_REJECT (0x0003) | 与 HELLO 配套 | 仅在启用握手时使用 |
 
-为避免破坏既有草案编号和造成错误复用，本次不重新分配或回收这些编号。除前三项按需握手外，其余操作在本决策下均不得被描述为基础 Profile 的必需实现；将来的正式弃用/保留状态必须通过注册表版本变更治理。
+此前讨论的 CAPABILITY_READ、CAPABILITY_DATA、EVENT_ACK、EVENT_REPLAY、OPERATION_STATUS、FLOW_CONTROL、SESSION_CLOSE 均已撤回；原候选值 0x0004–0x000A 不分配、不保留旧语义，也不得作为跨厂商标准操作实现。能力发现使用通用模型 Property Read；异步状态按设备模型资源表达；基础会话通过 BLE 断连或有界超时结束。若未来出现真实跨设备需求，必须先定义独立扩展及完整线缆 Schema，再重新申请编号。
 
 ## 6. 高级机制的可选化
 
@@ -108,11 +101,9 @@ CONTROL 只承载无法用通用资源模型表达的协议自身生命周期行
 | Request Token | 不要求 | 非幂等请求需要跨重试去重 |
 | Operation Instance ID | 不要求 | 异步 Operation 生命周期超出初始响应 |
 | Event Epoch/Sequence | 不要求 | 设备/应用确实需要检测事件缺口或排序 |
-| Event ACK/Replay | 不要求 | 需要可靠事件确认或断线历史补取 |
+| 可靠事件确认/补取 | 不属于基础 Profile；当前无 CONTROL_OPCODE 分配 | 只有独立扩展定义完整序号、确认、保留与恢复语义后才可启用 |
 | Model Pagination/Snapshot | 不要求 | 完整模型超过设备或传输可承受的单消息上限 |
-| FLOW_CONTROL | 不要求 | 有界队列和传输约束仍不能解决真实背压 |
 | Application Fragmentation | 按消息长度和承载限制触发 | 逻辑消息超过单次 GATT 传输能力 |
-| SESSION_CLOSE | 不要求 | 已证明断开/超时不能满足资源清理要求 |
 
 可选能力必须有明确启用声明、边界、未实现时的行为和对应测试。未声明即视为不支持；控制端不得假定设备实现了可选机制。
 
