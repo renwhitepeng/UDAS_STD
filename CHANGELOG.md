@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-### Python/Kotlin 平台安全适配管理层一致性\n\n- 平台安全适配共享向量由 PSA-001…PSA-012 扩展至 PSA-001…PSA-013，新增凭据撤销发生在主体上下文绑定之前时拒绝迟到快照的竞态场景；Python 与 Kotlin 均校验共享向量注册表。
+### Python/Kotlin 平台安全适配管理层一致性
+
+- 平台安全适配共享向量由 PSA-001…PSA-012 扩展至 PSA-001…PSA-013，新增凭据撤销发生在主体上下文绑定之前时拒绝迟到快照的竞态场景；Python 与 Kotlin 均校验共享向量注册表。
 
 - Python 参考 SDK 新增 `PlatformSecurityAdapterManager`，并从 `udas_sdk` 对外导出；与 Kotlin 版本采用一致的连接生命周期管理语义。
 - Python 新增自动化测试，覆盖可信快照刷新、来源不可用/异常、断连重连隔离、跨连接主体撤销、所有权/恢复出厂失效，以及断连/凭据撤销与迟到快照的竞态。
