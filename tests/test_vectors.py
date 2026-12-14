@@ -63,4 +63,55 @@ for vector in vectors:
 if failures:
     print('FAILED:', ', '.join(failures))
     sys.exit(1)
-print('passed', len(vectors), 'UDAS wire vectors')
+fragment_vectors = json.loads((ROOT / 'tests/vectors/fragmentation.json').read_text(encoding='utf-8'))['vectors']
+def reassemble(parts, mtu):
+    transfers = {}
+    for part_hex in parts:
+        raw = bytes.fromhex(part_hex)
+        if len(raw) < 8 or len(raw) > mtu - 3:
+            raise ValueError('invalid fragment length')
+        flags = raw[0]
+        transfer_id = int.from_bytes(raw[1:3], 'little')
+        total = int.from_bytes(raw[3:5], 'little')
+        offset = int.from_bytes(raw[5:7], 'little')
+        data = raw[7:]
+        if flags & 0xfc or transfer_id == 0 or total == 0 or not data:
+            raise ValueError('invalid fragment header')
+        if offset + len(data) > total:
+            raise ValueError('fragment out of bounds')
+        if bool(flags & 1) != (offset == 0):
+            raise ValueError('invalid START flag')
+        if bool(flags & 2) != (offset + len(data) == total):
+            raise ValueError('invalid END flag')
+        state = transfers.setdefault(transfer_id, {'total': total, 'bytes': {}, 'start': False, 'end': False})
+        if state['total'] != total:
+            raise ValueError('total length mismatch')
+        state['start'] |= bool(flags & 1)
+        state['end'] |= bool(flags & 2)
+        for index, byte in enumerate(data, offset):
+            if index in state['bytes'] and state['bytes'][index] != byte:
+                raise ValueError('conflicting overlap')
+            state['bytes'][index] = byte
+    if len(transfers) != 1:
+        raise ValueError('expected one transfer')
+    state = next(iter(transfers.values()))
+    if not state['start'] or not state['end'] or len(state['bytes']) != state['total']:
+        raise ValueError('incomplete transfer')
+    return bytes(state['bytes'][i] for i in range(state['total']))
+
+fragment_failures = []
+for vector in fragment_vectors:
+    try:
+        logical = reassemble(vector['fragments'], vector['att_mtu'])
+        actual = True
+    except ValueError:
+        logical = None
+        actual = False
+    if actual != vector['valid']:
+        fragment_failures.append(vector['name'])
+    if actual and logical.hex() != vector['logical_hex']:
+        fragment_failures.append(vector['name'] + ':payload')
+if fragment_failures:
+    print('FRAGMENT FAILED:', ', '.join(fragment_failures))
+    sys.exit(1)
+print('passed', len(vectors), 'UDAS message vectors and', len(fragment_vectors), 'fragment vectors')
