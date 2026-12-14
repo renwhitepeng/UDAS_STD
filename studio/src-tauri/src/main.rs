@@ -283,9 +283,64 @@ fn session_load(app: AppHandle) -> Result<Option<String>, String> {
 }
 
 
+
+#[derive(Serialize)]
+struct BleDeviceSummary {
+    id: String,
+    address: String,
+    local_name: Option<String>,
+    rssi: Option<i16>,
+    tx_power_level: Option<i16>,
+    service_uuids: Vec<String>,
+}
+
+#[tauri::command]
+async fn ble_scan(duration_ms: Option<u64>) -> Result<Vec<BleDeviceSummary>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use btleplug::api::{Central, Manager as _, Peripheral as _, ScanFilter};
+        use btleplug::platform::Manager;
+        use std::collections::BTreeSet;
+        let duration = duration_ms.unwrap_or(5_000).clamp(1_000, 15_000);
+        let manager = Manager::new().await.map_err(|e| format!("initialize Windows BLE manager: {e}"))?;
+        let adapters = manager.adapters().await.map_err(|e| format!("enumerate BLE adapters: {e}"))?;
+        let adapter = adapters.into_iter().next().ok_or("no Bluetooth LE adapter available")?;
+        adapter.start_scan(ScanFilter::default()).await.map_err(|e| format!("start BLE scan: {e}"))?;
+        tokio::time::sleep(std::time::Duration::from_millis(duration)).await;
+        let peripherals = adapter.peripherals().await.map_err(|e| format!("read BLE scan results: {e}"));
+        let stop_result = adapter.stop_scan().await;
+        let peripherals = peripherals?;
+        stop_result.map_err(|e| format!("stop BLE scan: {e}"))?;
+        let mut devices = Vec::new();
+        for peripheral in peripherals {
+            let properties = peripheral.properties().await
+                .map_err(|e| format!("read BLE peripheral properties: {e}"))?;
+            if let Some(properties) = properties {
+                let service_uuids: BTreeSet<String> = properties.services.iter().map(|uuid| uuid.to_string()).collect();
+                devices.push(BleDeviceSummary {
+                    id: peripheral.id().to_string(),
+                    address: properties.address.to_string(),
+                    local_name: properties.local_name,
+                    rssi: properties.rssi,
+                    tx_power_level: properties.tx_power_level,
+                    service_uuids: service_uuids.into_iter().collect(),
+                });
+            }
+        }
+        devices.sort_by(|a, b| a.local_name.cmp(&b.local_name).then(a.address.cmp(&b.address)));
+        Ok(devices)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = duration_ms;
+        Err("native BLE scanning is currently implemented for Windows only".into())
+    }
+}
+
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![decode_message_native, session_save, session_load])
+        .invoke_handler(tauri::generate_handler![decode_message_native, session_save, session_load, ble_scan])
         .run(tauri::generate_context!())
         .expect("error while running UDAS Studio");
 }
