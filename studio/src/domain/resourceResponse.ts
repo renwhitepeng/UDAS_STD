@@ -56,11 +56,11 @@ export function decodeResourceResponse(decoded: ProtocolDecodeResult): ResourceR
 
     const errorDomain = fields.has(7) ? uint(fields.get(7)!.valueHex, 1) : undefined;
     const errorCode = fields.has(8) ? uint(fields.get(8)!.valueHex, 2) : undefined;
+    if ((errorDomain === undefined) !== (errorCode === undefined)) {
+      throw Object.assign(new Error("ERROR_DOMAIN 与 ERROR_CODE 必须同时出现或同时缺省。"), { code: "ERROR_FIELDS_INCOMPLETE" });
+    }
     if (status === "FAILED" && (errorDomain === undefined || errorCode === undefined)) {
       throw Object.assign(new Error("FAILED RESPONSE 必须同时携带 ERROR_DOMAIN 和 ERROR_CODE。"), { code: "ERROR_FIELDS_MISSING" });
-    }
-    if (status !== "FAILED" && (errorDomain !== undefined || errorCode !== undefined)) {
-      throw Object.assign(new Error("非 FAILED RESPONSE 不得携带 ERROR_DOMAIN / ERROR_CODE。"), { code: "UNEXPECTED_ERROR_FIELDS" });
     }
 
     const operationField = fields.get(10);
