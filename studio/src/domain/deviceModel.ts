@@ -8,6 +8,7 @@ export type DeviceModelResource = ResourceDefinition & {
     bonding: "not_required" | "optional" | "required";
     application_authorization: "public" | "authenticated_principal" | "owner" | "administrator" | "vendor_defined";
   };
+  result_schema?: JsonSchema;
   payload_schema?: JsonSchema;
   reliability?: "best_effort" | "sequenced" | "replayable";
   sequence_scope?: "per_resource" | "per_device" | "per_stream";
