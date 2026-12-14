@@ -16,7 +16,7 @@ type NativeDecode = { ok: boolean; engine: string; status_code: number; status: 
 
 type Page = "Devices" | "Inspector" | "Interactions" | "Resources" | "Tests" | "Logs" | "Reports";
 type ActivityLog = { id: number; time: string; level: "INFO" | "WARN" | "ERROR"; category: "SYSTEM" | "PROTOCOL" | "INTERACTION" | "SECURITY" | "TRANSPORT"; message: string; transactionId?: number; code?: string };
-type InteractionRecord = { id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESPONSE_MATCHED" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number; responseStatus?: string; responseDetail?: string; resourceId?: string; operationInstanceId?: string };
+type InteractionRecord = { id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESULT_UNKNOWN" | "RESPONSE_MATCHED" | "RESPONSE_LATE" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number; createdAtMs: number; liveRequest?: boolean; responseStatus?: string; responseDetail?: string; resourceId?: string; operationInstanceId?: string };
 type BleDevice = { id: string; address: string; local_name: string | null; rssi: number | null; tx_power_level: number | null; service_uuids: string[] };
 type GattService = { uuid: string; primary: boolean; characteristics: Array<{ uuid: string; properties: string; descriptors: string[] }> };
 type BleNotificationEvent = { device_id: string; characteristic_uuid: string; value: number[]; received_at: string };
@@ -80,15 +80,24 @@ function App() {
     setEvents((old) => [{ id, time: new Date().toLocaleTimeString(), level, category, message, ...details }, ...old].slice(0, 500));
   };
 
-  const recordInteraction = (messageType: string, transactionId: number, fieldCount: number) => {
+  const recordInteraction = (messageType: string, transactionId: number, fieldCount: number, liveRequest = false) => {
     const id = nextRecordId;
     setNextRecordId((value) => value + 1);
-    const time = new Date().toLocaleTimeString();
-    const { outcome, matchedRequestId } = correlateObservation(interactions, messageType, transactionId);
-    if (matchedRequestId !== undefined) setInteractions((old) => old.map((item) => item.id === matchedRequestId ? { ...item, outcome: "RESPONSE_MATCHED" } : item));
-    setInteractions((old) => [{ id, time, messageType, transactionId, fieldCount, outcome, matchedRequestId }, ...old].slice(0, 200));
-    const message = outcome === "RESPONSE_MATCHED" ? `RESPONSE 已匹配请求 #${matchedRequestId}` : outcome === "RESPONSE_UNMATCHED" ? "RESPONSE 未找到当前工作区内的对应请求" : outcome === "REQUEST_PENDING" ? "REQUEST 等待同 Transaction ID 响应" : `${messageType} 独立观察记录`;
-    addEvent(message, outcome === "RESPONSE_UNMATCHED" ? "WARN" : "INFO", "INTERACTION", { transactionId, code: outcome });
+    const now = Date.now();
+    const time = new Date(now).toLocaleTimeString();
+    const correlation = correlateObservation(interactions, messageType, transactionId);
+    if (correlation.matchedRequestId !== undefined) {
+      setInteractions((old) => old.map((item) => item.id === correlation.matchedRequestId
+        ? { ...item, outcome: correlation.late ? "RESPONSE_LATE" : "RESPONSE_MATCHED" }
+        : item));
+    }
+    setInteractions((old) => [{ id, time, createdAtMs: now, liveRequest, messageType, transactionId, fieldCount, outcome: correlation.outcome, matchedRequestId: correlation.matchedRequestId }, ...old].slice(0, 200));
+    const message = correlation.late ? "收到迟到 RESPONSE，匹配已超时请求 #" + correlation.matchedRequestId
+      : correlation.outcome === "RESPONSE_MATCHED" ? "RESPONSE 已匹配请求 #" + correlation.matchedRequestId
+      : correlation.outcome === "RESPONSE_UNMATCHED" ? "RESPONSE 未找到当前工作区内的对应请求"
+      : correlation.outcome === "REQUEST_PENDING" ? "REQUEST 等待同 Transaction ID 响应"
+      : messageType + " 独立观察记录";
+    addEvent(message, correlation.outcome === "RESPONSE_UNMATCHED" || correlation.late ? "WARN" : "INFO", "INTERACTION", { transactionId, code: correlation.late ? "RESPONSE_LATE" : correlation.outcome });
   };
 
   const scanBleDevices = async () => {
@@ -311,7 +320,7 @@ function App() {
       return;
     }
     txTransferIdRef.current = transferId === 0xffff ? 0 : transferId + 1;
-    recordInteraction(decodedMessage.message.messageType, decodedMessage.message.transactionId, decodedMessage.message.fields.length);
+    recordInteraction(decodedMessage.message.messageType, decodedMessage.message.transactionId, decodedMessage.message.fields.length, true);
     addEvent("发送 UDAS " + decodedMessage.message.messageType + "：" + parsedMessage.bytes.length + " bytes，拆分为 " + fragments.length + " 个分片，Transfer ID=" + transferId, "INFO", "PROTOCOL", { transactionId: decodedMessage.message.transactionId, code: "UDAS_TX_STARTED" });
     try {
       for (let index = 0; index < fragments.length; index += 1) {
