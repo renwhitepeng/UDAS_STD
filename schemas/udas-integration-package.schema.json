@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/renwhitepeng/UDAS_STD/blob/main/schemas/udas-integration-package.schema.json",
+  "title": "UDAS Integration Package Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "format_version",
+    "package_id",
+    "package_version",
+    "created_at",
+    "publisher",
+    "product",
+    "udas",
+    "sdk_compatibility",
+    "entrypoints",
+    "artifacts",
+    "build",
+    "trust"
+  ],
+  "properties": {
+    "format": {
+      "const": "UDAS-UIP"
+    },
+    "format_version": {
+      "const": "0.1.0"
+    },
+    "package_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9_-]+)+$",
+      "maxLength": 255
+    },
+    "package_version": {
+      "$ref": "#/$defs/semver"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vendor_id",
+        "vendor_name"
+      ],
+      "properties": {
+        "vendor_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(\\.[a-z0-9_-]+)+$"
+        },
+        "vendor_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 256
+        }
+      }
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product_id",
+        "product_name",
+        "category",
+        "model_numbers"
+      ],
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "product_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "model_numbers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "firmware_compatibility": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "udas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_id",
+        "profile_version",
+        "protocol_version",
+        "resource_model_version",
+        "ves_spec_version"
+      ],
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "profile_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "protocol_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "resource_model_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "ves_spec_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "sdk_compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimum_sdk_version"
+      ],
+      "properties": {
+        "minimum_sdk_version": {
+          "$ref": "#/$defs/semver"
+        },
+        "maximum_sdk_exclusive": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/semver"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "required_capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "entrypoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device_model",
+        "protocol_profile",
+        "integration_defaults",
+        "compatibility"
+      ],
+      "properties": {
+        "device_model": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "vendor_extension": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "protocol_profile": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "gatt_mapping": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "integration_defaults": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "compatibility": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "test_suite": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "test_run_summary": {
+          "$ref": "#/$defs/relativePath"
+        },
+        "evidence_index": {
+          "$ref": "#/$defs/relativePath"
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "media_type",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "#/$defs/relativePath"
+          },
+          "media_type": {
+            "type": "string",
+            "const": "application/json"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8388608
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "tool_version",
+        "validator_version"
+      ],
+      "properties": {
+        "tool": {
+          "type": "string",
+          "const": "UDAS Studio"
+        },
+        "tool_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "validator_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "source_revision": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        }
+      }
+    },
+    "trust": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signature_required",
+        "signing_key_id"
+      ],
+      "properties": {
+        "signature_required": {
+          "type": "boolean"
+        },
+        "signing_key_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        }
+      }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*:)[A-Za-z0-9._/-]+\\.json$"
+    }
+  }
+}
