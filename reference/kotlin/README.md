@@ -12,9 +12,11 @@ This is an independent Kotlin/JVM implementation of the UDAS wire and schema-val
 - Generic Property Read/Write, Operation Invoke and Event decoding through a model-driven Kotlin Resource Client.
 - Generic Resource Server for Property/Operation dispatch, bootstrap model response and Event emission.
 - Fail-closed resource security policy for link encryption, link authentication, Bonding and application authorization, driven by host-supplied trusted context.
-- Shared message, Protocol Info and value-encoding golden vectors plus client/server round-trip tests.
+- Bounded BLE fragmenter/reassembler with monotonic Transfer IDs, overlap/range checks, timeout and shared fragmentation-vector tests.
+- Platform-neutral GATT session orchestration for connect/discovery, Protocol Info compatibility, MTU-aware fragment writes, notification reassembly and disconnect cleanup.
+- Shared message, Protocol Info, value-encoding and fragmentation golden vectors plus client/server/session round-trip tests.
 
-The implementation includes generic Kotlin Resource Client/Server interfaces and testable resource security policy, but not Android GATT transport, iOS transport, SMP integration, application identity lifecycle or production platform security adapters. Those remain separate engineering tasks.
+The implementation includes generic Kotlin Resource Client/Server interfaces and testable resource security policy, but not concrete Android BluetoothGatt or iOS CoreBluetooth adapters, SMP integration, application identity lifecycle or production platform security adapters. Those remain separate engineering tasks.
 
 ## Run tests
 
