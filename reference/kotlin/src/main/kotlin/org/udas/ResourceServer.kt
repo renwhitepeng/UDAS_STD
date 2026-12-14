@@ -68,7 +68,7 @@ class ResourceServer(
     private val properties: Map<String, PropertyBinding> = emptyMap(),
     private val operations: Map<String, (JsonNode, ByteArray?) -> Any?> = emptyMap(),
     private val maxDocumentOctets: Int = 4000,
-    private val maxLogicalMessage: Int = 4096,
+    internal val maxLogicalMessage: Int = 4096,
     private val securityContextProvider: (() -> SecurityContext)? = null,
     private val securityPolicy: ResourceSecurityPolicy = ResourceSecurityPolicy(),
     private val bootstrapAuthorizer: ((SecurityContext) -> Boolean)? = null
