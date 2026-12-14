@@ -20,6 +20,7 @@
 - 修正 VES 对 Capability 必需信息、资源归属和动态可用性的描述，明确当前模型通过 `capability_refs` 建立关系，不依赖命名空间前缀。
 - 明确基础模型发现为单个有界模型响应；分页仅属于单独定义的可选扩展，BLE 分片不等同于模型分页。
 - 明确当前 Device Model / Package Schema 不提供任意自由 metadata 字段；描述性标签放在配套厂商文档或应用资源中，不允许向严格 Schema 注入未知字段。
+- 同步第 06、07、09 章：Capability 条目只要求当前 Schema 支持的标识和版本；基础发现通过 Protocol Info 兼容性校验及通用模型 Property Read，不引入独立 Capability 协商或协议特性 Capability 清单。
 
 ### 通用资源值编码与最小互操作规则收敛
 
