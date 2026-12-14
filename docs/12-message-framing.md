@@ -84,11 +84,11 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 
 ### REQUEST
 
-负载 Schema 至少表达目标资源类别、资源标识、输入参数，以及适用时的期望状态版本或前置条件。资源定义必须说明幂等性和适用的超时语义；取消、去重 Token、并发限制等仅在资源声明相应可选行为时适用。客户端不得自行假设操作可安全重试。
+基础 REQUEST 必须且只能包含一个 RESOURCE_KIND 和一个 RESOURCE_ID。ARGUMENTS 是否存在由资源类型和操作决定：PROPERTY Read 不携带 ARGUMENTS；PROPERTY Write 携带按该 Property 的 value_schema 编码的 ARGUMENTS；OPERATION Invoke 必须携带按 input_schema 编码的 ARGUMENTS（无参数时使用空对象 Schema）。REQUEST_TOKEN 仅在资源明确声明 request_token_required 时携带；STATE_VERSION 等条件字段仅在资源 Schema 声明时使用。
 
 ### RESPONSE
 
-负载必须表达处理状态；成功时可携带结果数据，失败时携带标准错误码及可选诊断信息。至少区分：
+每条 RESPONSE 必须且只能包含一个 RESULT_STATUS。成功/接受状态可按资源 Schema 携带 RESULT；FAILED 或 UNKNOWN 必须同时包含 ERROR_DOMAIN 和 ERROR_CODE，不得把本地平台错误伪装为线上错误。基础错误响应不要求 retryable 或 retry_after_ms 线缆字段。RESULT 的存在及内容由请求对应资源的 result_schema 或 value_schema 决定。至少区分：
 
 | 状态 | 含义 |
 |---|---|
@@ -102,13 +102,19 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 
 ### EVENT
 
-负载至少表达 Event 标识和符合其 payload_schema 的事件数据。基础 BEST_EFFORT Event 不要求 Event Sequence。只有声明 SEQUENCED/REPLAYABLE 可选可靠性扩展时，才携带并遵循该扩展定义的序号、流/epoch、确认和恢复语义。
+基础 EVENT 必须包含 RESOURCE_ID 和 EVENT_PAYLOAD；EVENT_PAYLOAD 按对应 Event 的 payload_schema 编码。EVENT_ID 仅在资源定义了独立事件子类型时使用。EVENT_EPOCH、EVENT_SEQUENCE 和 TIMESTAMP_UTC_MS 均为条件字段；基础 BEST_EFFORT Event 不要求序号、epoch、确认或补取。
 
 ### CONTROL
 
 仅用于不能通过 Protocol Info 或通用资源交互表达的协议/会话控制。基础路径不要求独立的能力发现、流控、事件确认、事件补取、操作状态查询或会话关闭 CONTROL 操作。每条实际使用的 CONTROL 必须携带且仅携带一个 CONTROL_OPCODE 字段；该字段的 Field ID 为 0x0001，其 Value 为 U16 little-endian 操作码。CONTROL_OPCODE 与 Field ID 是不同编号空间。产品业务动作不得伪装成 CONTROL。最小握手候选 SESSION_HELLO、SESSION_ACCEPT、SESSION_REJECT 使用 Transaction ID=0；其他可选 CONTROL 扩展必须自行定义事务关联规则，未定义的候选操作不得实现为跨厂商标准行为。
 
-## 12.6 BLE 分片边界
+## 12.6 资源值与嵌套 Schema 编码
+
+ARGUMENTS、RESULT 和 EVENT_PAYLOAD 的 Value 均为嵌套 TLV 序列，其成员编码遵循第 20 章的 Schema-to-Wire Mapping。嵌套成员 Field ID 由对应资源 Schema 定义并限定在该 Schema 对象内，不属于顶层全局 Field ID 注册表；标量根值使用该 Schema 上下文保留的本地 Field ID=1。对象成员使用 `x-udas-field-id`，数组按单一字段的数组编码规则传输。未知非关键成员可跳过，未知关键成员必须拒绝；重复成员默认拒绝。
+
+顶层 Field ID 只负责识别通用消息结构，嵌套成员 ID 只负责解释当前资源 Schema 的值。解析器必须先根据 Transaction ID/RESOURCE_ID 找到资源 Schema，再解释嵌套 TLV，不得脱离 Schema 将嵌套 Field ID 当作全局协议字段。
+
+## 12.7 BLE 分片边界
 
 逻辑消息头只出现一次。分片层负责拆分和重组完整逻辑消息，至少需要表达消息关联标识、分片序号或偏移、总长度或结束条件，以及当前分片数据长度。
 
@@ -116,21 +122,21 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 
 本章暂不冻结分片头布局、重传窗口及最大逻辑消息长度。建议将 4 KiB 作为初始工程评估目标，而非规范常量；应以 MCU RAM、BLE MTU、手机平台队列行为和真实设备数据量测试决定最终上限。
 
-## 12.7 完整性与安全
+## 12.8 完整性与安全
 
 - BLE 链路已有差错检测与重传；UDAS 不应无理由重复增加 CRC。
 - 若分片或未来非 BLE 承载需要端到端完整性校验，必须定义算法、保护范围和版本协商。
 - CRC 不能替代认证、加密或授权。
 - 机密性、对端认证和操作授权由安全章节定义。
 
-## 12.8 长度与资源安全
+## 12.9 长度与资源安全
 
 - Payload Length 的计算必须防止整数溢出和越界。
 - 接收端应先检查长度和资源预算，再分配缓存。
 - 超出上限必须明确拒绝，不得静默截断。
 - 畸形帧不得导致越界访问、死循环、崩溃或无界内存分配。
 
-## 12.9 待验证问题
+## 12.10 待验证问题
 
 1. 12-octet 基础头对低功耗 MCU 和高频消息的开销是否合适。
 2. 16-bit TLV Type/Length 是否满足长期注册治理需求。
@@ -140,7 +146,7 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 6. 高频 Property/Event 是否需要更紧凑的专用二进制 Schema。
 7. 分片可靠性应采用应用层 ACK/重传，还是仅对可靠传输场景使用窗口控制。
 
-## 12.10 冻结条件
+## 12.11 冻结条件
 
 冻结前至少完成 C 语言 MCU 编解码器、Kotlin/Java 与 Swift 独立解析器、跨语言 golden vectors，以及空负载、最大长度、未知 TLV、截断 TLV、重复字段、未知消息类型、非法头长度、分片乱序/重复/丢失/超时/断连和资源上限测试，并记录 RAM/Flash/CPU 开销。
 
