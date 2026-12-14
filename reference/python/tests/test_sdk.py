@@ -841,9 +841,9 @@ class ProtocolInfoTests(unittest.TestCase):
         self.assertTrue(info.base_compatible)
         self.assertEqual(info.extensions, b"\xaa")
 
-    def test_small_message_limit_is_not_base_compatible(self):
+    def test_small_message_limit_does_not_change_version_compatibility(self):
         info = parse_protocol_info(bytes.fromhex("0108010001000008"))
-        self.assertFalse(info.base_compatible)
+        self.assertTrue(info.base_compatible)
 
 
 if __name__ == "__main__":
