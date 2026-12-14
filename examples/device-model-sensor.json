@@ -1,0 +1,96 @@
+{
+  "model_version": "1.0",
+  "identity": {
+    "vendor_id": "com.example",
+    "model_id": "env-sensor-01",
+    "device_type": "environment.sensor",
+    "instance_id": "sensor-demo-001"
+  },
+  "capabilities": [
+    {
+      "capability_id": "org.udas.sensor.temperature",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "capability_id": "org.udas.sensor.humidity",
+      "version": "1.0",
+      "required": false
+    }
+  ],
+  "resources": [
+    {
+      "resource_id": "org.udas.property.temperature",
+      "kind": "property",
+      "schema": {
+        "type": "number",
+        "unit": "Cel",
+        "minimum": -40,
+        "maximum": 125
+      },
+      "security": "encrypted",
+      "readable": true,
+      "writable": false,
+      "observable": true,
+      "unit": "Cel"
+    },
+    {
+      "resource_id": "org.udas.property.humidity",
+      "kind": "property",
+      "schema": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "security": "encrypted",
+      "readable": true,
+      "writable": false,
+      "observable": true,
+      "unit": "%RH"
+    },
+    {
+      "resource_id": "org.udas.event.threshold_alarm",
+      "kind": "event",
+      "schema": {
+        "type": "object",
+        "required": [
+          "sensor",
+          "value",
+          "threshold"
+        ],
+        "properties": {
+          "sensor": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "threshold": {
+            "type": "number"
+          }
+        }
+      },
+      "security": "encrypted",
+      "reliability": "sequenced"
+    },
+    {
+      "resource_id": "org.udas.operation.calibrate",
+      "kind": "operation",
+      "schema": {
+        "type": "object",
+        "required": [
+          "reference_temperature"
+        ],
+        "properties": {
+          "reference_temperature": {
+            "type": "number",
+            "minimum": -40,
+            "maximum": 125
+          }
+        }
+      },
+      "security": "authorized",
+      "idempotency": "non_idempotent"
+    }
+  ]
+}
