@@ -7,6 +7,8 @@ on:
       - 'schemas/**'
       - 'examples/**'
       - 'docs/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
       - 'tests/**'
       - '.github/workflows/udas-reference.yml'
   pull_request:
