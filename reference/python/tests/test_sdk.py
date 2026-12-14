@@ -22,7 +22,7 @@ VALUE_VECTORS = json.loads((ROOT / "tests/vectors/value-encoding.json").read_tex
 class MessageHeaderCompatibilityTests(unittest.TestCase):
     def test_unsupported_protocol_major_is_rejected(self):
         frame = bytearray(encode_message(MessageType.CONTROL, 0, [
-            TLVField(FieldID.CONTROL_OPCODE, b"\\x01\\x00"),
+            TLVField(FieldID.CONTROL_OPCODE, b"\x01\x00"),
         ]))
         frame[0] = 2
         with self.assertRaises(ProtocolError):
@@ -32,7 +32,7 @@ class MessageHeaderCompatibilityTests(unittest.TestCase):
         # FLOW_CONTROL is an unfrozen optional proposal; this checks only that
         # the generic codec does not invent a blanket CONTROL correlation rule.
         frame = encode_message(MessageType.CONTROL, 7, [
-            TLVField(FieldID.CONTROL_OPCODE, b"\\x09\\x00"),
+            TLVField(FieldID.CONTROL_OPCODE, b"\x09\x00"),
         ])
         message = decode_message(frame)
         self.assertEqual(message.transaction_id, 7)
