@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.2.0-draft.3",
+  "registry_version": "0.2.0-draft.4",
   "field_id_encoding": {
     "wire_type_u16": "little-endian",
     "critical_bit": 15,
@@ -175,7 +175,8 @@
       ],
       "value_encoding": "U8",
       "repeated": false,
-      "critical_default": true
+      "critical_default": true,
+      "profile_scope": "optional_explicit_handshake_only"
     },
     {
       "field_id": 17,
@@ -185,7 +186,8 @@
       ],
       "value_encoding": "U16_PACKED",
       "repeated": false,
-      "critical_default": true
+      "critical_default": true,
+      "profile_scope": "optional_explicit_handshake_only"
     },
     {
       "field_id": 18,
@@ -195,7 +197,8 @@
       ],
       "value_encoding": "U16",
       "repeated": false,
-      "critical_default": true
+      "critical_default": true,
+      "profile_scope": "optional_explicit_handshake_only"
     },
     {
       "field_id": 19,
@@ -205,7 +208,8 @@
       ],
       "value_encoding": "U8",
       "repeated": false,
-      "critical_default": true
+      "critical_default": true,
+      "profile_scope": "optional_explicit_handshake_only"
     },
     {
       "field_id": 20,
@@ -215,7 +219,8 @@
       ],
       "value_encoding": "U32",
       "repeated": false,
-      "critical_default": true
+      "critical_default": true,
+      "profile_scope": "optional_explicit_handshake_only"
     },
     {
       "field_id": 21,
@@ -225,7 +230,8 @@
       ],
       "value_encoding": "UTF8",
       "repeated": false,
-      "critical_default": true
+      "critical_default": true,
+      "profile_scope": "optional_explicit_handshake_only"
     },
     {
       "field_id": 22,
@@ -235,7 +241,8 @@
       ],
       "value_encoding": "U32",
       "repeated": false,
-      "critical_default": true
+      "critical_default": true,
+      "profile_scope": "optional_explicit_handshake_only"
     },
     {
       "field_id": 23,
@@ -245,7 +252,8 @@
       ],
       "value_encoding": "U32",
       "repeated": false,
-      "critical_default": true
+      "critical_default": true,
+      "profile_scope": "optional_event_ack_extension_only"
     },
     {
       "field_id": 24,
@@ -323,55 +331,6 @@
       "value": 3,
       "name": "SESSION_REJECT",
       "direction": "device_to_controller",
-      "encoding": "U16_LE",
-      "status": "proposal"
-    },
-    {
-      "value": 4,
-      "name": "CAPABILITY_READ",
-      "direction": "controller_to_device",
-      "encoding": "U16_LE",
-      "status": "proposal"
-    },
-    {
-      "value": 5,
-      "name": "CAPABILITY_DATA",
-      "direction": "device_to_controller",
-      "encoding": "U16_LE",
-      "status": "proposal"
-    },
-    {
-      "value": 6,
-      "name": "EVENT_ACK",
-      "direction": "controller_to_device",
-      "encoding": "U16_LE",
-      "status": "proposal"
-    },
-    {
-      "value": 7,
-      "name": "EVENT_REPLAY",
-      "direction": "controller_to_device",
-      "encoding": "U16_LE",
-      "status": "proposal"
-    },
-    {
-      "value": 8,
-      "name": "OPERATION_STATUS",
-      "direction": "controller_to_device",
-      "encoding": "U16_LE",
-      "status": "proposal"
-    },
-    {
-      "value": 9,
-      "name": "FLOW_CONTROL",
-      "direction": "bidirectional",
-      "encoding": "U16_LE",
-      "status": "proposal"
-    },
-    {
-      "value": 10,
-      "name": "SESSION_CLOSE",
-      "direction": "bidirectional",
       "encoding": "U16_LE",
       "status": "proposal"
     }
