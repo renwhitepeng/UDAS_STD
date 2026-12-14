@@ -36,7 +36,7 @@ export function correlateObservation(history: InteractionLike[], messageType: st
     );
     if (!request) return { outcome: "RESPONSE_UNMATCHED" };
     return {
-      outcome: "RESPONSE_MATCHED",
+      outcome: responseStatus === "RECEIVED" ? "RESPONSE_RECEIVED" : "RESPONSE_MATCHED",
       matchedRequestId: request.id,
       late: request.outcome === "RESULT_UNKNOWN"
     };
