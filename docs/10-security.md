@@ -46,3 +46,17 @@ UDAS 不规定厂商私有密钥材料的存储实现，但设备必须保护密
 ## 10.7 待冻结事项
 
 具体 LE Security Level、不同设备类别的默认安全基线、应用授权主体模型、密钥轮换与撤销流程，以及非 BLE 承载的安全映射，需经威胁评审和互操作测试后冻结。
+
+
+## 10.8 资源安全执行契约
+
+Device Model 中的 `security` 字段是设备必须执行的访问要求，不是对安全状态的自我声明。设备端必须将安全执行分为两个独立层次：
+
+- BLE 适配层从本地 Bluetooth Stack / SMP 获取当前链路加密、认证和 Bonding 状态；不得接受 Controller 在线上消息中自报的安全状态。
+- UDAS 应用授权层根据当前可信主体和资源/动作策略执行授权；不得由加密或 Bonding 状态推导业务权限。
+
+每次 Property Read、Property Write、Operation Invoke，以及受保护 Event 的订阅和发送，都必须执行对应资源的安全检查。检查失败时不得调用应用处理器、返回受保护数据或产生副作用。连接重建、凭据撤销、所有权转移和恢复出厂必须使相关旧授权上下文失效。
+
+标准错误映射、可信上下文、事件访问、Request Token 安全边界和一致性测试见 [UDAS Security Implementation Contract](26-security-implementation-contract.md)。
+
+**当前实现状态：** Python ResourceServer 目前尚未读取可信链路上下文，也未执行资源 security 对象的策略检查。它是通用资源分发参考实现，不是生产级安全执行层。厂商必须在资源处理器前增加可信安全适配层；后续 SDK 工作必须补充可测试、缺省拒绝的安全策略接口。该差距在关闭前不得宣称参考 Server 已实现资源安全 enforcement。
