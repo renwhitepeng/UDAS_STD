@@ -4,7 +4,9 @@
 
 - 新增 `studio/`：Tauri 2 + React + TypeScript 桌面应用工程骨架。
 - 新增离线 HEX 输入校验、字节偏移/HEX/ASCII 视图、工作区导航和有界本地活动日志。
-- 新增 UDAS v1 12 字节消息头/TLV 离线解码、字段消息类型/关键字段/重复字段校验、Protocol Tree 与解码测试；当前为与 C 参考规则对齐的 TypeScript 实现，尚未通过 Rust FFI/WASM 复用 C 二进制。
+- 新增 UDAS v1 12 字节消息头/TLV 离线解码、字段消息类型/关键字段/重复字段校验与 Protocol Tree。
+- Tauri Rust Host 通过 C ABI 编译并调用仓库内的 C 参考 Codec；Inspector 增加原生 C 解码调用及 TypeScript/C 结果对照入口。
+- 增加 Rust FFI 单元测试和 `studio-native` CI job；跨平台 CI 与完整黄金向量覆盖待验证。
 - 明确当前未接入 BLE、官方 UDAS Codec、Device Model/VES、真实交互、测试执行和报告；未实现模块仅为导航占位。
 - 新增 Studio MVP 实施记录，明确构建、验收和后续阶段边界。
 - 当前提交位于 `feature/udas-studio-mvp` 分支，尚未合并主分支，也未完成桌面构建或真机验证。
