@@ -97,9 +97,10 @@ def evaluate_package_compatibility(package, runtime):
         check(field, udas[field], runtime.get(field), lambda expected, actual: expected == actual)
 
     required = set(sdk.get("required_capabilities", []))
-    actual_caps = runtime.get("capabilities")
-    check("required_capabilities", sorted(required), actual_caps,
-          lambda expected, actual: set(expected).issubset(set(actual)))
+    if required:
+        actual_caps = runtime.get("capabilities")
+        check("required_capabilities", sorted(required), actual_caps,
+              lambda expected, actual: set(expected).issubset(set(actual)))
 
     compatibility = {}
     entrypoint = manifest["entrypoints"].get("compatibility")
