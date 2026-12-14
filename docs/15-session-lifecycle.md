@@ -44,7 +44,7 @@ Transaction ID 仅在当前会话关联 Response。跨重试去重 Token 为可�
 
 ## 15.7 事件序列与恢复
 
-基础 BEST_EFFORT Event 不使用事件流序号、确认或历史补取。Controller 如需当前状态，可读取相关 Property。
+基础 BEST_EFFORT Event MUST NOT 携带 EVENT_SEQUENCE/EVENT_EPOCH，不使用事件流序号、确认或历史补取。Controller 如需当前状态，可读取相关 Property。
 
 只有明确声明 SEQUENCED/REPLAYABLE 可选可靠性扩展的设备，才使用序号机制。当前以 Event Resource ID 与模型声明的 sequence_scope 确定序列作用域；epoch/序号规则按该作用域解释，不要求额外的全局 EVENT_STREAM_ID。REPLAYABLE 还必须声明缓存保留和补取规则。ACK 仅在 Profile 明确启用时使用；ACK 表示 Controller 应用层已处理到指定位置，不等同于 ATT Notification/Indication 确认。
 
