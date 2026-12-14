@@ -111,7 +111,7 @@ class DeviceRuntimeTests(unittest.TestCase):
         response = runtime.operation_invoke(
             "org.udas.operation.calibrate",
             {"reference_temperature": 22.0},
-            request_token=b"\\x01" * 16,
+            request_token=bytes([1]) * 16,
         )
         self.assertEqual(response.result, {})
         self.assertEqual(len(transport.writes), 2)
