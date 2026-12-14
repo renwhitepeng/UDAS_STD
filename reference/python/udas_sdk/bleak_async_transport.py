@@ -306,15 +306,16 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
             pass
 
     async def disconnect(self) -> None:
-        if self._client is None and not self._connected:
-            return
-        was_connected = self._connected
-        self._connected = False
-        await self._close_client()
-        self._reassembler = None
-        self._client = None
-        self._mtu = None
-        self._device_max_message = None
-        self._record("DISCONNECT", outcome="CLOSED")
-        if was_connected:
-            self._notify_disconnect(None)
+        async with self._write_lock:
+            if self._client is None and not self._connected:
+                return
+            was_connected = self._connected
+            self._connected = False
+            await self._close_client()
+            self._reassembler = None
+            self._client = None
+            self._mtu = None
+            self._device_max_message = None
+            self._record("DISCONNECT", outcome="CLOSED")
+            if was_connected:
+                self._notify_disconnect(None)
