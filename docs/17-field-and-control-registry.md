@@ -1,85 +1,206 @@
-# 17 标准字段与控制操作注册表提案
+# 17 UDAS 协议标识符与控制操作注册表
 
-**状态：Registry Proposal（提案，尚未冻结）**
+**文档标识：** UDAS-IDR  
+**版本：** 0.2.0-draft.1  
+**状态：** Registry Proposal — Public Review, Not Frozen
 
-本章为消息负载字段和协议控制操作提供唯一编号来源。第 12 章 TLV Type 的 bit 15 为 Critical，低 15 bit 为 Field ID；Field ID=0 保留。以下编号仅在本提案中预分配，冻结前需完成注册表评审。
+本注册表是 UDAS 核心协议标识符的集中分配来源。所有编号在正式冻结前均为提案；实现不得将提案编号宣称为已发布的最终兼容性承诺。
 
-## 17.1 标准 Field ID
+## 17.1 设计原则与术语
+
+UDAS 不维护产品业务功能命令目录。温度、亮度、工作模式、自清洁、睡眠曲线等均为厂商业务资源，由厂商通过 UDAS-VES 定义。
+
+标准文本区分以下概念：
+
+- **Message Type**：消息外层类别，区分 REQUEST、RESPONSE、EVENT、CONTROL。
+- **CONTROL_OPCODE**：CONTROL 消息中的 U16 操作标识，仅用于 UDAS 协议自身控制。
+- **Field ID**：TLV Type 中的字段标识，描述消息负载中的字段。
+- **Resource Kind**：资源类别 PROPERTY、OPERATION、EVENT。
+- **Resource ID**：设备模型中资源的稳定标识，由资源定义方管理。
+- **Capability ID**：设备能力契约的标识，由能力定义方管理。
+- **Transaction ID**：当前会话内 Request/Response 的关联标识。
+- **REQUEST_TOKEN**：跨事务/重试场景用于请求去重的独立令牌，不等同于 Transaction ID。
+- **OPERATION_INSTANCE_ID**：一次已接受操作实例的稳定标识。
+
+上述编号空间相互独立，不得互相替代或复用。
+
+## 17.2 消息类型注册表
+
+Message Type 是消息头中的 U8，不是 CONTROL_OPCODE，也不是 Field ID。
+
+| 值 | 名称 | 方向 | Transaction ID 规则 |
+|---:|---|---|---|
+| 0x01 | REQUEST | Controller → Device | 非零；由 Controller 分配 |
+| 0x02 | RESPONSE | Device → Controller | 必须回显对应 Request 的非零 ID |
+| 0x03 | EVENT | Device → Controller | 必须为 0；事件顺序由事件流序号表达 |
+| 0x04 | CONTROL | 双向 | 基础会话控制使用 0；其他控制操作须按本注册表定义 |
+
+未知 Message Type 不得按已知类型解释。接收端按协议错误规则拒绝，不得静默将其解释为另一消息类型。
+
+## 17.3 标准 TLV Field ID 注册表
+
+TLV Type 为 U16 little-endian：bit 15 为 Critical，bits 0–14 为 Field ID。Field ID=0 保留。下表中的 Field ID 不包含 Critical 位。
 
 | Field ID | 名称 | 允许消息 | Value 编码 | 重复 |
 |---:|---|---|---|---|
-| 0x0001 | CONTROL_OPCODE | CONTROL | U16 | 否 |
+| 0x0001 | CONTROL_OPCODE | CONTROL | U16 LE | 否 |
 | 0x0002 | RESOURCE_KIND | REQUEST | U8 enum | 否 |
 | 0x0003 | RESOURCE_ID | REQUEST/RESPONSE/EVENT | UTF-8 | 否 |
-| 0x0004 | ARGUMENTS | REQUEST | 复合字段序列 | 否 |
-| 0x0005 | RESULT | RESPONSE | 复合字段序列 | 否 |
+| 0x0004 | ARGUMENTS | REQUEST | Nested TLV | 否 |
+| 0x0005 | RESULT | RESPONSE | Nested TLV | 否 |
 | 0x0006 | RESULT_STATUS | RESPONSE | U8 enum | 否 |
 | 0x0007 | ERROR_DOMAIN | RESPONSE | U8 enum | 否 |
-| 0x0008 | ERROR_CODE | RESPONSE | U16 | 否 |
+| 0x0008 | ERROR_CODE | RESPONSE | U16 LE | 否 |
 | 0x0009 | REQUEST_TOKEN | REQUEST | 16 octets | 否 |
 | 0x000A | OPERATION_INSTANCE_ID | RESPONSE/EVENT | 16 octets | 否 |
 | 0x000B | EVENT_ID | EVENT | UTF-8 | 否 |
-| 0x000C | EVENT_EPOCH | EVENT | U32 | 否 |
-| 0x000D | EVENT_SEQUENCE | EVENT | U32 | 否 |
-| 0x000E | TIMESTAMP_UTC_MS | RESPONSE/EVENT | U64 | 否 |
-| 0x000F | STATE_VERSION | REQUEST/RESPONSE/EVENT | U32 | 否 |
+| 0x000C | EVENT_EPOCH | EVENT | U32 LE | 否 |
+| 0x000D | EVENT_SEQUENCE | EVENT | U32 LE | 否 |
+| 0x000E | TIMESTAMP_UTC_MS | RESPONSE/EVENT | U64 LE | 否 |
+| 0x000F | STATE_VERSION | REQUEST/RESPONSE/EVENT | U32 LE | 否 |
 | 0x0010 | PROTOCOL_MINOR | CONTROL | U8 | 否 |
-| 0x0011 | PROFILE_VERSION | CONTROL | U16 major/minor packed | 否 |
-| 0x0012 | MAX_LOGICAL_MESSAGE | CONTROL | U16 | 否 |
+| 0x0011 | PROFILE_VERSION | CONTROL | U16 packed | 否 |
+| 0x0012 | MAX_LOGICAL_MESSAGE | CONTROL | U16 LE | 否 |
 | 0x0013 | MAX_INFLIGHT_REQUESTS | CONTROL | U8 | 否 |
-| 0x0014 | FEATURE_BITMAP | CONTROL | U32 | 否 |
+| 0x0014 | FEATURE_BITMAP | CONTROL | U32 LE | 否 |
 | 0x0015 | MODEL_VERSION | CONTROL | UTF-8 | 否 |
-| 0x0016 | CAPABILITY_REVISION | CONTROL | U32 | 否 |
-| 0x0017 | EVENT_ACK_SEQUENCE | CONTROL | U32 | 否 |
+| 0x0016 | CAPABILITY_REVISION | CONTROL | U32 LE | 否 |
+| 0x0017 | EVENT_ACK_SEQUENCE | CONTROL | U32 LE | 否 |
 | 0x0018 | DETAIL | RESPONSE | UTF-8 | 否 |
 
-标准字段默认 Critical=1。未来定义为可选提示或可忽略扩展的字段可使用 Critical=0，但不得改变既有 Field ID 的语义。字段 Value 长度由 TLV Length 给出；多字节数值使用小端序。
+### 17.3.1 Field 编码规则
 
-## 17.2 RESOURCE_KIND
+1. 标准字段默认 Critical=1；仅当字段定义明确允许接收端忽略时，发送端才可使用 Critical=0。
+2. 未知 Critical 字段必须拒绝整条逻辑消息，并按错误注册表报告 UNKNOWN_REQUIRED_FIELD。
+3. 未知 non-critical 字段可跳过；接收端仍必须验证 TLV 长度和边界。
+4. 同一字段默认不得重复，除非该字段未来的规范定义明确允许重复。
+5. 字段是否必需由对应 Message/Control Opcode 的消息结构定义；“注册表中存在”不代表每条消息都必须携带。
+6. 数值多字节字段使用 little-endian。字符串使用 UTF-8，长度按编码后的 octets 计算。
+7. Nested TLV 必须受最大嵌套深度、最大字段数和总消息长度约束，不得直接传输平台结构体内存布局。
 
-| 值 | 名称 |
-|---:|---|
-| 0x01 | PROPERTY |
-| 0x02 | OPERATION |
-| 0x03 | EVENT |
-
-## 17.3 RESULT_STATUS
+## 17.4 Resource Kind 注册表
 
 | 值 | 名称 | 说明 |
 |---:|---|---|
-| 0x01 | RECEIVED | 完成基础帧/TLV 校验 |
-| 0x02 | ACCEPTED | 权限、Schema、前置条件通过并接受执行 |
-| 0x03 | COMPLETED | 操作完成 |
-| 0x04 | FAILED | 操作失败 |
-| 0x05 | UNKNOWN | 结果无法确认 |
+| 0x01 | PROPERTY | 可读取/写入/观察的资源值 |
+| 0x02 | OPERATION | 由 Controller 请求执行、具有生命周期的动作 |
+| 0x03 | EVENT | Device 主动发布的事件资源 |
 
-RECEIVED 和 ACCEPTED 可以在实现中合并发送，但不能合并语义。UNKNOWN 不代表设备未执行。
+Resource Kind 只表示资源类别，不表示具体业务功能。
 
-## 17.4 CONTROL_OPCODE
+## 17.5 Result Status 注册表
 
-| 值 | 名称 | 方向 | 说明 |
+| 值 | 名称 | 语义 |
+|---:|---|---|
+| 0x01 | RECEIVED | 完成基础帧及 TLV 结构校验 |
+| 0x02 | ACCEPTED | 通过适用的 Schema、安全、前置条件和资源检查，已接受处理 |
+| 0x03 | COMPLETED | 操作已按定义成功完成 |
+| 0x04 | FAILED | 操作以失败终结 |
+| 0x05 | UNKNOWN | 当前无法确定最终结果 |
+
+RECEIVED 与 ACCEPTED 语义不同，实现可以合并发送时机，但不得将两者解释为同一状态。UNKNOWN 不表示“未执行”，客户端不得据此盲目重试非幂等操作。属性读取/写入的响应状态应按资源语义解释，不得把 Operation 生命周期机械套用到所有 Property。
+
+## 17.6 CONTROL_OPCODE 注册表
+
+CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在 CONTROL 消息中。下表是当前提案分配：
+
+| Opcode | 名称 | 方向 | 用途 |
 |---:|---|---|---|
-| 0x0001 | SESSION_HELLO | Controller → Device | 提供版本、Profile、接收上限和特性支持 |
-| 0x0002 | SESSION_ACCEPT | Device → Controller | 选择协商参数 |
-| 0x0003 | SESSION_REJECT | Device → Controller | 拒绝协商并返回错误 |
-| 0x0004 | CAPABILITY_READ | Controller → Device | 请求能力清单或分页 |
-| 0x0005 | CAPABILITY_DATA | Device → Controller | 返回能力清单数据块 |
-| 0x0006 | EVENT_ACK | Controller → Device | 确认已连续处理的事件序号 |
-| 0x0007 | EVENT_REPLAY | Controller → Device | 请求从指定序号补取事件 |
-| 0x0008 | OPERATION_STATUS | Controller → Device | 查询操作实例或请求 Token 的状态 |
-| 0x0009 | FLOW_CONTROL | 双向 | 更新发送窗口/背压状态 |
-| 0x000A | SESSION_CLOSE | 双向 | 有序关闭会话 |
+| 0x0001 | SESSION_HELLO | Controller → Device | 发起会话协商，提交版本范围、Profile、接收上限和特性支持 |
+| 0x0002 | SESSION_ACCEPT | Device → Controller | 接受协商并返回所选版本及会话参数 |
+| 0x0003 | SESSION_REJECT | Device → Controller | 拒绝协商并返回标准错误信息 |
+| 0x0004 | CAPABILITY_READ | Controller → Device | 请求能力/设备模型清单或指定分页 |
+| 0x0005 | CAPABILITY_DATA | Device → Controller | 返回能力/设备模型数据块 |
+| 0x0006 | EVENT_ACK | Controller → Device | 确认事件流中已连续处理的序号 |
+| 0x0007 | EVENT_REPLAY | Controller → Device | 请求从指定事件流位置补取历史事件 |
+| 0x0008 | OPERATION_STATUS | Controller → Device | 查询 Operation Instance 或 Request Token 对应的结果 |
+| 0x0009 | FLOW_CONTROL | 双向 | 通知发送窗口、接收额度或背压状态 |
+| 0x000A | SESSION_CLOSE | 双向 | 有序关闭 UDAS 会话 |
 
-## 17.5 参数复合编码
+### 17.6.1 CONTROL 消息公共规则
 
-ARGUMENTS 和 RESULT 的内部编码应继续使用嵌套 TLV，不得直接传递平台结构体内存。嵌套 TLV 使用相同的 Type/Length/Value 规则；实现必须限制最大嵌套深度，建议基础 Profile 深度不超过 2。数组必须显式携带元素数量或使用重复字段（仅在 Schema 明确允许时）。
+1. 每条 CONTROL 消息必须且只能包含一个 CONTROL_OPCODE 字段。
+2. CONTROL_OPCODE 的编码为 U16 little-endian；未注册值不得被解释为已知操作。
+3. 除本节明确规定外，CONTROL 消息不得携带业务 Resource ID 或业务参数。
+4. CONTROL 消息的字段必需性、参数布局、错误响应和幂等规则必须由对应 Opcode 的定义补充；未定义的字段不得由实现自行赋予跨厂商语义。
+5. SESSION_HELLO、SESSION_ACCEPT、SESSION_REJECT 使用 Transaction ID=0，且仅允许出现在 NEGOTIATING 状态。
+6. SESSION_READY 后发起的控制请求，如 EVENT_ACK、EVENT_REPLAY、OPERATION_STATUS、FLOW_CONTROL 和 SESSION_CLOSE，必须遵循各自定义的会话状态和关联规则。当前版本对这些操作的 Transaction ID/多响应关联规则尚未完全冻结；实现不得自行假设其与 Request 事务关联方式等同。
+7. CAPABILITY_DATA 可能分块返回；分页/分块标识、终止条件和重试语义必须在能力发现规范中定义，不能依赖一次 CONTROL 消息隐含传输完整模型。
+8. CONTROL 操作不得用于绕过 Property/Operation/Event 资源模型执行厂商业务动作。
 
-## 17.6 厂商扩展范围
+### 17.6.2 操作细则状态
 
-Field ID 是 UDAS 线上 TLV 字段类型编号，不是厂商业务 Capability ID 或 Resource ID。Field ID 0x0001–0x3FFF 由 UDAS 标准注册表分配；0x4000–0x7FFE 为未来协议级厂商/组织 TLV 字段扩展预留，具体分配和 Vendor ID 绑定规则尚待冻结；0x7FFF 保留。Critical 位不参与编号空间分配。
+| Opcode | 已确定语义 | 冻结前仍需补齐 |
+|---|---|---|
+| SESSION_HELLO | Controller 发起版本/参数协商 | 字段必需性、版本范围表达和拒绝原因测试向量 |
+| SESSION_ACCEPT | Device 选择共同参数 | 与 HELLO 的字段映射、参数上限验证 |
+| SESSION_REJECT | Device 拒绝握手 | 错误负载结构及重试条件 |
+| CAPABILITY_READ | 请求能力清单 | 分页请求字段、快照一致性、最大块大小 |
+| CAPABILITY_DATA | 返回能力数据 | 分页/块序号、结束标志、重复块处理 |
+| EVENT_ACK | 确认连续处理事件 | Event Stream 标识、epoch、ACK 粒度及持久化 |
+| EVENT_REPLAY | 请求事件补取 | 起始游标、结束条件、缓存过期响应 |
+| OPERATION_STATUS | 查询操作结果 | 查询键优先级、结果保留期和未知结果语义 |
+| FLOW_CONTROL | 更新流控状态 | 窗口单位、额度更新、零窗口及恢复规则 |
+| SESSION_CLOSE | 有序关闭会话 | 发起方、关闭原因、未决事务处理及超时 |
 
-厂商定义温度设置、亮度、工作模式等业务功能时，通常只需使用 UDAS 已定义的 RESOURCE_ID、ARGUMENTS、RESULT 等标准字段承载厂商命名空间下的资源和数据，不需要为每个业务功能申请或分配新的 Field ID。业务资源标识遵循 [《UDAS 厂商扩展规范》](21-vendor-extension-specification.md)。
+## 17.7 通用资源交互映射
 
-## 17.7 冻结要求
+业务资源交互使用 REQUEST/RESPONSE/EVENT 消息，不为每项业务资源分配 CONTROL_OPCODE。
 
-每个字段必须有定义、适用消息、编码、长度约束、重复规则、必需/可选语义、首次版本和测试向量。编号发布后不得重新分配或改变语义。
+| 交互 | 消息 | 核心字段 | 说明 |
+|---|---|---|---|
+| Property Read | REQUEST → RESPONSE | RESOURCE_KIND=PROPERTY、RESOURCE_ID、可选条件；RESULT/RESULT_STATUS | 读取资源当前值 |
+| Property Write | REQUEST → RESPONSE | RESOURCE_KIND=PROPERTY、RESOURCE_ID、ARGUMENTS；RESULT_STATUS | 写入资源值；响应语义由 write_semantics 决定 |
+| Operation Invoke | REQUEST → RESPONSE | RESOURCE_KIND=OPERATION、RESOURCE_ID、ARGUMENTS、适用时 REQUEST_TOKEN | 调用厂商定义的操作 |
+| Operation Progress/Completion | EVENT | OPERATION_INSTANCE_ID、事件标识和载荷 | 发布异步操作进度或结果 |
+| Resource Event | EVENT | EVENT_ID、EVENT_EPOCH、EVENT_SEQUENCE、事件载荷 | 发布资源事件 |
+
+具体 Property/Operation/Event 的参数、Schema、范围、单位、安全和业务行为均由资源定义方声明，并遵循 UDAS-VES。上述表格是交互模式，不是对业务功能的标准化。
+
+## 17.8 编号空间与分配治理
+
+| 编号空间 | 宽度 | 当前分配规则 | 归属/治理 |
+|---|---:|---|---|
+| Message Type | U8 | 0x01–0x04 为当前提案值 | UDAS |
+| CONTROL_OPCODE | U16 | 0x0001–0x3FFF 标准分配；其余暂保留 | UDAS 注册表 |
+| TLV Field ID | 15 bit | 0x0000 保留；0x0001–0x3FFF 标准；0x4000–0x7FFE 厂商/组织扩展候选范围；0x7FFF 保留 | UDAS 注册表及扩展治理 |
+| Resource Kind | U8 | 0x01–0x03 当前提案值 | UDAS |
+| Resource ID | UTF-8 标识 | 厂商/规范命名空间，设备模型内唯一 | 资源定义方 |
+| Capability ID | UTF-8 标识 | 厂商/规范命名空间 | 能力定义方 |
+| Transaction ID | U32 | 每会话分配，0 保留给无事务消息 | Controller |
+| Request Token | 128-bit | 按资源幂等策略生成与保留 | 请求发起方/设备去重实现 |
+| Operation Instance ID | 128-bit | 操作被接受时由 Device 分配 | Device |
+
+**注意：** CONTROL_OPCODE 与 Field ID 是不同空间。CONTROL_OPCODE 取值 0x0001 不意味着其 TLV Type 是 0x0001；CONTROL_OPCODE 字段在线上使用 Field ID=0x0001，其 Value 才是 Opcode。
+
+### 17.8.1 保留与分配原则
+
+- 未登记的编号不得被实现私自占用为标准语义。
+- 已发布编号不得重新分配、改变语义或缩窄既有兼容行为。
+- 厂商业务资源不得占用 CONTROL_OPCODE 或标准 Field ID 空间。
+- 厂商 TLV 扩展范围的具体分配方式、Vendor ID 绑定和 Critical 位使用规则仍待治理决策；在冻结前不得假定任意厂商都可无冲突地分配。
+- 废弃编号保留墓碑记录，不得回收复用。
+- 新增编号必须同时更新本文、机器可读注册表、测试向量和变更记录。
+
+## 17.9 与旧命令区间方案的关系
+
+本标准不采用按设备业务功能划分的 CMD 数值区间。任何历史上出现的 0x01–0x1F、0x51–0x5F、0x60–0x6F 等“命令分类区间”，均不得解释为本注册表中的 CONTROL_OPCODE 分配。当前有效的控制操作以本章 17.6 节及机器可读注册表为准。
+
+## 17.10 冻结准入条件
+
+注册表冻结前必须完成：
+
+1. 每个 Message Type、Field ID、Resource Kind、Result Status、CONTROL_OPCODE 的规范定义与合法组合矩阵。
+2. 所有 CONTROL Opcode 的完整字段布局、必需/可选字段、Transaction ID 规则、状态限制、错误映射和超时/重试规则。
+3. Field ID 与 Opcode 的机器可读 Schema，及文档与 JSON 的自动一致性检查。
+4. 未知 Critical/non-critical 字段、未知 Opcode、重复字段、非法方向、非法状态和越界长度测试向量。
+5. C 参考实现与至少两种独立客户端实现的互操作验证。
+6. 事件 ACK/replay、能力分页、流控和断连恢复的端到端测试。
+7. 厂商扩展编号分配与冲突治理规则。
+
+在以上条件完成前，本注册表保持 Public Review Proposal，不构成冻结的 UDAS 1.0 标识符分配。
+
+## 17.11 变更记录
+
+- 0.2.0-draft.1：统一 Message Type、CONTROL_OPCODE、Field ID、Resource Kind、Resource ID、Capability ID、Transaction ID、Request Token 和 Operation Instance ID 的边界；补充通用资源交互映射、控制操作待冻结项及编号治理。
+- 0.1.0：初始字段与控制操作编号提案。
