@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadStudioSession, saveStudioSession, STUDIO_SESSION_STORAGE_KEY, type StudioSession, type SessionStorageLike } from "./session";
+import { loadStudioSession, parseStudioSession, saveStudioSession, serializeStudioSession, STUDIO_SESSION_STORAGE_KEY, type StudioSession, type SessionStorageLike } from "./session";
 
 class MemoryStorage implements SessionStorageLike {
   private values = new Map<string, string>();
@@ -21,6 +21,14 @@ describe("Studio session persistence", () => {
     saveStudioSession(storage, sample);
     expect(storage.getItem(STUDIO_SESSION_STORAGE_KEY)).toContain('"schemaVersion":1');
     expect(loadStudioSession(storage)).toEqual(sample);
+  });
+  it("round-trips exported JSON through the import validator", () => {
+    const json = serializeStudioSession(sample);
+    expect(parseStudioSession(json)).toEqual(sample);
+  });
+  it("rejects an oversized HEX payload and invalid timestamp", () => {
+    expect(parseStudioSession(JSON.stringify({ ...sample, hexInput: "x".repeat(1_000_001) }))).toBeNull();
+    expect(parseStudioSession(JSON.stringify({ ...sample, savedAt: "not-a-date" }))).toBeNull();
   });
   it("returns null for absent or malformed session data", () => {
     const storage = new MemoryStorage();
