@@ -8,7 +8,7 @@ This Swift package provides an iOS-facing trusted security snapshot source. It i
 2. Register a CoreBluetoothPeripheralHandle(peripheral) in IOSGattConnectionRegistry from the app's CoreBluetooth delegate lifecycle.
 3. Supply IOSTrustedPrincipalProviding from the authenticated application session and credential subsystem.
 4. Supply IOSTrustedLinkSecurityProviding only when the integration has trustworthy per-connection link evidence. Do not infer encryption/authentication from a connected peripheral or pairing UI.
-5. Obtain a fresh snapshot after relevant security or identity transitions. Unregister the connection before treating it as disconnected, and ensure the host runtime invalidates its prior generation before refresh.
+5. Create one IOSPlatformSecurityAdapterManager for the source and call onConnectionEstablished for each live connection. Use onLinkSecurityChanged/onPrincipalAuthenticated to invalidate then refresh; call onCredentialRevoked, onOwnershipChanged and onFactoryReset for their respective lifecycle events. Call onDisconnected and unregister the connection on disconnect.
 
 ## iOS security visibility limits
 
@@ -32,6 +32,6 @@ GitHub Actions runs this Swift package test on macOS. Tests cover connection reg
 
 ## Scope and limitations
 
-This package provides the iOS-side fact collection boundary and normalized snapshot only. It does not implement a Kotlin/Swift language bridge, application authentication, SMP, or the platform-neutral security manager itself. The host application must connect snapshots to its UDAS runtime with the same generation-guarded invalidation and revocation semantics defined in the Platform Security Adapter Contract.
+This package provides the iOS-side fact collection boundary, normalized snapshot, per-connection generation-guarded store and lifecycle manager. The manager mirrors the Kotlin/Python invalidation, stale-bind rejection and pre-bind credential-revocation epoch behavior. It does not implement a Kotlin/Swift language bridge, application authentication, SMP or the UDAS Resource dispatcher. The host application must bridge the normalized snapshot into its UDAS runtime and preserve generation validation through the protected dispatch/commit boundary.
 
 CI tests validate Swift source behavior on macOS; they do not establish real iOS device pairing state, controller-level SMP evidence, or physical-device interoperability.
