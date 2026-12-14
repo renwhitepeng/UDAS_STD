@@ -185,9 +185,67 @@ fn decode_message_native(bytes: Vec<u8>) -> NativeDecode {
     }
 }
 
+
+use tauri::{AppHandle, Manager};
+use rusqlite::OptionalExtension;
+
+fn session_db_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    let mut dir = app.path().app_data_dir().map_err(|e| format!("resolve app data directory: {e}"))?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("create app data directory: {e}"))?;
+    dir.push("udas-studio.sqlite3");
+    Ok(dir)
+}
+
+fn open_session_db(app: &AppHandle) -> Result<rusqlite::Connection, String> {
+    let path = session_db_path(app)?;
+    let conn = rusqlite::Connection::open(path).map_err(|e| format!("open session database: {e}"))?;
+    conn.execute_batch(
+        "PRAGMA journal_mode=WAL;
+         PRAGMA foreign_keys=ON;
+         CREATE TABLE IF NOT EXISTS studio_sessions (
+           session_id TEXT PRIMARY KEY NOT NULL,
+           schema_version INTEGER NOT NULL,
+           saved_at TEXT NOT NULL,
+           payload_json TEXT NOT NULL,
+           updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+         );"
+    ).map_err(|e| format!("initialize session database: {e}"))?;
+    Ok(conn)
+}
+
+#[tauri::command]
+fn session_save(app: AppHandle, payload: String) -> Result<(), String> {
+    if payload.len() > 2_000_000 { return Err("session payload exceeds 2 MB".into()); }
+    let value: serde_json::Value = serde_json::from_str(&payload).map_err(|e| format!("invalid session JSON: {e}"))?;
+    if value.get("schemaVersion").and_then(|v| v.as_u64()) != Some(1) {
+        return Err("unsupported session schema version".into());
+    }
+    let saved_at = value.get("savedAt").and_then(|v| v.as_str()).ok_or("missing savedAt")?;
+    let conn = open_session_db(&app)?;
+    conn.execute(
+        "INSERT INTO studio_sessions(session_id, schema_version, saved_at, payload_json, updated_at)
+         VALUES('default', 1, ?1, ?2, CURRENT_TIMESTAMP)
+         ON CONFLICT(session_id) DO UPDATE SET schema_version=excluded.schema_version,
+         saved_at=excluded.saved_at, payload_json=excluded.payload_json, updated_at=CURRENT_TIMESTAMP",
+        rusqlite::params![saved_at, payload],
+    ).map_err(|e| format!("save session: {e}"))?;
+    Ok(())
+}
+
+#[tauri::command]
+fn session_load(app: AppHandle) -> Result<Option<String>, String> {
+    let conn = open_session_db(&app)?;
+    conn.query_row(
+        "SELECT payload_json FROM studio_sessions WHERE session_id='default'",
+        [],
+        |row| row.get::<_, String>(0),
+    ).optional().map_err(|e| format!("load session: {e}"))
+}
+
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![decode_message_native])
+        .invoke_handler(tauri::generate_handler![decode_message_native, session_save, session_load])
         .run(tauri::generate_context!())
         .expect("error while running UDAS Studio");
 }
