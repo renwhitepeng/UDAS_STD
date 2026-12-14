@@ -80,11 +80,11 @@ def main() -> None:
     # Keep the hand-written C decoder field/message mask synchronized with
     # the machine-readable registry without introducing code generation.
     codec_source = (ROOT / "reference" / "c" / "src" / "udas_codec.c").read_text(encoding="utf-8")
-    mask_blocks = re.findall(r"((?:case\\s+\\d+u:\\s*)+)return\\s+(0x[0-9A-Fa-f]+)u;", codec_source)
+    mask_blocks = re.findall(r"((?:case\s+\d+u:\s*)+)return\s+(0x[0-9A-Fa-f]+)u;", codec_source)
     c_masks = {}
     for labels, mask_text in mask_blocks:
         mask = int(mask_text, 16)
-        for field_text in re.findall(r"case\\s+(\\d+)u:", labels):
+        for field_text in re.findall(r"case\s+(\d+)u:", labels):
             c_masks[int(field_text)] = mask
     message_bits = {"REQUEST": 0x01, "RESPONSE": 0x02, "EVENT": 0x04, "CONTROL": 0x08}
     expected_masks = {
