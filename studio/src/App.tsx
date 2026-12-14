@@ -262,6 +262,7 @@ function App() {
       return;
     }
     txTransferIdRef.current = transferId === 0xffff ? 0 : transferId + 1;
+    recordInteraction(decodedMessage.message.messageType, decodedMessage.message.transactionId, decodedMessage.message.fields.length);
     addEvent("发送 UDAS " + decodedMessage.message.messageType + "：" + parsedMessage.bytes.length + " bytes，拆分为 " + fragments.length + " 个分片，Transfer ID=" + transferId, "INFO", "PROTOCOL", { transactionId: decodedMessage.message.transactionId, code: "UDAS_TX_STARTED" });
     try {
       for (let index = 0; index < fragments.length; index += 1) {
@@ -269,7 +270,6 @@ function App() {
         const fragmentHex = fragments[index].map((value) => toHexByte(value)).join(" ");
         setBlePackets((old): BlePacket[] => [{ id: Date.now(), direction: "TX", characteristic: udasControlUuid, hex: fragmentHex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
       }
-      recordInteraction(decodedMessage.message.messageType, decodedMessage.message.transactionId, decodedMessage.message.fields.length);
       addEvent("UDAS 分片发送完成：" + fragments.length + " 个 GATT Write Request 已获 ATT 响应；业务结果仍待 UDAS Response", "INFO", "INTERACTION", { transactionId: decodedMessage.message.transactionId, code: "UDAS_TX_ATT_CONFIRMED" });
     } catch (error) {
       addEvent("UDAS 分片发送中断（Transfer ID=" + transferId + "，不自动重试）：" + String(error) + "。设备业务执行状态不能据此确认。", "ERROR", "TRANSPORT", { transactionId: decodedMessage.message.transactionId, code: "UDAS_TX_PARTIAL_UNKNOWN" });
