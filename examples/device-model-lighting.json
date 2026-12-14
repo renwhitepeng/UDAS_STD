@@ -1,0 +1,168 @@
+{
+  "model_version": "1.0",
+  "identity": {
+    "vendor_id": "com.example",
+    "model_id": "smart-lamp-01",
+    "device_type": "lighting.smart_lamp",
+    "instance_id": "lamp-demo-001"
+  },
+  "capabilities": [
+    {
+      "capability_id": "com.example.lighting.dimming",
+      "version": "1.0",
+      "required": true
+    },
+    {
+      "capability_id": "com.example.lighting.color_temperature",
+      "version": "1.0",
+      "required": false
+    },
+    {
+      "capability_id": "com.example.lighting.scene",
+      "version": "1.0",
+      "required": false
+    }
+  ],
+  "resources": [
+    {
+      "resource_id": "com.example.lighting.brightness",
+      "kind": "property",
+      "value_schema": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "x-udas-wire-type": "U8"
+      },
+      "security": {
+        "link_encryption": "required",
+        "link_authentication": "not_required",
+        "bonding": "optional",
+        "application_authorization": "authenticated_principal"
+      },
+      "readable": true,
+      "writable": true,
+      "observable": true,
+      "capability_refs": [
+        "com.example.lighting.dimming"
+      ]
+    },
+    {
+      "resource_id": "com.example.lighting.color_temperature",
+      "kind": "property",
+      "value_schema": {
+        "type": "integer",
+        "minimum": 2000,
+        "maximum": 6500,
+        "x-udas-wire-type": "U16",
+        "x-udas-quantity-kind": "color_temperature",
+        "x-udas-unit": "K",
+        "x-udas-resolution": 1
+      },
+      "security": {
+        "link_encryption": "required",
+        "link_authentication": "not_required",
+        "bonding": "optional",
+        "application_authorization": "authenticated_principal"
+      },
+      "readable": true,
+      "writable": true,
+      "observable": true,
+      "capability_refs": [
+        "com.example.lighting.color_temperature"
+      ]
+    },
+    {
+      "resource_id": "com.example.lighting.activate_scene",
+      "kind": "operation",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scene_id"
+        ],
+        "properties": {
+          "scene_id": {
+            "type": "string",
+            "maxLength": 48,
+            "x-udas-member-id": 1,
+            "x-udas-wire-type": "UTF8",
+            "x-udas-max-bytes": 48
+          }
+        },
+        "x-udas-wire-type": "NESTED_TLV"
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "activated"
+        ],
+        "properties": {
+          "activated": {
+            "type": "boolean",
+            "x-udas-member-id": 1,
+            "x-udas-wire-type": "U8",
+            "x-udas-false": 0,
+            "x-udas-true": 1
+          }
+        },
+        "x-udas-wire-type": "NESTED_TLV"
+      },
+      "security": {
+        "link_encryption": "required",
+        "link_authentication": "not_required",
+        "bonding": "optional",
+        "application_authorization": "authenticated_principal"
+      },
+      "idempotency": "idempotent",
+      "timeout_ms": 5000,
+      "execution": "synchronous",
+      "request_token_required": false,
+      "capability_refs": [
+        "com.example.lighting.scene"
+      ]
+    },
+    {
+      "resource_id": "com.example.lighting.state_changed",
+      "kind": "event",
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "brightness",
+          "color_temperature"
+        ],
+        "properties": {
+          "brightness": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "x-udas-member-id": 1,
+            "x-udas-wire-type": "U8"
+          },
+          "color_temperature": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 6500,
+            "x-udas-member-id": 2,
+            "x-udas-wire-type": "U16",
+            "x-udas-quantity-kind": "color_temperature",
+            "x-udas-unit": "K"
+          }
+        },
+        "x-udas-wire-type": "NESTED_TLV"
+      },
+      "security": {
+        "link_encryption": "required",
+        "link_authentication": "not_required",
+        "bonding": "optional",
+        "application_authorization": "public"
+      },
+      "reliability": "best_effort",
+      "capability_refs": [
+        "com.example.lighting.dimming",
+        "com.example.lighting.color_temperature"
+      ]
+    }
+  ]
+}
