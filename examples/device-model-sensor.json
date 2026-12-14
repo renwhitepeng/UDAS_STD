@@ -22,37 +22,47 @@
     {
       "resource_id": "org.udas.property.temperature",
       "kind": "property",
-      "schema": {
+      "value_schema": {
         "type": "number",
-        "unit": "Cel",
         "minimum": -40,
-        "maximum": 125
+        "maximum": 125,
+        "multipleOf": 0.1,
+        "x-udas-wire-type": "I16",
+        "x-udas-scale": 1,
+        "x-udas-quantity-kind": "temperature",
+        "x-udas-unit": "Cel",
+        "x-udas-resolution": 0.1
       },
       "security": "encrypted",
       "readable": true,
       "writable": false,
-      "observable": true,
-      "unit": "Cel"
+      "observable": true
     },
     {
       "resource_id": "org.udas.property.humidity",
       "kind": "property",
-      "schema": {
+      "value_schema": {
         "type": "number",
         "minimum": 0,
-        "maximum": 100
+        "maximum": 100,
+        "multipleOf": 0.1,
+        "x-udas-wire-type": "U16",
+        "x-udas-scale": 1,
+        "x-udas-quantity-kind": "relative_humidity",
+        "x-udas-unit": "%",
+        "x-udas-resolution": 0.1
       },
       "security": "encrypted",
       "readable": true,
       "writable": false,
-      "observable": true,
-      "unit": "%RH"
+      "observable": true
     },
     {
       "resource_id": "org.udas.event.threshold_alarm",
       "kind": "event",
-      "schema": {
+      "payload_schema": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "sensor",
           "value",
@@ -60,13 +70,28 @@
         ],
         "properties": {
           "sensor": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 64
           },
           "value": {
-            "type": "number"
+            "type": "number",
+            "minimum": -40,
+            "maximum": 125,
+            "multipleOf": 0.1,
+            "x-udas-wire-type": "I16",
+            "x-udas-scale": 1,
+            "x-udas-quantity-kind": "temperature",
+            "x-udas-unit": "Cel"
           },
           "threshold": {
-            "type": "number"
+            "type": "number",
+            "minimum": -40,
+            "maximum": 125,
+            "multipleOf": 0.1,
+            "x-udas-wire-type": "I16",
+            "x-udas-scale": 1,
+            "x-udas-quantity-kind": "temperature",
+            "x-udas-unit": "Cel"
           }
         }
       },
@@ -76,8 +101,9 @@
     {
       "resource_id": "org.udas.operation.calibrate",
       "kind": "operation",
-      "schema": {
+      "input_schema": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "reference_temperature"
         ],
@@ -85,12 +111,24 @@
           "reference_temperature": {
             "type": "number",
             "minimum": -40,
-            "maximum": 125
+            "maximum": 125,
+            "multipleOf": 0.1,
+            "x-udas-wire-type": "I16",
+            "x-udas-scale": 1,
+            "x-udas-quantity-kind": "temperature",
+            "x-udas-unit": "Cel"
           }
         }
       },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
       "security": "authorized",
-      "idempotency": "non_idempotent"
+      "idempotency": "non_idempotent",
+      "timeout_ms": 30000,
+      "cancellable": false
     }
   ]
 }
