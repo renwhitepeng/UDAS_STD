@@ -354,3 +354,11 @@ A consistency review found the reference SDKs treated the provisional 4096-octet
 
 
 - Extended the shared PSA registry with PSA-013 for credential revocation arriving before the principal snapshot is bound; Python and Kotlin vector-registry tests now require all 13 identifiers.
+
+
+## 22. Android security source adapter source set — 2026-12-14
+
+- Added `reference/android/src/main/kotlin/org/udas/android/AndroidPlatformSecuritySource.kt` with a live GATT connection registry boundary, trusted principal provider, explicit trusted link-security evidence provider, local Android bond-state mapping and lifecycle bridge.
+- The adapter intentionally does not infer SMP encryption/authentication from `BOND_BONDED`, a successful GATT connection or UI/pairing claims. Unknown link facts map to false (fail closed).
+- Added Android integration notes under `reference/android/README.md`. This source set is outside the platform-neutral Maven build because it imports Android framework classes.
+- Android SDK compilation and physical-device tests are not yet run. iOS CoreBluetooth and embedded BLE/SMP source adapters remain outstanding.
