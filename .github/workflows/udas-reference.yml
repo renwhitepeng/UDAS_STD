@@ -1,0 +1,29 @@
+name: UDAS Reference Checks
+
+on:
+  push:
+    paths:
+      - 'reference/c/**'
+      - 'schemas/**'
+      - 'tests/**'
+      - '.github/workflows/udas-reference.yml'
+  pull_request:
+    paths:
+      - 'reference/c/**'
+      - 'schemas/**'
+      - 'tests/**'
+      - '.github/workflows/udas-reference.yml'
+
+jobs:
+  c-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build C reference decoder
+        working-directory: reference/c
+        run: cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc src/udas_codec.c tests/test_codec.c -o test_codec
+      - name: Run C smoke tests
+        working-directory: reference/c
+        run: ./test_codec
+      - name: Validate JSON artifacts
+        run: python -c "import json,pathlib; files=list(pathlib.Path('schemas').glob('*.json'))+list(pathlib.Path('examples').glob('*.json'))+list(pathlib.Path('tests/vectors').glob('*.json')); [json.loads(p.read_text(encoding='utf-8')) for p in files]; print('validated', len(files), 'JSON files')"
