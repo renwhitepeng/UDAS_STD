@@ -46,6 +46,20 @@ class SecurityContextStoreTest {
     }
 
     @Test
+    fun resourceServerProviderFailsClosedWhenStoreIsEmptyOrInvalidated() {
+        val store = SecurityContextStore()
+        val provider = store.asProvider()
+        assertFalse(provider().linkEncrypted)
+        assertNull(store.snapshot())
+
+        store.bind(SecurityContext(linkEncrypted = true, principalId = "principal-A"))
+        assertTrue(provider().linkEncrypted)
+
+        store.invalidate()
+        assertFalse(provider().linkEncrypted)
+    }
+
+    @Test
     fun principalRevocationOnlyInvalidatesMatchingContext() {
         val store = SecurityContextStore(SecurityContext(principalId = "principal-A"))
         val generation = store.generation
