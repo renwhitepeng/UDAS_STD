@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 平台安全适配器契约
+
+- 新增独立的 UDAS Platform Security Adapter Contract，定义 BLE 平台/固件可信状态与 UDAS 安全运行时之间的平台无关接口边界。
+- 明确加密、链路认证、Bonding、应用 Principal/Role 与 Credential State 必须分别取自本地可信来源；未知状态按未满足处理，禁止从 UDAS 消息或 UI 推断。
+- 规范连接代际、断连/重连、链路安全变化、凭据撤销、所有权变更和恢复出厂的上下文失效与重新绑定顺序。
+- 补充 Android、iOS、嵌入式固件的适配职责，明确移动平台不保证暴露全部底层 SMP 状态；不可观测事实不得伪造为已满足。
+- 增加 12 项平台适配一致性向量，并明确 SecurityContextStore 失效不自动取消已进入 handler 的在途 Operation，危险操作需定义串行化、取消或提交点策略。
+- 当前仅完成平台无关契约文档；具体 Android/iOS/固件适配器、真实 BLE 安全状态采集和硬件验证仍未完成。
+
 ### 安全执行策略与会话生命周期
 
 - 新增 `SecurityContextStore`：提供线程安全、按连接隔离的可信上下文存储；支持断连/所有权转移失效、主体撤销、连接代际递增，以及通过 `expected_generation` 拒绝过期异步回调重新绑定。
