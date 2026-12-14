@@ -1,6 +1,6 @@
 # UDAS Core Protocol Audit
 
-> Version: 0.4.0-draft.3  
+> Version: 0.4.0-draft.4  
 > Status: Active engineering audit — not a protocol freeze  
 > Last reviewed: 2026-12-14
 
@@ -231,3 +231,16 @@ The rule is now explicit across the core overview, message framing, transport li
 - Asynchronous Operation ACCEPTED ends the initial Request transaction. Later progress/completion uses an Operation Instance ID in Event/Property semantics; no second terminal RESPONSE is sent on the original Transaction ID.
 
 This matches the existing Python Resource Client/Server behavior. The existing CI suite verifies the executable path; documentation is now consistent with that behavior.
+
+
+## 14. P0 Base Profile convergence checkpoint — 2026-12-14
+
+| P0 work item | Repository result | Remaining external gate |
+|---|---|---|
+| Cross-document conflict audit | Core overview, framing, BLE Profile, Device Model, session, SDK contract, VES, registry and generic architecture aligned on the same minimum semantics | Continue review as new implementations expose ambiguities |
+| Message structure and lifecycle | Header/TLV/Message Type, Transaction ID, required fields, response/error envelope, Event baseline, CONTROL scope and Property/Operation status transitions documented and covered by vectors/reference behavior | Freeze after independent implementation parity |
+| Device Model discovery | Required read-only bootstrap Property, UTF8_JSON root encoding, strict model Schema, complete bounded response and no mandatory pagination implemented in Python Client/Server | MCU/mobile size and actual GATT validation; 4000/4096 limits remain provisional |
+| Minimal generic interaction | Python Resource Client/Server handles Property, synchronous/asynchronous Operation, Event, error envelope and optional state-version semantics without device-category branches | Independent SDK/runtime and real vendor device adapters |
+| Automated regression | C structural decoder, Python semantic/resource SDK, message/value/fragment vectors, registry checks, VES validation and CI are passing | A second independent schema-aware implementation must run the same vectors |
+
+**P0 repository-level convergence is complete for the current proposal.** This is not a UDAS 1.0 freeze and does not close hardware, Android/iOS, independent implementation, UUID allocation or measured resource-limit gates. The next engineering phase is P1 independent SDK/platform implementation and multi-device interoperability, not more speculative protocol mechanisms.
