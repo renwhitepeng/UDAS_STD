@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { parseHex, toHexByte } from "./domain/hex";
+import { decodeHexResult } from "./domain/protocol";
 
 type Page = "Devices" | "Inspector" | "Interactions" | "Resources" | "Tests" | "Logs" | "Reports";
 const pages: Page[] = ["Devices", "Inspector", "Interactions", "Resources", "Tests", "Logs", "Reports"];
@@ -14,13 +15,15 @@ function App() {
   ]);
   const parsed = useMemo(() => parseHex(hexInput), [hexInput]);
   const bytes = parsed.ok ? parsed.bytes : [];
+  const decoded = useMemo(() => decodeHexResult(parsed), [parsed]);
   const addEvent = (message: string, level = "INFO") => {
     setEvents((old) => [{ time: new Date().toLocaleTimeString(), level, message }, ...old].slice(0, 100));
   };
 
   const inspect = () => {
     if (!parsed.ok) { addEvent(parsed.error, "ERROR"); return; }
-    addEvent(`离线解析原始字节：${parsed.bytes.length} bytes；未调用设备或协议传输`);
+    const result = decodeHexResult(parsed);
+    addEvent(result?.ok ? `UDAS ${result.message.messageType} 解码成功；${result.message.fields.length} 个 TLV 字段` : `协议解析失败：${result && !result.ok ? result.error : "未知错误"}`, result?.ok ? "INFO" : "WARN");
   };
 
   return <div className="app-shell">
@@ -71,8 +74,12 @@ function App() {
             </div> : <div className="empty-state">输入有效 HEX 后将在此显示字节视图。</div>}
           </section>
           <section className="panel tree-panel">
-            <div className="panel-head"><div><strong>Protocol Tree</strong><small>结构化协议解析</small></div><span className="tag muted-tag">NOT CONNECTED</span></div>
-            <div className="empty-state tree-empty"><span className="tree-symbol">⌘</span><strong>Protocol decoder not connected</strong><p>下一阶段将接入 UDAS C/Python Codec 与字段注册表。原始字节始终作为唯一原始证据保留。</p></div>
+            <div className="panel-head"><div><strong>Protocol Tree</strong><small>UDAS v1 固定消息头与 TLV 结构解析</small></div><span className={`tag ${decoded?.ok ? "good" : "warning"}`}>{decoded?.ok ? "DECODED" : parsed.ok ? "INVALID FRAME" : "WAITING"}</span></div>
+            {!parsed.ok ? <div className="empty-state tree-empty">输入有效 HEX 后开始解析 UDAS 消息。</div> : !decoded ? <div className="empty-state tree-empty">无法解析输入。</div> : !decoded.ok ? <div className="inline-error"><strong>{decoded.code}</strong> · {decoded.error}</div> : <div className="protocol-tree">
+              <div className="protocol-node root-node"><strong>UDAS Message</strong><span>{decoded.message.messageType}</span></div>
+              <div className="protocol-node"><strong>Header · {decoded.message.headerLength} bytes</strong><small>Protocol Major: {decoded.message.protocolMajor} · Flags: 0x{decoded.message.flags.toString(16).padStart(2, "0").toUpperCase()} · Payload Length: {decoded.message.payloadLength}</small><small>Transaction ID: {decoded.message.transactionId}</small></div>
+              <div className="protocol-node"><strong>Payload · {decoded.message.fields.length} TLV fields</strong>{decoded.message.fields.length === 0 ? <small>Empty payload</small> : decoded.message.fields.map((field, index) => <div className="field-row" key={index}><span>#{field.fieldId} {field.known ? "Known" : "Extension"}{field.critical ? " · Critical" : ""}</span><code>{field.valueHex || "(empty)"}</code><small>{field.length} bytes · offset 0x{field.offset.toString(16).toUpperCase()}</small></div>)}</div>
+            </div>}
           </section>
         </section> : <section className="page-content">
           <div className="page-title-row"><div><h1>{page}</h1><p>{page === "Devices" ? "管理设备发现、连接状态与 GATT 资源。" : page === "Interactions" ? "追踪请求、响应、事务关联和资源操作生命周期。" : page === "Resources" ? "浏览 Device Model、Capability、Property、Operation 与 Event。" : page === "Tests" ? "执行离线向量、协议边界和一致性测试。" : page === "Logs" ? "查看传输、协议、交互、安全和系统诊断事件。" : "导出可复现的会话记录与测试证据。"}</p></div></div>
