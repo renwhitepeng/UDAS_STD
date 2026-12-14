@@ -1,0 +1,53 @@
+{
+  "format": "UDAS BLE fragmentation vectors 0.1",
+  "fragment_header": {
+    "length": 7,
+    "flags": {
+      "START": 1,
+      "END": 2
+    },
+    "fields": [
+      "flags:u8",
+      "transfer_id:u16le",
+      "total_length:u16le",
+      "offset:u16le"
+    ]
+  },
+  "vectors": [
+    {
+      "name": "single_fragment_event",
+      "valid": true,
+      "att_mtu": 23,
+      "fragments": [
+        "0301000c0000000103000c000000000000000000"
+      ],
+      "logical_hex": "0103000c0000000000000000"
+    },
+    {
+      "name": "two_fragment_out_of_order",
+      "valid": true,
+      "att_mtu": 23,
+      "fragments": [
+        "020200140d000d0e0f10111213",
+        "01020014000000000102030405060708090a0b0c"
+      ],
+      "logical_hex": "000102030405060708090a0b0c0d0e0f10111213"
+    },
+    {
+      "name": "fragment_out_of_bounds",
+      "valid": false,
+      "att_mtu": 23,
+      "fragments": [
+        "03030004030001020304"
+      ]
+    },
+    {
+      "name": "reserved_flag",
+      "valid": false,
+      "att_mtu": 23,
+      "fragments": [
+        "07040001000000ff"
+      ]
+    }
+  ]
+}
