@@ -149,6 +149,10 @@ class ResourceServer:
             return self._error_response(message.transaction_id, resource_id, ResourceError(0x03, 0x0302, "RESOURCE_NOT_SUPPORTED"))
         state_versioned = resource.get("state_versioned", False)
         try:
+            if 9 in message.fields:
+                raise ResourceError(0x03, 0x0303, "REQUEST_TOKEN is not defined for Property")
+            if 4 not in message.fields and 15 in message.fields:
+                raise ResourceError(0x03, 0x0303, "STATE_VERSION is not valid for Property Read")
             if 4 in message.fields:
                 if not resource.get("writable", False) or binding.write is None:
                     raise ResourceError(0x03, 0x0302, "Property is not writable")
