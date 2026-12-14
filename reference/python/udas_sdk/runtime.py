@@ -162,6 +162,8 @@ class DeviceRuntime:
         except Exception as exc:
             with self._lock:
                 self._pending.pop(transaction_id, None)
+            self._record("PROTOCOL", "REQUEST_SEND_FAILED", transaction_id=transaction_id,
+                         outcome="ERROR", detail=str(exc))
             raise TransportError(f"transport write failed: {exc}") from exc
 
         deadline = time.monotonic() + timeout
@@ -181,6 +183,8 @@ class DeviceRuntime:
                         f"UDAS request timed out; result may be unknown (Transaction ID {transaction_id})"
                     ) from exc
                 if isinstance(response, Exception):
+                    self._record("PROTOCOL", "REQUEST_INTERRUPTED", transaction_id=transaction_id,
+                                 outcome="ERROR", detail=str(response))
                     raise TransportError(f"transport disconnected while request was in flight: {response}")
                 message = decode_message(response)
                 if message.message_type != MessageType.RESPONSE:
@@ -223,6 +227,9 @@ class DeviceRuntime:
                 pending = self._pending.get(message.transaction_id)
             if pending is not None:
                 pending.put(frame)
+            else:
+                self._record("PROTOCOL", "UNMATCHED_RESPONSE", transaction_id=message.transaction_id,
+                             outcome="IGNORED", raw=frame)
         except Exception as exc:
             self._record("PROTOCOL", "FRAME_REJECTED", outcome="IGNORED", detail=str(exc), raw=raw)
             # A malformed or uncorrelated frame is ignored by the runtime. A host
@@ -281,37 +288,55 @@ class DeviceRuntime:
 
     def property_read(self, resource_id, *, timeout=10.0):
         self._record("RESOURCE", "PROPERTY_READ", resource_id=resource_id, outcome="STARTED")
-        client = self._require_ready()
-        response, transaction_id = self._request(
-            lambda c, tx: c.build_property_read(resource_id, tx), timeout
-        )
-        result = client.decode_response(response, resource_id, transaction_id, "read")
-        self._record("RESOURCE", "PROPERTY_READ", transaction_id=transaction_id, resource_id=resource_id, outcome="COMPLETED")
-        return result
+        try:
+            client = self._require_ready()
+            response, transaction_id = self._request(
+                lambda c, tx: c.build_property_read(resource_id, tx), timeout
+            )
+            result = client.decode_response(response, resource_id, transaction_id, "read")
+            self._record("RESOURCE", "PROPERTY_READ", transaction_id=transaction_id,
+                         resource_id=resource_id, outcome="COMPLETED")
+            return result
+        except Exception as exc:
+            self._record("RESOURCE", "PROPERTY_READ", resource_id=resource_id,
+                         outcome="ERROR", detail=str(exc))
+            raise
 
     def property_write(self, resource_id, value, *, expected_state_version=None, timeout=10.0):
         self._record("RESOURCE", "PROPERTY_WRITE", resource_id=resource_id, outcome="STARTED")
-        client = self._require_ready()
-        response, transaction_id = self._request(
-            lambda c, tx: c.build_property_write(
-                resource_id, value, tx, expected_state_version
-            ), timeout
-        )
-        result = client.decode_response(response, resource_id, transaction_id, "write")
-        self._record("RESOURCE", "PROPERTY_WRITE", transaction_id=transaction_id, resource_id=resource_id, outcome="COMPLETED")
-        return result
+        try:
+            client = self._require_ready()
+            response, transaction_id = self._request(
+                lambda c, tx: c.build_property_write(
+                    resource_id, value, tx, expected_state_version
+                ), timeout
+            )
+            result = client.decode_response(response, resource_id, transaction_id, "write")
+            self._record("RESOURCE", "PROPERTY_WRITE", transaction_id=transaction_id,
+                         resource_id=resource_id, outcome="COMPLETED")
+            return result
+        except Exception as exc:
+            self._record("RESOURCE", "PROPERTY_WRITE", resource_id=resource_id,
+                         outcome="ERROR", detail=str(exc))
+            raise
 
     def operation_invoke(self, resource_id, arguments, *, request_token=None, timeout=10.0):
         self._record("RESOURCE", "OPERATION_INVOKE", resource_id=resource_id, outcome="STARTED")
-        client = self._require_ready()
-        response, transaction_id = self._request(
-            lambda c, tx: c.build_operation_invoke(
-                resource_id, arguments, tx, request_token
-            ), timeout
-        )
-        result = client.decode_response(response, resource_id, transaction_id, "invoke")
-        self._record("RESOURCE", "OPERATION_INVOKE", transaction_id=transaction_id, resource_id=resource_id, outcome="COMPLETED")
-        return result
+        try:
+            client = self._require_ready()
+            response, transaction_id = self._request(
+                lambda c, tx: c.build_operation_invoke(
+                    resource_id, arguments, tx, request_token
+                ), timeout
+            )
+            result = client.decode_response(response, resource_id, transaction_id, "invoke")
+            self._record("RESOURCE", "OPERATION_INVOKE", transaction_id=transaction_id,
+                         resource_id=resource_id, outcome="COMPLETED")
+            return result
+        except Exception as exc:
+            self._record("RESOURCE", "OPERATION_INVOKE", resource_id=resource_id,
+                         outcome="ERROR", detail=str(exc))
+            raise
 
     def add_event_listener(self, resource_id, callback):
         self._require_ready().model.get_resource(resource_id, "event")
