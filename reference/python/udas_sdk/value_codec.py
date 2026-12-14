@@ -40,8 +40,8 @@ def validate_wire_schema(schema, path="$", allow_utf8_json=False):
         seen = set()
         for name, child in properties.items():
             member_id = child.get("x-udas-member-id") if isinstance(child, dict) else None
-            if not isinstance(member_id, int) or isinstance(member_id, bool) or not 1 <= member_id <= 0x7FFF:
-                raise ProtocolError(f"{path}.properties.{name}: x-udas-member-id must be in 1..0x7FFF")
+            if not isinstance(member_id, int) or isinstance(member_id, bool) or not 1 <= member_id <= 0x7FFE:
+                raise ProtocolError(f"{path}.properties.{name}: x-udas-member-id must be in 1..0x7FFE")
             if member_id in seen:
                 raise ProtocolError(f"{path}.properties.{name}: duplicate x-udas-member-id {member_id}")
             seen.add(member_id)
@@ -266,6 +266,8 @@ def _decode_object(schema, raw, allow_utf8_json=False):
         critical = bool(wire_type & 0x8000)
         if member_id == 0:
             raise ProtocolError("Schema-local member ID zero is reserved")
+        if member_id == 0x7FFF:
+            raise ProtocolError("Schema-local member ID 0x7FFF is reserved")
         if length > len(raw) - offset:
             raise ProtocolError("nested TLV length exceeds remaining bytes")
         value = raw[offset:offset + length]
