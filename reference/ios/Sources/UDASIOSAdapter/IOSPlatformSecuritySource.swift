@@ -61,11 +61,11 @@ public struct IOSPrincipalFacts {
 }
 
 public protocol IOSTrustedLinkSecurityProviding {
-    func facts(connectionID: String, peripheral: IOSPeripheralHandle) -> IOSLinkSecurityFacts?
+    func facts(connectionID: String, peripheral: IOSPeripheralHandle) throws -> IOSLinkSecurityFacts?
 }
 
 public protocol IOSTrustedPrincipalProviding {
-    func principal(connectionID: String) -> IOSPrincipalFacts?
+    func principal(connectionID: String) throws -> IOSPrincipalFacts?
 }
 
 /// Normalized snapshot matching UDAS SecurityContext dimensions.
@@ -104,8 +104,8 @@ public final class IOSPlatformSecuritySource {
 
     public func snapshot(connectionID: String) -> IOSPlatformSecuritySnapshot? {
         guard let peripheral = connections.peripheral(for: connectionID) else { return nil }
-        let linkFacts = linkSecurity?.facts(connectionID: connectionID, peripheral: peripheral)
-        let principal = principals.principal(connectionID: connectionID)
+        let linkFacts = try? linkSecurity?.facts(connectionID: connectionID, peripheral: peripheral)
+        let principal = try? principals.principal(connectionID: connectionID)
         return IOSPlatformSecuritySnapshot(
             linkEncrypted: linkFacts?.encrypted == true,
             linkAuthenticated: linkFacts?.authenticated == true,
