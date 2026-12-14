@@ -20,6 +20,8 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 
 ## 文档导航
 
+- [UDAS 核心协议规范（独立对外总规范，Public Review Draft）](docs/00-udas-core-protocol-specification.md)
+
 - [标准概述](docs/01-standard-overview.md)
 - [总体架构与技术基线](docs/02-architecture.md)
 - [通信协议与 BLE 承载映射](docs/03-communication-protocol.md)
