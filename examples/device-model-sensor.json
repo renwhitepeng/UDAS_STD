@@ -33,7 +33,12 @@
         "x-udas-unit": "Cel",
         "x-udas-resolution": 0.1
       },
-      "security": "encrypted",
+      "security": {
+        "link_encryption": "required",
+        "link_authentication": "not_required",
+        "bonding": "optional",
+        "application_authorization": "public"
+      },
       "readable": true,
       "writable": false,
       "observable": true
@@ -52,7 +57,12 @@
         "x-udas-unit": "%",
         "x-udas-resolution": 0.1
       },
-      "security": "encrypted",
+      "security": {
+        "link_encryption": "required",
+        "link_authentication": "not_required",
+        "bonding": "optional",
+        "application_authorization": "public"
+      },
       "readable": true,
       "writable": false,
       "observable": true
@@ -95,8 +105,17 @@
           }
         }
       },
-      "security": "encrypted",
-      "reliability": "sequenced"
+      "security": {
+        "link_encryption": "required",
+        "link_authentication": "not_required",
+        "bonding": "optional",
+        "application_authorization": "public"
+      },
+      "reliability": "sequenced",
+      "sequence_scope": "per_resource",
+      "replay_supported": false,
+      "retention_count": 0,
+      "timestamp_quality": "estimated"
     },
     {
       "resource_id": "org.udas.operation.calibrate",
@@ -125,10 +144,26 @@
         "additionalProperties": false,
         "properties": {}
       },
-      "security": "authorized",
+      "security": {
+        "link_encryption": "required",
+        "link_authentication": "not_required",
+        "bonding": "optional",
+        "application_authorization": "public"
+      },
       "idempotency": "non_idempotent",
       "timeout_ms": 30000,
-      "cancellable": false
+      "cancellable": false,
+      "execution": "synchronous",
+      "request_token_required": true,
+      "max_concurrent": 1,
+      "rate_limit": {
+        "max_calls": 1,
+        "window_ms": 60000,
+        "cooldown_ms": 1000
+      },
+      "preconditions": [],
+      "effects": [],
+      "result_retention_ms": 60000
     }
   ]
 }
