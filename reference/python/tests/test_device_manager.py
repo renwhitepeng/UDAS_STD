@@ -22,6 +22,9 @@ class FakePackage:
     }
     artifacts = {}
 
+    def assert_validated(self):
+        return self
+
 
 class FakeRegistry:
     def __init__(self, packages, active=None):
