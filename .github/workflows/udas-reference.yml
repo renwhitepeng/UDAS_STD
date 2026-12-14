@@ -48,8 +48,8 @@ jobs:
         uses: gradle/gradle-build-action@v3
         with:
           gradle-version: '8.13'
-      - name: Compile Android adapter and shared Kotlin core
-        run: gradle -p reference/android compileDebugKotlin
+      - name: Compile and test Android adapter and shared Kotlin core
+        run: gradle -p reference/android testDebugUnitTest assembleDebug
 
   c-reference:
     runs-on: ubuntu-latest
