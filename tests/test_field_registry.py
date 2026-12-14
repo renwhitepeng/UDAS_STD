@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Validate UDAS protocol identifier registry invariants."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REGISTRY_PATH = ROOT / "schemas" / "field-registry.json"
+DOC_PATH = ROOT / "docs" / "17-field-and-control-registry.md"
+
+
+def fail(message: str) -> None:
+    raise SystemExit(f"registry validation failed: {message}")
+
+
+def main() -> None:
+    registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+    document = DOC_PATH.read_text(encoding="utf-8")
+
+    if registry.get("registry_version") != "0.2.0-draft.1":
+        fail("unexpected registry_version")
+    if registry.get("control_opcode_encoding") != "U16_LE":
+        fail("CONTROL_OPCODE must be U16_LE")
+
+    fields = registry.get("fields", [])
+    field_ids = [item["field_id"] for item in fields]
+    if len(field_ids) != len(set(field_ids)):
+        fail("duplicate Field ID")
+    if any(not 1 <= value <= 0x3FFF for value in field_ids):
+        fail("standard Field ID outside 0x0001-0x3FFF")
+
+    opcode_field = next((item for item in fields if item["field_id"] == 1), None)
+    if not opcode_field or opcode_field.get("name") != "CONTROL_OPCODE":
+        fail("Field ID 0x0001 must be CONTROL_OPCODE")
+    if opcode_field.get("value_encoding") != "U16":
+        fail("CONTROL_OPCODE field value must be U16")
+
+    opcodes = registry.get("control_opcodes", [])
+    opcode_values = [item["value"] for item in opcodes]
+    opcode_names = [item["name"] for item in opcodes]
+    if len(opcode_values) != len(set(opcode_values)):
+        fail("duplicate CONTROL_OPCODE value")
+    if len(opcode_names) != len(set(opcode_names)):
+        fail("duplicate CONTROL_OPCODE name")
+    if any(not 1 <= value <= 0x3FFF for value in opcode_values):
+        fail("standard CONTROL_OPCODE outside 0x0001-0x3FFF")
+    if any(item.get("encoding") != "U16_LE" for item in opcodes):
+        fail("every CONTROL_OPCODE must declare U16_LE encoding")
+    if any(item.get("status") != "proposal" for item in opcodes):
+        fail("unfrozen opcodes must be marked proposal")
+
+    for item in opcodes:
+        if item["name"] not in document or f"0x{item['value']:04X}" not in document:
+            fail(f"document missing opcode {item['name']}")
+
+    required_spaces = {
+        "message_type", "control_opcode", "field_id", "resource_kind",
+        "resource_id", "capability_id", "transaction_id", "request_token",
+        "operation_instance_id",
+    }
+    if set(registry.get("identifier_spaces", {})) != required_spaces:
+        fail("identifier_spaces must declare all and only the nine governed spaces")
+
+    if "product business functions" not in " ".join(registry.get("notes", [])):
+        fail("registry notes must state business functions are not CONTROL_OPCODEs")
+    if "0x0001-0x3FFF" not in registry.get("control_opcode_range", {}).get("standard", ""):
+        fail("standard CONTROL_OPCODE range missing")
+
+    print(
+        f"validated {len(fields)} Field IDs, {len(opcodes)} CONTROL_OPCODEs, "
+        "and 9 identifier spaces"
+    )
+
+
+if __name__ == "__main__":
+    main()
