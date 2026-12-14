@@ -2,10 +2,13 @@ import { useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { parseHex, toHexByte } from "./domain/hex";
 import { decodeHexResult, fieldName } from "./domain/protocol";
+import { correlateObservation } from "./domain/interaction";
 
 type NativeDecode = { ok: boolean; engine: string; status_code: number; status: string; error: string | null; message: null | { protocol_major: number; message_type: string; message_type_code: number; flags: number; header_length: number; payload_length: number; transaction_id: number; fields: Array<{ field_id: number; critical: boolean; length: number; value_hex: string; payload_offset: number }> } };
 
 type Page = "Devices" | "Inspector" | "Interactions" | "Resources" | "Tests" | "Logs" | "Reports";
+type ActivityLog = { id: number; time: string; level: "INFO" | "WARN" | "ERROR"; category: "SYSTEM" | "PROTOCOL" | "INTERACTION" | "SECURITY" | "TRANSPORT"; message: string; transactionId?: number; code?: string };
+type InteractionRecord = { id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESPONSE_MATCHED" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number };
 type ActivityLog = { id: number; time: string; level: "INFO" | "WARN" | "ERROR"; category: "SYSTEM" | "PROTOCOL" | "INTERACTION" | "SECURITY" | "TRANSPORT"; message: string; transactionId?: number; code?: string };
 type InteractionRecord = { id: number; time: string; messageType: string; transactionId: number; fieldCount: number; outcome: "REQUEST_PENDING" | "RESPONSE_MATCHED" | "RESPONSE_UNMATCHED" | "EVENT_OBSERVED" | "CONTROL_OBSERVED"; matchedRequestId?: number };
 const pages: Page[] = ["Devices", "Inspector", "Interactions", "Resources", "Tests", "Logs", "Reports"];
@@ -17,9 +20,11 @@ function App() {
   const [nativeResult, setNativeResult] = useState<NativeDecode | null>(null);
   const [nativeError, setNativeError] = useState<string | null>(null);
   const [selectedFieldOffset, setSelectedFieldOffset] = useState<number | null>(null);
-  const [events, setEvents] = useState([
-    { time: "刚刚", level: "INFO", message: "Studio 已启动：离线工作区就绪" },
-    { time: "刚刚", level: "WARN", message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
+  const [nextRecordId, setNextRecordId] = useState(3);
+  const [interactions, setInteractions] = useState<InteractionRecord[]>([]);
+  const [events, setEvents] = useState<ActivityLog[]>([
+    { id: 1, time: "刚刚", level: "INFO", category: "SYSTEM", message: "Studio 已启动：离线工作区就绪" },
+    { id: 2, time: "刚刚", level: "WARN", category: "TRANSPORT", message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
   ]);
   const parsed = useMemo(() => parseHex(hexInput), [hexInput]);
   const bytes = parsed.ok ? parsed.bytes : [];
@@ -28,8 +33,21 @@ function App() {
     setSelectedFieldOffset(offset);
     addEvent(`已选择字段 ${fieldName(fieldId)}（偏移 0x${offset.toString(16).toUpperCase()}），三视图同步定位`);
   };
-  const addEvent = (message: string, level = "INFO") => {
-    setEvents((old) => [{ time: new Date().toLocaleTimeString(), level, message }, ...old].slice(0, 100));
+  const addEvent = (message: string, level: "INFO" | "WARN" | "ERROR" = "INFO", category: ActivityLog["category"] = "SYSTEM", details: { transactionId?: number; code?: string } = {}) => {
+    const id = nextRecordId;
+    setNextRecordId((value) => value + 1);
+    setEvents((old) => [{ id, time: new Date().toLocaleTimeString(), level, category, message, ...details }, ...old].slice(0, 500));
+  };
+
+  const recordInteraction = (messageType: string, transactionId: number, fieldCount: number) => {
+    const id = nextRecordId;
+    setNextRecordId((value) => value + 1);
+    const time = new Date().toLocaleTimeString();
+    const { outcome, matchedRequestId } = correlateObservation(interactions, messageType, transactionId);
+    if (matchedRequestId !== undefined) setInteractions((old) => old.map((item) => item.id === matchedRequestId ? { ...item, outcome: "RESPONSE_MATCHED" } : item));
+    setInteractions((old) => [{ id, time, messageType, transactionId, fieldCount, outcome, matchedRequestId }, ...old].slice(0, 200));
+    const message = outcome === "RESPONSE_MATCHED" ? `RESPONSE 已匹配请求 #${matchedRequestId}` : outcome === "RESPONSE_UNMATCHED" ? "RESPONSE 未找到当前工作区内的对应请求" : outcome === "REQUEST_PENDING" ? "REQUEST 等待同 Transaction ID 响应" : `${messageType} 独立观察记录`;
+    addEvent(message, outcome === "RESPONSE_UNMATCHED" ? "WARN" : "INFO", "INTERACTION", { transactionId, code: outcome });
   };
 
   const compareWithNative = async () => {
