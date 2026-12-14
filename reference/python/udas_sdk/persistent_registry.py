@@ -174,6 +174,13 @@ class PersistentPackageRegistry(PackageRegistry):
             self._packages[key] = package
             return package
 
+    def list_installed(self, package_id=None):
+        with self._lock:
+            packages = list(self._packages.values())
+            if package_id is not None:
+                packages = [item for item in packages if item.package_id == package_id]
+            return sorted(packages, key=lambda item: (item.package_id, item.package_version))
+
     def activate(self, package_id, package_version):
         with self._lock:
             package = self.get(package_id, package_version)
