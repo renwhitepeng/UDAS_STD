@@ -417,4 +417,35 @@ class ReferenceParityTest {
         assertEquals(0x0305, staleResponse.error!!.code)
     }
 
+    @Test
+    fun thirdCategoryLightingModelUsesUnchangedGenericKotlinClientAndServer() {
+        val modelSchema = readJson("schemas/device-model.schema.json")
+        val model = DeviceModel.fromJson(mapper.writeValueAsString(readJson("examples/device-model-lighting.json")), modelSchema)
+        val brightnessId = "com.example.lighting.brightness"
+        val sceneId = "com.example.lighting.activate_scene"
+        val eventId = "com.example.lighting.state_changed"
+        val server = ResourceServer(
+            model,
+            properties = mapOf(brightnessId to PropertyBinding(
+                read = { mapper.readTree("65") },
+                write = { value, _ -> value }
+            )),
+            operations = mapOf(sceneId to { _, _ -> mapper.readTree("""{"activated":true}""") }),
+            securityContextProvider = { SecurityContext(linkEncrypted = true, principalId = "lighting-user") }
+        )
+        val client = ResourceClient(model)
+        val write = client.buildPropertyWrite(brightnessId, mapper.readTree("80"), 91)
+        val writeResponse = client.decodeResponse(server.handleRequest(write), brightnessId, 91, "write")
+        assertEquals(80, writeResponse.result!!.intValue())
+
+        val invoke = client.buildOperationInvoke(sceneId, mapper.readTree("""{"scene_id":"relax"}"""), 92)
+        val invokeResponse = client.decodeResponse(server.handleRequest(invoke), sceneId, 92, "invoke")
+        assertEquals(true, invokeResponse.result!!.path("activated").booleanValue())
+
+        val eventFrame = server.emitEvent(eventId, mapper.readTree("""{"brightness":80,"color_temperature":3000}"""))
+        val event = client.decodeEvent(eventFrame)
+        assertEquals(80, event.payload.path("brightness").intValue())
+        assertEquals(3000, event.payload.path("color_temperature").intValue())
+    }
+
 }
