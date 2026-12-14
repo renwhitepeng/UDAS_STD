@@ -65,7 +65,11 @@ final class IOSUdasBleFragmentationTests: XCTestCase {
         let receiver = try IOSUdasBleFragmentReassembler(capacity: 1024, timeout: 2)
         XCTAssertNil(try receiver.feed(fragments[0], now: 1))
         XCTAssertTrue(receiver.expire(now: 3.1))
-        XCTAssertNil(try receiver.feed(fragments[0], now: 4))
+        XCTAssertThrowsError(try receiver.feed(fragments[0], now: 4)) { error in
+            XCTAssertEqual(error as? IOSUdasFragmentError, .staleTransferID)
+        }
+        let nextTransfer = try sender.fragment(Data((0..<40).map { UInt8($0 + 1) }), writeValueLimit: 20)
+        XCTAssertNil(try receiver.feed(nextTransfer[0], now: 4.1))
         receiver.reset()
         XCTAssertNil(try receiver.feed(fragments[0], now: 5))
     }
