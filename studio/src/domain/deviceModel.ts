@@ -166,6 +166,21 @@ export function parseDeviceModel(value: unknown): DeviceModelParseResult {
         if (item.reliability !== "best_effort" && !["per_resource", "per_device", "per_stream"].includes(String(item.sequence_scope))) {
           reject("EVENT_SEQUENCE_SCOPE", `${path} 可靠事件必须声明 sequence_scope。`);
         }
+        if (item.reliability === "best_effort") {
+          if (item.sequence_scope !== undefined || item.replay_supported === true ||
+              Number(item.retention_count ?? 0) > 0 || Number(item.retention_ms ?? 0) > 0) {
+            reject("EVENT_BEST_EFFORT", `${path} BEST_EFFORT 不得声明序号作用域、Replay 或正数保留策略。`);
+          }
+        }
+        if (item.reliability === "replayable") {
+          const retained = Number(item.retention_count ?? 0) > 0 || Number(item.retention_ms ?? 0) > 0;
+          if (item.replay_supported !== true || !retained) {
+            reject("EVENT_REPLAY_POLICY", `${path} REPLAYABLE 必须声明 replay_supported=true 和有限正数保留策略。`);
+          }
+        }
+        if (item.reliability === "sequenced" && item.replay_supported === true) {
+          reject("EVENT_SEQUENCE_POLICY", `${path} SEQUENCED 不得声明 replay_supported=true；应使用 REPLAYABLE。`);
+        }
       }
       return item as unknown as DeviceModelResource;
     });
