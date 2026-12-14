@@ -480,3 +480,15 @@ The proposed well-known model resource `org.udas.core.device_model` is a protoco
 The implementation goal is to reuse one transport adapter, codec, model parser and resource client across device categories. A vendor package describes product differences as data; it MUST NOT require a product-specific protocol parser when the existing model can express the behavior.
 
 See [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
+
+
+### 10.1 Optional lifecycle metadata defaults
+
+To keep ordinary device models small, advanced lifecycle metadata is conditional:
+
+- If `request_token_required` is absent, the Operation does not require a cross-retry deduplication token. A vendor sets it to true only when the operation's retry semantics require such deduplication.
+- If `cancellable` is absent, the Operation is not cancellable.
+- A BEST_EFFORT Event does not require `sequence_scope`; SEQUENCED and REPLAYABLE Events MUST declare it.
+- A synchronous Operation does not need an Operation Instance ID. Asynchronous lifecycle tracking is described only when the resource actually exposes it.
+
+The JSON Schema enforces the conditional sequence-scope rule. This keeps advanced reliability and recovery behavior out of the minimum implementation.
