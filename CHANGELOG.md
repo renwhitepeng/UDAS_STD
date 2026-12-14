@@ -1,3 +1,10 @@
+## 2026-12-14 — Python BLE GATT Transport Adapter Reference
+
+- 新增 `BleGattProfile` 与 `BleGattTransportAdapter`：以平台 backend 契约编排 GATT 服务/特征发现、必需属性检查、Protocol Info 主版本校验、实际 ATT MTU 获取、Data Notify 订阅、Control Point Write Request 分片及 Data 通知重组。
+- 新增 fake backend 测试，覆盖缺失特征、版本不兼容、MTU 分片、通知重组、写入失败断连和重组状态清理。
+- 官方 GATT UUID 尚未冻结，故由宿主配置注入；本次不宣称完成 Windows/Android/iOS 原生 BLE 后端或真机互操作。
+- 明确 GATT 写入失败不自动重试，避免非幂等逻辑消息重复执行；Transfer ID 允许使用 0xFFFF 作为重连前最后一个值。
+
 ## 2026-12-14 — Device Discovery、UIP Resolver、多设备 Runtime 与诊断追踪
 
 - 新增 `DeviceDescriptor` / `DeviceDiscovery`：规范化平台扫描适配器提供的可信设备身份与 UDAS Profile/Protocol 事实，并按设备 ID 去重；不伪称 SDK 核心实现原生 BLE 扫描。
