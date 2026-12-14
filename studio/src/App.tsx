@@ -375,11 +375,27 @@ function App() {
         return;
       }
       const resource = activeDeviceModelRef.current?.resources.find((item) => item.resource_id === resourceId);
-      const expectedKind = resource?.kind === "property" ? 1 : resource?.kind === "operation" ? 2 : resource?.kind === "event" ? 3 : 0;
+      const expectedKind = resource?.kind === "property" ? 1 : resource?.kind === "operation" ? 2 : 0;
       const encodedKind = resourceKindField ? Number.parseInt(resourceKindField.valueHex, 16) : 0;
       if (!resource || expectedKind !== encodedKind) {
         addEvent("Raw REQUEST 无法与已加载 Device Model 中的 Resource ID / Kind 对应；为避免绕过资源安全策略，已阻止发送。", "ERROR", "SECURITY", { code: "RAW_RESOURCE_MODEL_REQUIRED" });
         return;
+      }
+      const argumentsField = decodedMessage.message.fields.find((field) => field.fieldId === 4);
+      if (resource.kind === "property" && ((!argumentsField && resource.readable !== true) || (argumentsField && resource.writable !== true))) {
+        addEvent("Raw REQUEST 的 Property Read/Write 权限与 Device Model 声明不匹配。", "ERROR", "SECURITY", { code: "RAW_RESOURCE_ACCESS_DENIED" });
+        return;
+      }
+      if (resource.kind === "operation" && !argumentsField) {
+        addEvent("Operation Invoke 必须携带 Schema-defined ARGUMENTS。", "ERROR", "PROTOCOL", { code: "RAW_OPERATION_ARGUMENTS_MISSING" });
+        return;
+      }
+      if (resource.request_token_required) {
+        const tokenField = decodedMessage.message.fields.find((field) => field.fieldId === 9);
+        if (!tokenField || tokenField.valueHex.split(" ").filter(Boolean).length !== 16) {
+          addEvent("该资源要求 16 字节 REQUEST_TOKEN；Raw REQUEST 已阻止发送。", "ERROR", "SECURITY", { code: "REQUEST_TOKEN_REQUIRED" });
+          return;
+        }
       }
       if (resource.security.link_encryption !== "not_required" ||
           resource.security.link_authentication !== "not_required" ||
