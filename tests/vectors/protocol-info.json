@@ -9,6 +9,6 @@
     {"name": "zero_profile_major", "valid": false, "wire_hex": "0108010000000010"},
     {"name": "zero_message_limit", "valid": false, "wire_hex": "0108010001000000"},
     {"name": "below_base_message_limit", "valid": true, "base_compatible": false, "wire_hex": "0108010001000008"},
-    {"name": "truncated_record", "valid": false, "wire_hex": "0107010001000010"}
+    {"name": "truncated_record", "valid": false, "wire_hex": "01070100010000"}
   ]
 }
