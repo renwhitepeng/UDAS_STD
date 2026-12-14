@@ -17,9 +17,9 @@ VECTORS = json.loads(
 class PlatformSecurityAdapterContractTests(unittest.TestCase):
     def test_shared_vector_registry_is_complete_and_unique(self):
         ids = [item["id"] for item in VECTORS]
-        self.assertEqual(len(ids), 12)
+        self.assertEqual(len(ids), 13)
         self.assertEqual(len(set(ids)), len(ids))
-        self.assertEqual(ids, [f"PSA-{index:03d}" for index in range(1, 13)])
+        self.assertEqual(ids, [f"PSA-{index:03d}" for index in range(1, 14)])
 
     def test_new_connection_has_no_authority_until_bound(self):
         store = SecurityContextStore()
