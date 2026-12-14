@@ -128,9 +128,10 @@ Operation 的进度载荷如有需要，应独立定义 progress_schema；不得
 
 ```json
 {
-  "type": "integer",
-  "minimum": -400,
-  "maximum": 1250,
+  "type": "number",
+  "minimum": -40,
+  "maximum": 125,
+  "multipleOf": 0.1,
   "x-udas-wire-type": "I16",
   "x-udas-scale": 1,
   "x-udas-quantity-kind": "temperature",
