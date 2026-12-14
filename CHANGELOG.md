@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### Python/Kotlin 平台安全适配管理层一致性
+### Python/Kotlin 平台安全适配管理层一致性\n\n- 平台安全适配共享向量由 PSA-001…PSA-012 扩展至 PSA-001…PSA-013，新增凭据撤销发生在主体上下文绑定之前时拒绝迟到快照的竞态场景；Python 与 Kotlin 均校验共享向量注册表。
 
 - Python 参考 SDK 新增 `PlatformSecurityAdapterManager`，并从 `udas_sdk` 对外导出；与 Kotlin 版本采用一致的连接生命周期管理语义。
 - Python 新增自动化测试，覆盖可信快照刷新、来源不可用/异常、断连重连隔离、跨连接主体撤销、所有权/恢复出厂失效，以及断连/凭据撤销与迟到快照的竞态。
@@ -31,7 +31,7 @@
 - 明确加密、链路认证、Bonding、应用 Principal/Role 与 Credential State 必须分别取自本地可信来源；未知状态按未满足处理，禁止从 UDAS 消息或 UI 推断。
 - 规范连接代际、断连/重连、链路安全变化、凭据撤销、所有权变更和恢复出厂的上下文失效与重新绑定顺序。
 - 补充 Android、iOS、嵌入式固件的适配职责，明确移动平台不保证暴露全部底层 SMP 状态；不可观测事实不得伪造为已满足。
-- 增加 12 项平台适配一致性向量，并明确 SecurityContextStore 失效不自动取消已进入 handler 的在途 Operation，危险操作需定义串行化、取消或提交点策略。
+- 增加 13 项平台适配一致性向量，并明确 SecurityContextStore 失效不自动取消已进入 handler 的在途 Operation，危险操作需定义串行化、取消或提交点策略。
 - 新增机器可读平台安全适配器向量 `tests/vectors/platform-security-adapter.json`，覆盖连接、状态变化、代际、撤销、所有权转移、未知状态和在途操作竞态；Python 新增对应参考测试。
 - 当前仅完成平台无关契约与部分 Python 生命周期参考测试；具体 Android/iOS/固件适配器、真实 BLE 安全状态采集和硬件验证仍未完成。
 
