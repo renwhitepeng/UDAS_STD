@@ -88,7 +88,7 @@
           "sensor": {
             "type": "string",
             "maxLength": 64,
-            "x-udas-field-id": 1,
+            "x-udas-member-id": 1,
             "x-udas-wire-type": "UTF8",
             "x-udas-max-bytes": 256
           },
@@ -101,7 +101,7 @@
             "x-udas-scale": 1,
             "x-udas-quantity-kind": "temperature",
             "x-udas-unit": "Cel",
-            "x-udas-field-id": 2
+            "x-udas-member-id": 2
           },
           "threshold": {
             "type": "number",
@@ -112,7 +112,7 @@
             "x-udas-scale": 1,
             "x-udas-quantity-kind": "temperature",
             "x-udas-unit": "Cel",
-            "x-udas-field-id": 3
+            "x-udas-member-id": 3
           }
         },
         "x-udas-wire-type": "NESTED_TLV"
@@ -151,7 +151,7 @@
             "x-udas-scale": 1,
             "x-udas-quantity-kind": "temperature",
             "x-udas-unit": "Cel",
-            "x-udas-field-id": 1
+            "x-udas-member-id": 1
           }
         },
         "x-udas-wire-type": "NESTED_TLV"
