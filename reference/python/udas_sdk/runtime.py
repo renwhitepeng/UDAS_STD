@@ -52,6 +52,7 @@ class DeviceRuntime:
         self.device_id = None
         self.model = None
         self.resource_client = None
+        self.integration_package = None
         self._lock = RLock()
         self._next_transaction_id = 1 if bootstrap_transaction_id == 0xFFFFFFFF else bootstrap_transaction_id + 1
         self._pending = {}
@@ -73,7 +74,7 @@ class DeviceRuntime:
                 # Observability callbacks must not break the protocol runtime.
                 continue
 
-    def connect(self, device_id, *, timeout=10.0):
+    def connect(self, device_id, *, timeout=10.0, integration_package=None):
         with self._lock:
             if self.state != RuntimeState.DISCONNECTED:
                 raise ProtocolError(f"connect is invalid in state {self.state.value}")
@@ -92,9 +93,18 @@ class DeviceRuntime:
                 self.bootstrap_transaction_id,
                 max_logical_message=self.max_logical_message,
             )
+            if integration_package is not None:
+                packaged_model = getattr(integration_package, "device_model", None)
+                if packaged_model is None or not hasattr(packaged_model, "document"):
+                    raise ProtocolError("integration_package must be a validated IntegrationPackage")
+                if packaged_model.document != model.document:
+                    raise ProtocolError(
+                        "connected device Device Model does not exactly match the selected UIP package"
+                    )
             with self._lock:
                 self.model = model
                 self.resource_client = ResourceClient(model)
+                self.integration_package = integration_package
             self._set_state(RuntimeState.READY)
             return model
         except Exception:
@@ -104,6 +114,17 @@ class DeviceRuntime:
                 pass
             self._fail_connection("connect/bootstrap failed")
             raise
+
+    def connect_registered_package(
+        self, device_id, registry, package_id, package_version, *, timeout=10.0
+    ):
+        """Connect only when the device's bootstrapped model matches an installed UIP.
+
+        The registry performs package trust/integrity checks during installation
+        and restoration. This method deliberately does not bypass that policy.
+        """
+        package = registry.get(package_id, package_version)
+        return self.connect(device_id, timeout=timeout, integration_package=package)
 
     @staticmethod
     def resource_client_build_model_read(transaction_id):
@@ -199,6 +220,7 @@ class DeviceRuntime:
             self._pending.clear()
             self.model = None
             self.resource_client = None
+            self.integration_package = None
         for queue in pending:
             queue.put(TransportError(str(reason or "connection closed")))
         if self.security_context_store is not None:
@@ -220,8 +242,9 @@ class DeviceRuntime:
                 self._pending.clear()
                 self.model = None
                 self.resource_client = None
+                self.integration_package = None
             for queue in pending:
-                queue.put(b"")
+                queue.put(TransportError("connection closed by local caller"))
             self._set_state(RuntimeState.DISCONNECTED)
 
     def _require_ready(self):
