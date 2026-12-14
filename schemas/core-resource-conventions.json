@@ -27,7 +27,6 @@
       ]
     },
     {
-      "capability_id": "org.udas.core.device_model",
       "resource_id": "org.udas.core.device_model",
       "kind": "PROPERTY",
       "logical_type": "device_model_document",
