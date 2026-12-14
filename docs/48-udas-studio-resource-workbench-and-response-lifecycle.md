@@ -37,7 +37,7 @@ resourceResponse.ts interprets RESULT_STATUS as:
 
 The parser also exposes RESOURCE_ID, DETAIL, STATE_VERSION, RESULT bytes and the 16-byte OPERATION_INSTANCE_ID when present. It does not invent meanings for error-domain numbers or decode RESULT without the matching resource result_schema.
 
-Studio attaches the response status, resource identifier and Operation Instance ID to the correlated Interaction Timeline record and emits a diagnostic entry. Structural frame validity and semantic RESPONSE validity remain separate observations.
+Studio attaches the response status, resource identifier and Operation Instance ID to the correlated Interaction Timeline record and emits a diagnostic entry. Structural frame validity and semantic RESPONSE validity remain separate observations. Live raw REQUEST observations enter a 10-second provisional response timeout; expiry changes the request to RESULT_UNKNOWN and emits a warning rather than retrying. A subsequent matching RESPONSE is correlated as late, preserving the distinction between timeout and confirmed failure. This default is provisional until a live resource request path can apply each Operation's declared timeout_ms.
 
 ## 4. Operation lifecycle boundary
 
@@ -45,7 +45,7 @@ The current registry defines ACCEPTED as the terminal response to the initial as
 
 Incoming Event decoding is now implemented against the manually loaded Device Model. Both Nested TLV payloads and UTF8_JSON object roots are supported by the value decoder, with required-member and logical range/type checks. The decoder resolves RESOURCE_ID, then applies the Event payload_schema to EVENT_PAYLOAD using Schema-local Nested TLV IDs; it validates required members, unknown Critical/non-critical members, sequence metadata for BEST_EFFORT versus SEQUENCED/REPLAYABLE resources, and optional Operation Instance ID. Decoded payloads and sequence metadata appear in the Interaction Timeline and diagnostic log. This is currently a receive-side semantic decoder only; it does not yet subscribe to resources at the UDAS level or correlate a complete asynchronous operation lifecycle.
 
-The next stage is to correlate asynchronous operation Events by Operation Instance ID, add transaction timeout/reconnect coordination, and build the live send path. No such full lifecycle or live resource request transmission is claimed by this document.
+The next stage is to correlate asynchronous operation Events by Operation Instance ID, replace the provisional global timeout with resource-specific timeout_ms, add reconnect coordination, and build the typed live send path. No such full lifecycle or live resource request transmission is claimed by this document.
 
 ## 5. Validation boundary
 
