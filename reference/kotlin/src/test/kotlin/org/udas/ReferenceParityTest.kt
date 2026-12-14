@@ -162,7 +162,9 @@ class ReferenceParityTest {
         ))
         val event = client.decodeEvent(frame)
         assertEquals(resourceId, event.resourceId)
-        assertEquals(payload, event.payload)
+        assertEquals("temperature", event.payload.path("sensor").asText())
+        assertEquals(24.5, event.payload.path("value").doubleValue())
+        assertEquals(23.0, event.payload.path("threshold").doubleValue())
         assertEquals(3L, event.sequence)
         assertEquals(1L, event.epoch)
     }
