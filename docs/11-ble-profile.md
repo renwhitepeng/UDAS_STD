@@ -60,7 +60,7 @@ Controller 应按以下逻辑执行：
 5. 读取 Protocol Info，验证协议主版本、Profile 版本和最低兼容要求。
 6. 配置 Data 特征的 CCCD，以启用 Notify；如果双方协商使用 Indicate，则按相应配置启用。
 7. 等待平台确认订阅配置成功后，才发送依赖异步响应通道的 UDAS 请求。
-8. 执行 UDAS 会话初始化与能力读取。
+8. 根据 Protocol Info 完成基础兼容性验证；仅当所选 Profile 明确要求时执行最小握手。随后通过通用 REQUEST/RESPONSE 读取 well-known model Property 获取设备模型。
 9. 完成上述步骤后，向上层报告 UDAS Session Ready。
 
 设备端必须允许 Controller 重复执行服务发现和订阅配置。重复配置不得导致设备进入错误状态。
@@ -78,7 +78,7 @@ Protocol Info 是只读特征，用于提供建立会话前所需的最小信息
 - 设备端支持的基础特性标志；
 - 可选的实现/固件兼容信息（不得替代协议版本）。
 
-Protocol Info 不应承载完整能力清单。完整设备能力应通过 UDAS 会话层的标准能力发现流程获取，以避免 GATT 数据库与设备能力模型耦合。
+Protocol Info 不承载完整能力清单。完整设备模型通过通用 REQUEST/RESPONSE 读取 well-known model Property 获取，不使用必需的独立 Capability CONTROL 事务。
 
 字段宽度、字节序、保留位、未知位处理和长度演进规则必须在数据类型与编码章节统一定义，不在本章节各自发明。
 
