@@ -79,7 +79,7 @@ function App() {
           <div className="inspector-grid">
             <section className="panel input-panel">
               <div className="panel-head"><div><strong>Raw HEX Input</strong><small>手动输入 / 粘贴捕获字节</small></div><span className="tag">LOCAL</span></div>
-              <textarea spellCheck={false} value={hexInput} onChange={(e) => setHexInput(e.target.value)} placeholder="例如：01 02 0A FF" />
+              <textarea spellCheck={false} value={hexInput} onChange={(e) => { setHexInput(e.target.value); setSelectedFieldOffset(null); }} placeholder="例如：01 02 0A FF" />
               <div className="input-foot"><span>{parsed.ok ? `${bytes.length} bytes` : "输入无效"}</span><button className="text-button" onClick={() => { setHexInput(""); addEvent("已清空 HEX 输入"); }}>清空</button></div>
               {!parsed.ok && <div className="inline-error">{parsed.error}</div>}
             </section>
