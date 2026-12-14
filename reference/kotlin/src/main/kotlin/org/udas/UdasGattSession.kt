@@ -14,6 +14,8 @@ interface UdasGattIo {
     fun readProtocolInfo(): CompletableFuture<ByteArray>
     fun writeControlPoint(value: ByteArray, withResponse: Boolean): CompletableFuture<Void>
     fun setDataNotificationListener(listener: ((ByteArray) -> Unit)?)
+    /** Completes only after the platform CCCD subscription write is acknowledged. */
+    fun enableDataNotifications(): CompletableFuture<Void> = CompletableFuture.completedFuture(null)
     fun disconnect(): CompletableFuture<Void>
 }
 
@@ -57,40 +59,44 @@ class UdasGattSession(
             return failed(ProtocolException("session is not disconnected"))
         }
         state = UdasSessionState.INITIALIZING
-        return transport.connectAndDiscover().thenCompose { transport.readProtocolInfo() }.thenApply { raw ->
-            try {
-                synchronized(this) {
-                    if (state != UdasSessionState.INITIALIZING) {
-                        runCatching {
-                            transport.setDataNotificationListener(null)
-                            transport.disconnect()
-                        }
-                        throw ProtocolException("session initialization was cancelled by connection shutdown")
-                    }
+        return transport.connectAndDiscover()
+            .thenCompose { transport.readProtocolInfo() }
+            .thenCompose { raw ->
+                try {
                     val info = ProtocolCodec.parseProtocolInfo(raw)
                     if (!info.baseCompatible) throw ProtocolException("Protocol Info is not compatible with the current UDAS BLE Base Profile proposal")
                     val mtu = transport.negotiatedMtu()
                     if (mtu <= 10) throw ProtocolException("negotiated ATT MTU cannot carry a UDAS fragment")
-                    protocolInfo = info
-                    fragmenter = BleFragmenter(mtu, info.maxLogicalMessage)
-                    reassembler = BleFragmentReassembler(info.maxLogicalMessage, reassemblyTimeoutMs)
-                    state = UdasSessionState.READY
-                    transport.setDataNotificationListener { notification -> onDataNotification(notification) }
-                    info
+                    synchronized(this) {
+                        if (state != UdasSessionState.INITIALIZING) {
+                            throw ProtocolException("session initialization was cancelled by connection shutdown")
+                        }
+                        protocolInfo = info
+                        fragmenter = BleFragmenter(mtu, info.maxLogicalMessage)
+                        reassembler = BleFragmentReassembler(info.maxLogicalMessage, reassemblyTimeoutMs)
+                        transport.setDataNotificationListener { notification -> onDataNotification(notification) }
+                    }
+                    transport.enableDataNotifications().thenApply {
+                        synchronized(this) {
+                            if (state != UdasSessionState.INITIALIZING) {
+                                throw CompletionException(ProtocolException("session initialization was cancelled during notification subscription"))
+                            }
+                            state = UdasSessionState.READY
+                        }
+                        info
+                    }
+                } catch (error: Throwable) {
+                    failed<ProtocolInfo>(error)
                 }
-            } catch (error: Throwable) {
-                synchronized(this) {
-                    if (state == UdasSessionState.INITIALIZING) state = UdasSessionState.FAILED
+            }.whenComplete { _, error ->
+                if (error != null) {
+                    synchronized(this) {
+                        if (state == UdasSessionState.INITIALIZING) state = UdasSessionState.FAILED
+                    }
+                    transport.setDataNotificationListener(null)
+                    runCatching { transport.disconnect() }
                 }
-                throw CompletionException(error)
             }
-        }.whenComplete { _, error ->
-            if (error != null) {
-                synchronized(this) {
-                    if (state == UdasSessionState.INITIALIZING) state = UdasSessionState.FAILED
-                }
-            }
-        }
     }
 
     fun send(logicalMessage: ByteArray, withResponse: Boolean = true): CompletableFuture<Void> {
