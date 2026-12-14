@@ -122,12 +122,12 @@ function App() {
     listen<BleNotificationEvent>("udas://ble-notification", (event) => {
       const packet = event.payload;
       const hex = packet.value.map((value) => toHexByte(value)).join(" ");
-      setBlePackets((old) => [{ id: Date.now(), direction: "RX" as const, characteristic: packet.characteristic_uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
+      setBlePackets((old): BlePacket[] => [{ id: Date.now(), direction: "RX" as const, characteristic: packet.characteristic_uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
       const id = Date.now();
-      setEvents((old) => [{ id, time: new Date().toLocaleTimeString(), level: "INFO" as const, category: "TRANSPORT" as const, message: `收到 GATT Notify/Indicate：${packet.value.length} bytes`, code: "GATT_NOTIFICATION_RECEIVED" }, ...old].slice(0, 500));
+      setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "INFO", category: "TRANSPORT", message: `收到 GATT Notify/Indicate：${packet.value.length} bytes`, code: "GATT_NOTIFICATION_RECEIVED" }, ...old].slice(0, 500));
     }).then((stop) => { if (disposed) stop(); else unlisten = stop; }).catch((error) => {
       const id = Date.now();
-      setEvents((old) => [{ id, time: new Date().toLocaleTimeString(), level: "ERROR" as const, category: "TRANSPORT" as const, message: `BLE 通知监听初始化失败：${String(error)}`, code: "GATT_LISTENER_FAILED" }, ...old].slice(0, 500));
+      setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "ERROR", category: "TRANSPORT", message: `BLE 通知监听初始化失败：${String(error)}`, code: "GATT_LISTENER_FAILED" }, ...old].slice(0, 500));
     });
     return () => { disposed = true; unlisten?.(); };
   }, []);
