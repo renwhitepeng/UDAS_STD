@@ -30,6 +30,7 @@ class PersistentPackageRegistry(PackageRegistry):
         self.archive_dir.mkdir(parents=True, exist_ok=True)
         self.database_path = self.storage_dir / "registry.sqlite3"
         self._lock = threading.RLock()
+        self._active = {}
         super().__init__(allow_unsigned=allow_unsigned)
         self._initialize_database()
         self._restore()
