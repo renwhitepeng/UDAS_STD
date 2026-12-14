@@ -302,6 +302,7 @@ class ReferenceParityTest {
             val writes = mutableListOf<Pair<ByteArray, Boolean>>()
             var notificationListener: ((ByteArray) -> Unit)? = null
             var disconnected = false
+            override fun connectAndDiscover(): CompletableFuture<Void> = CompletableFuture<Void>().also { it.complete(null) }
             override fun negotiatedMtu(): Int = 23
             override fun readProtocolInfo(): CompletableFuture<ByteArray> =
                 CompletableFuture.completedFuture("0108010001000010".chunked(2).map { it.toInt(16).toByte() }.toByteArray())
