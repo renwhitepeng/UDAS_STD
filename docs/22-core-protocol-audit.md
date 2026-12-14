@@ -314,3 +314,10 @@ The host still owns BLE SMP state acquisition, application principal authenticat
 ## 17. Protocol Info message-limit compatibility correction — 2026-12-14
 
 A consistency review found the reference SDKs treated the provisional 4096-octet engineering target as a Base Profile compatibility minimum, while the Version Compatibility chapter defines compatibility by `protocol_major` and `profile_major`. This was an unintended freeze of a non-frozen transport target. Python, Kotlin and the host golden-vector validator now determine `base_compatible` from the supported major versions only. `max_logical_message` remains a nonzero per-device advertised transport limit; senders must obey the actual value. The shared Protocol Info vector with a 2048-octet limit is now valid and version-compatible. The 4096-octet target remains provisional and is not a universal minimum until public review and MCU/Android/iOS measurement establish one.
+
+
+## 18. Platform adapter conformance vectors — 2026-12-14
+
+- Added shared machine-readable vectors at `tests/vectors/platform-security-adapter.json` (PSA-001 through PSA-012) for connection establishment, unknown security facts, Bonding, security transitions, reconnect generations, stale callbacks, principal revocation, ownership transfer, remote claims, Event revocation and in-flight Operation races.
+- Added Python reference tests for vector registry integrity, no-authority initial state, invalidate-before-rebind, reconnect generation rejection, principal revocation, owner-transfer invalidation, fail-closed unknown link facts and independent Bonding enforcement.
+- These tests exercise platform-neutral lifecycle/policy primitives; they do not simulate or certify Android/iOS OS security APIs or a physical BLE stack.
