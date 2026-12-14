@@ -35,7 +35,7 @@
 | 0x03 | EVENT | Device → Controller | 0 |
 | 0x04 | CONTROL | 双向 | 基础握手控制使用 0；其他控制操作的关联规则按第 17 章定义，未定义前不得自行假设 |
 
-未知类型不得被误解释为已知类型；具体拒绝或忽略策略由兼容性与错误处理规范统一规定。
+基础 Protocol Major 必须与已验证的 Protocol Info 主版本一致；UDAS 1.x 基础解码器遇到非 1 的 Protocol Major MUST 以 VERSION 错误拒绝，不得尝试按 1.x 结构解释。未知 Message Type 同样不得被误解释为已知类型。
 
 ## 12.3 Transaction ID
 
