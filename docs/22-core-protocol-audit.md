@@ -1,6 +1,6 @@
 # UDAS Core Protocol Audit
 
-> Version: 0.4.0-draft.11  
+> Version: 0.4.0-draft.12  
 > Status: Active engineering audit — not a protocol freeze  
 > Last reviewed: 2026-12-14
 
@@ -169,7 +169,7 @@ A passing CI run is evidence only for the checks executed by that run. It is not
 
 ## 8. CI evidence
 
-GitHub Actions **Run #599** completed successfully for code checkpoint `4927b053df76da201a52af095ae93a190c26fe1d`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49278952020). It passed 18 C smoke tests, 18 protocol golden-vector tests, 25 message vectors, 9 Protocol Info vectors, 5 BLE fragmentation vectors, 66 Python SDK tests and 20 Kotlin tests. Device Model Schema validation covers sensor and lighting models; Python and Kotlin generic Client/Server tests exercise lighting Property, Operation and Event semantics without device-category parsing branches. Kotlin coverage also includes fail-closed security, atomic state-versioned Property snapshot/compare-write, BLE fragment sender/reassembler, Protocol Info negotiation, GATT writes, Notification reassembly and session lifecycle. The standalone Device Model CLI, VES, registry and JSON checks passed. CI does not prove real Android/iOS BLE hardware interoperability.
+GitHub Actions **Run #617** completed successfully for code checkpoint `db52c0677d127f2fefb1c1cf76c615e187eccd74`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49279440944). It passed 18 C smoke tests, 18 protocol golden-vector tests, 25 message vectors, 9 Protocol Info vectors, 5 BLE fragmentation vectors, 74 Python SDK tests and 21 Kotlin tests. Device Model Schema validation covers sensor and lighting models; Python and Kotlin generic Client/Server tests exercise lighting Property, Operation and Event semantics without device-category parsing branches. Kotlin coverage includes fail-closed security, atomic state-versioned Property snapshot/compare-write, BLE fragment sender/reassembler, Controller/GATT Client Session, Device/GATT Server Session, Protocol Info reads, Control Point request reassembly and Data Notification response/Event delivery. The standalone Device Model CLI, VES, registry and JSON checks passed. CI does not prove real Android/iOS BLE hardware interoperability.
 
 ## 9. Change history
 
@@ -277,11 +277,12 @@ A platform-neutral Kotlin/JVM reference core has been added under `reference/kot
 - a fail-closed Kotlin ResourceSecurityPolicy with trusted SecurityContext and bootstrap authorization;
 - state-versioned Property handler contracts using one value/version snapshot and atomic expected-version compare-write;
 - BLE Fragmenter/Reassembler with MTU-aware sending, monotonic Transfer IDs, bounded buffers, timeout, overlap and range checks;
-- a platform-neutral GATT Session that orchestrates connect/discovery, Protocol Info, negotiated MTU, fragment writes, Data notifications and disconnect cleanup;
+- a platform-neutral Controller/GATT Client Session that orchestrates connect/discovery, Protocol Info, negotiated MTU, fragment writes, Data notifications and disconnect cleanup;
+- a connection-scoped Device/GATT Server Session that exposes Protocol Info, reassembles Control Point requests, dispatches to ResourceServer and sends fragmented RESPONSE/Event Data Notifications;
 - parity tests that consume the repository's shared message, Protocol Info, value and fragmentation vectors rather than maintaining duplicate copies;
 - a third-category lighting model that exercises the same generic Client/Server paths as the sensor and climate examples.
 
-The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #577 passes all 19 Kotlin tests, including message, Protocol Info, value and fragmentation vectors, generic Property/Operation/Event client/server behavior across the lighting model, fail-closed security, atomic state-versioned Property semantics, MTU-aware fragment writes, notification reassembly and session lifecycle. The GATT Session depends on a platform adapter interface; concrete Android BluetoothGatt and iOS CoreBluetooth adapters remain open.
+The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #577 passes all 19 Kotlin tests, including message, Protocol Info, value and fragmentation vectors, generic Property/Operation/Event client/server behavior across the lighting model, fail-closed security, atomic state-versioned Property semantics, MTU-aware fragment writes, notification reassembly and session lifecycle. Both GATT Client and Server Sessions depend on platform adapter interfaces; concrete Android BluetoothGatt and iOS CoreBluetooth adapters remain open.
 
 ### Resource security interface
 
