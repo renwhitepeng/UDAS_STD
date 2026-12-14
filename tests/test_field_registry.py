@@ -19,7 +19,7 @@ def main() -> None:
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
     document = DOC_PATH.read_text(encoding="utf-8")
 
-    if registry.get("registry_version") != "0.2.0-draft.3":
+    if registry.get("registry_version") != "0.2.0-draft.4":
         fail("unexpected registry_version")
     if registry.get("control_opcode_encoding") != "U16_LE":
         fail("CONTROL_OPCODE must be U16_LE")
@@ -55,6 +55,21 @@ def main() -> None:
         fail("every CONTROL_OPCODE must declare U16_LE encoding")
     if any(item.get("status") != "proposal" for item in opcodes):
         fail("unfrozen opcodes must be marked proposal")
+
+    opcodes_by_name = {item["name"]: item for item in opcodes}
+    if set(opcodes_by_name) != {"SESSION_HELLO", "SESSION_ACCEPT", "SESSION_REJECT"}:
+        fail("only the three optional session handshake opcodes may remain registered")
+    advanced_names = {
+        "CAPABILITY_READ", "CAPABILITY_DATA", "EVENT_ACK", "EVENT_REPLAY",
+        "OPERATION_STATUS", "FLOW_CONTROL", "SESSION_CLOSE",
+    }
+    if advanced_names.intersection(opcodes_by_name):
+        fail("advanced CONTROL proposals must remain unallocated until separately specified")
+    scoped_fields = {item["field_id"]: item.get("profile_scope") for item in fields}
+    if any(scoped_fields.get(field_id) != "optional_explicit_handshake_only" for field_id in range(16, 23)):
+        fail("CONTROL fields 0x0010-0x0016 must be scoped to optional explicit handshake")
+    if scoped_fields.get(23) != "optional_event_ack_extension_only":
+        fail("EVENT_ACK_SEQUENCE must be scoped to an optional event reliability extension")
 
     for item in opcodes:
         if item["name"] not in document or f"0x{item['value']:04X}" not in document:
