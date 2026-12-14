@@ -41,7 +41,7 @@ Message Type 是消息头中的 U8，不是 CONTROL_OPCODE，也不是 Field ID�
 
 ## 17.3 标准 TLV Field ID 注册表
 
-TLV Type 为 U16 little-endian：bit 15 为 Critical，bits 0–14 为 Field ID。Field ID=0 保留。下表中的 Field ID 不包含 Critical 位。
+TLV Type 为 U16 little-endian：bit 15 为 Critical，bits 0–14 为 Field ID。Field ID=0 和 0x7FFF 保留；所有 TLV 层级（包括 Schema-local Nested TLV）统一使用 1..0x7FFE。下表中的 Field ID 不包含 Critical 位。
 
 | Field ID | 名称 | 允许消息 | Value 编码 | 重复 |
 |---:|---|---|---|---|
@@ -82,7 +82,7 @@ TLV Type 为 U16 little-endian：bit 15 为 Critical，bits 0–14 为 Field ID�
 5. 字段是否必需由对应 Message/Control Opcode 的消息结构定义；“注册表中存在”不代表每条消息都必须携带。
 6. 数值多字节字段使用 little-endian。字符串使用 UTF-8，长度按编码后的 octets 计算。
 7. Nested TLV 必须受最大嵌套深度、最大字段数和总消息长度约束，不得直接传输平台结构体内存布局。
-8. ARGUMENTS/RESULT/EVENT_PAYLOAD 内的 Schema-local member ID 由资源 Schema 定义，不属于本表顶层 Field ID；具体规则见第 20 章。
+8. ARGUMENTS/RESULT/EVENT_PAYLOAD 内的 Schema-local member ID 由资源 Schema 定义，属于局部命名空间，不进入本表顶层注册；但使用相同的 1..0x7FFE 编码范围，0x7FFF 在所有层级均保留。具体规则见第 20 章。
 
 ## 17.4 Resource Kind 注册表
 
