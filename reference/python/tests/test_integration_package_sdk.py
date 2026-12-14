@@ -5,7 +5,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from udas_sdk import IntegrationPackage, PackageRegistry, ProtocolError
+from udas_sdk import (IntegrationPackage, PackageRegistry, PersistentPackageRegistry,\n                      ProtocolError, evaluate_package_compatibility)
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -13,6 +13,7 @@ from build_integration_package import build_package  # noqa: E402
 
 
 def create_package(root: Path, package_version: str = "1.0.0") -> Path:
+    root.mkdir(parents=True, exist_ok=True)
     profile = root / "profile.json"
     defaults = root / "defaults.json"
     compatibility = root / "compatibility.json"
