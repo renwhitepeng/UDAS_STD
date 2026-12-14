@@ -222,7 +222,7 @@ UDAS standardizes the structure and discovery mechanism for capability descripti
 
 Manufacturer-defined capability and resource identifiers MUST use a namespace controlled by that manufacturer and MUST follow UDAS-VES. A manufacturer MUST NOT claim another manufacturer's namespace or redefine a UDAS protocol identifier.
 
-The baseline discovery path returns a complete bounded device model through the standard model Property using ordinary REQUEST/RESPONSE interaction. Receivers MUST validate identifiers, schemas, references, versions and resource limits before exposing a model to applications. Pagination, snapshots and cursors are OPTIONAL and are introduced only when an actual model-size limit prevents a complete bounded response. Fragmentation is a transport accommodation for messages exceeding the negotiated transfer size; it does not create a separate capability-discovery transaction system.
+Every device conforming to the UDAS BLE Base Profile MUST expose the read-only well-known model Property `org.udas.core.device_model`. The baseline discovery path returns a complete bounded device model through this Property using ordinary REQUEST/RESPONSE interaction. Receivers MUST validate identifiers, schemas, references, versions and resource limits before exposing a model to applications. Pagination, snapshots and cursors are OPTIONAL and are introduced only when an actual model-size limit prevents a complete bounded response. Fragmentation is a transport accommodation for messages exceeding the negotiated transfer size; it does not create a separate capability-discovery transaction system.
 
 ## 10. Operation lifecycle, timeout and idempotency
 
