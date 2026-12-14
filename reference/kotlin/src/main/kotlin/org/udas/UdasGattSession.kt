@@ -59,22 +59,33 @@ class UdasGattSession(
         state = UdasSessionState.INITIALIZING
         return transport.connectAndDiscover().thenCompose { transport.readProtocolInfo() }.thenApply { raw ->
             try {
-                val info = ProtocolCodec.parseProtocolInfo(raw)
-                if (!info.baseCompatible) throw ProtocolException("Protocol Info is not compatible with the current UDAS BLE Base Profile proposal")
-                val mtu = transport.negotiatedMtu()
-                if (mtu <= 10) throw ProtocolException("negotiated ATT MTU cannot carry a UDAS fragment")
-                protocolInfo = info
-                fragmenter = BleFragmenter(mtu, info.maxLogicalMessage)
-                reassembler = BleFragmentReassembler(info.maxLogicalMessage, reassemblyTimeoutMs)
-                state = UdasSessionState.READY
-                transport.setDataNotificationListener { notification -> onDataNotification(notification) }
-                info
+                synchronized(this) {
+                    if (state != UdasSessionState.INITIALIZING) {
+                        throw ProtocolException("session initialization was cancelled by connection shutdown")
+                    }
+                    val info = ProtocolCodec.parseProtocolInfo(raw)
+                    if (!info.baseCompatible) throw ProtocolException("Protocol Info is not compatible with the current UDAS BLE Base Profile proposal")
+                    val mtu = transport.negotiatedMtu()
+                    if (mtu <= 10) throw ProtocolException("negotiated ATT MTU cannot carry a UDAS fragment")
+                    protocolInfo = info
+                    fragmenter = BleFragmenter(mtu, info.maxLogicalMessage)
+                    reassembler = BleFragmentReassembler(info.maxLogicalMessage, reassemblyTimeoutMs)
+                    state = UdasSessionState.READY
+                    transport.setDataNotificationListener { notification -> onDataNotification(notification) }
+                    info
+                }
             } catch (error: Throwable) {
-                state = UdasSessionState.FAILED
+                synchronized(this) {
+                    if (state == UdasSessionState.INITIALIZING) state = UdasSessionState.FAILED
+                }
                 throw CompletionException(error)
             }
         }.whenComplete { _, error ->
-            if (error != null) state = UdasSessionState.FAILED
+            if (error != null) {
+                synchronized(this) {
+                    if (state == UdasSessionState.INITIALIZING) state = UdasSessionState.FAILED
+                }
+            }
         }
     }
 
