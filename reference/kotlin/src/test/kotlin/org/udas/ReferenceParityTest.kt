@@ -47,7 +47,7 @@ class ReferenceParityTest {
             val name = vector.path("name").asText()
             val raw = vector.path("wire_hex").asText().chunked(2).map { it.toInt(16).toByte() }.toByteArray()
             if (vector.path("valid").asBoolean()) {
-                val info = assertDoesNotThrow({ ProtocolCodec.parseProtocolInfo(raw) }, name)
+                val info = ProtocolCodec.parseProtocolInfo(raw)
                 assertEquals(vector.path("base_compatible").asBoolean(), info.baseCompatible, name)
             } else {
                 assertThrows(ProtocolException::class.java) { ProtocolCodec.parseProtocolInfo(raw) }
@@ -63,10 +63,10 @@ class ReferenceParityTest {
             val schema = vector.path("schema")
             val value = vector.path("value")
             val allowJson = vector.path("allow_utf8_json").asBoolean(false)
-            val encoded = assertDoesNotThrow({ ValueCodec.encodeValue(schema, value, allowJson) }, name)
+            val encoded = ValueCodec.encodeValue(schema, value, allowJson)
             assertEquals(vector.path("wire_hex").asText(), hex(encoded), name)
-            val decoded = assertDoesNotThrow({ ValueCodec.decodeValue(schema, encoded, allowJson) }, name)
-            val reencoded = assertDoesNotThrow({ ValueCodec.encodeValue(schema, decoded, allowJson) }, name)
+            val decoded = ValueCodec.decodeValue(schema, encoded, allowJson)
+            val reencoded = ValueCodec.encodeValue(schema, decoded, allowJson)
             assertArrayEquals(encoded, reencoded, name)
         }
     }
