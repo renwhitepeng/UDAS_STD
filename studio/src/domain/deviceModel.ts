@@ -51,7 +51,15 @@ function validateValueSchema(schema: unknown, path: string, depth = 0): asserts 
   if (typeof wire !== "string") reject("WIRE_TYPE_MISSING", `${path} 缺少 x-udas-wire-type。`);
 
   if (type === "object") {
-    if (wire !== "NESTED_TLV") reject("WIRE_TYPE_MISMATCH", `${path} object 必须使用 NESTED_TLV。`);
+    if (wire === "UTF8_JSON") {
+      if (!isRecord(schema.properties)) reject("SCHEMA_PROPERTIES", `${path}.properties 必须是对象。`);
+      const required = schema.required;
+      if (required !== undefined && (!Array.isArray(required) || !required.every((item) => typeof item === "string"))) {
+        reject("SCHEMA_REQUIRED", `${path}.required 必须是字符串数组。`);
+      }
+      return;
+    }
+    if (wire !== "NESTED_TLV") reject("WIRE_TYPE_MISMATCH", `${path} object 必须使用 NESTED_TLV 或 UTF8_JSON。`);
     if (!isRecord(schema.properties)) reject("SCHEMA_PROPERTIES", `${path}.properties 必须是对象。`);
     const required = schema.required;
     if (required !== undefined && (!Array.isArray(required) || !required.every((item) => typeof item === "string"))) {
@@ -82,7 +90,7 @@ function validateValueSchema(schema: unknown, path: string, depth = 0): asserts 
 
   if ((type === "boolean" && wire !== "U8") ||
       ((type === "integer" || type === "number") && !NUMERIC_WIRE_TYPES.has(wire)) ||
-      (type === "string" && wire !== "UTF8" && wire !== "UTF8_JSON") ||
+      (type === "string" && wire !== "UTF8") ||
       (type === "null") ||
       (type !== "boolean" && type !== "integer" && type !== "number" && type !== "string" && type !== "bytes")) {
     reject("WIRE_TYPE_MISMATCH", `${path} 的 type 与 x-udas-wire-type 不匹配或暂不支持。`);
