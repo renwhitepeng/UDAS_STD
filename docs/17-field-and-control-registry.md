@@ -1,7 +1,7 @@
 # 17 UDAS 协议标识符与控制操作注册表
 
 **文档标识：** UDAS-IDR  
-**版本：** 0.2.0-draft.1  
+**版本：** 0.2.0-draft.2  
 **状态：** Registry Proposal — Public Review, Not Frozen
 
 本注册表是 UDAS 核心协议标识符的集中分配来源。所有编号在正式冻结前均为提案；实现不得将提案编号宣称为已发布的最终兼容性承诺。
