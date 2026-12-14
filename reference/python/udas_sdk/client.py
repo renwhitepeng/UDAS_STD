@@ -195,8 +195,11 @@ class ResourceClient:
         timestamp = message.fields.get(14)
         operation_instance = message.fields.get(10)
         state_version = message.fields.get(15)
-        if resource.get('reliability') in ('sequenced', 'replayable') and sequence is None:
+        reliability = resource.get('reliability', 'best_effort')
+        if reliability in ('sequenced', 'replayable') and sequence is None:
             raise ProtocolError('sequenced/replayable Event requires EVENT_SEQUENCE')
+        if reliability == 'best_effort' and (epoch is not None or sequence is not None):
+            raise ProtocolError('BEST_EFFORT Event must not carry EVENT_EPOCH or EVENT_SEQUENCE')
         return ResourceEvent(
             resource_id=resource_id,
             payload=payload,
