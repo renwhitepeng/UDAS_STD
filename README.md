@@ -58,6 +58,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [UDAS Integration Package 规范（提案）](docs/31-udas-integration-package-specification.md)
 - [UIP Manifest JSON Schema](schemas/udas-integration-package.schema.json)
 - [UIP Python 验证器](tools/validate_integration_package.py)
+- [UIP Python 打包器](tools/build_integration_package.py)
 - [UIP 验证测试](tests/test_integration_package.py)
 - [平台安全适配器机器可读一致性向量](tests/vectors/platform-security-adapter.json)
 - [厂商硬件互操作测试报告模板](docs/templates/vendor-interoperability-report.md)
@@ -91,3 +92,22 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 ## 参与方式
 
 请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+
+### UIP 本地打包示例
+
+```bash
+python tools/build_integration_package.py \
+  --device-model examples/device-model-sensor.json \
+  --protocol-profile examples/uip/protocol-profile-ble.json \
+  --defaults examples/uip/integration-defaults.json \
+  --compatibility examples/uip/compatibility-sensor.json \
+  --vendor-name "Example Vendor" \
+  --product-name "Environment Sensor" \
+  --model-number "ENV-01" \
+  --output dist/environment-sensor.uip
+
+python tools/validate_integration_package.py dist/environment-sensor.uip
+```
+
+当前输出为 unsigned development package；验证通过不代表发布者身份可信或已完成真机互操作。
