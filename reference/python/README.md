@@ -11,6 +11,7 @@ This is a platform-independent reference implementation of the generic UDAS data
 - Generic Property Read/Write, Operation Invoke, Response correlation and Event decoding
 - Device-side Resource Server dispatch using application-supplied Property/Operation handlers
 - Fail-closed resource security policy for trusted BLE link state and application principal/role checks
+- Platform-neutral connection security manager with generation-guarded trusted snapshot refresh, disconnect/reconnect isolation, principal revocation and owner-transfer/factory-reset invalidation
 
 It deliberately contains no device-category branches. A new device is integrated by supplying its Device Model and vendor resource Schemas; the same parser, Resource Client and Resource Server are reused. State-versioned Property handlers return an atomic value/version snapshot and perform expected-version comparison atomically in the write handler.
 
@@ -122,3 +123,32 @@ For long-lived or reconnecting devices, use one `SecurityContextStore` per BLE c
 - `invalidate_for_ownership_change()` after device ownership transfer.
 
 Do not share one store across unrelated BLE connections. The host must invalidate the store before exposing a replacement connection/session, and must still obtain the underlying link and principal state from trusted platform/application sources.
+
+
+### Platform security lifecycle manager
+
+Use `PlatformSecurityAdapterManager` when the host manages multiple simultaneous BLE connections. Its source is a callable that receives a connection identifier and returns a trusted `SecurityContext`, or `None` when unavailable:
+
+```python
+from udas_sdk import PlatformSecurityAdapterManager, ResourceServer
+
+manager = PlatformSecurityAdapterManager(trusted_context_for_connection)
+store = manager.on_connection_established(connection_id)
+
+device = ResourceServer(
+    model,
+    security_context_provider=manager.provider_for(connection_id),
+    properties=property_handlers,
+    operations=operation_handlers,
+)
+
+# After the local BLE stack or trusted app session reports a security transition:
+manager.on_link_security_changed(connection_id)
+# On disconnect, revoke, ownership transfer or factory reset:
+manager.on_disconnected(connection_id)
+manager.on_credential_revoked(principal_id)
+manager.on_ownership_changed()
+manager.on_factory_reset()
+```
+
+The manager invalidates before reading a new snapshot and generation-guards the bind. Credential revocation advances a manager-wide epoch so a snapshot already being read cannot bind the revoked identity afterward. Update the trusted source's underlying identity/credential state before issuing a later refresh. A missing or throwing source fails closed. Each connection must have its own store/provider; do not share one across peers.
