@@ -4,7 +4,8 @@ import pathlib
 import unittest
 
 from udas_sdk import (
-    DeviceModel, FieldID, MessageType, ProtocolError, ResourceClient,
+    DeviceModel, FieldID, MessageType, OperationAccepted, PropertyBinding,
+    PropertyWriteResult, ProtocolError, ResourceClient, ResourceError, ResourceServer,
     ResultStatus, TLVField, decode_message, decode_value, encode_message,
     encode_value, parse_protocol_info,
 )
@@ -268,6 +269,86 @@ class ResourceClientTests(unittest.TestCase):
                 "com.acme.climate_control.target_temperature", 22.5, 12,
                 expected_state_version=4,
             )
+
+
+class ResourceServerTests(unittest.TestCase):
+    def test_property_read_request_response_round_trip(self):
+        resource_id = "org.udas.property.temperature"
+        client = ResourceClient(SENSOR)
+        server = ResourceServer(SENSOR, properties={
+            resource_id: PropertyBinding(read=lambda: 22.5)
+        })
+        request = client.build_property_read(resource_id, 101)
+        response_frame = server.handle_request(request)
+        response = client.decode_response(response_frame, resource_id, 101, "read")
+        self.assertEqual(response.result, 22.5)
+
+    def test_versioned_property_write_and_state_conflict(self):
+        model_document = copy.deepcopy(CLIMATE.document)
+        resource_id = "com.acme.climate_control.target_temperature"
+        next(item for item in model_document["resources"] if item["resource_id"] == resource_id)["state_versioned"] = True
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        state = {"value": 21.0, "version": 5}
+
+        def write(value, expected_version):
+            if expected_version is not None and expected_version != state["version"]:
+                raise ResourceError(0x03, 0x0305, "STATE_CONFLICT")
+            state["value"] = value
+            state["version"] += 1
+            return PropertyWriteResult(value=state["value"], state_version=state["version"])
+
+        client = ResourceClient(model)
+        server = ResourceServer(model, properties={
+            resource_id: PropertyBinding(
+                read=lambda: state["value"],
+                write=write,
+                get_state_version=lambda: state["version"],
+            )
+        })
+        request = client.build_property_write(resource_id, 22.5, 102, expected_state_version=5)
+        response = client.decode_response(server.handle_request(request), resource_id, 102, "write")
+        self.assertEqual(response.result, 22.5)
+        self.assertEqual(response.state_version, 6)
+
+        stale_request = client.build_property_write(resource_id, 23.0, 103, expected_state_version=5)
+        stale_response = client.decode_response(server.handle_request(stale_request), resource_id, 103, "write")
+        self.assertEqual(stale_response.error.code, 0x0305)
+
+    def test_synchronous_operation_round_trip(self):
+        resource_id = "org.udas.operation.calibrate"
+        client = ResourceClient(SENSOR)
+        server = ResourceServer(SENSOR, operations={
+            resource_id: lambda arguments, token: {}
+        })
+        request = client.build_operation_invoke(
+            resource_id, {"reference_temperature": 22.5}, 104, request_token=b"t" * 16
+        )
+        response = client.decode_response(server.handle_request(request), resource_id, 104, "invoke")
+        self.assertEqual(response.result, {})
+
+    def test_asynchronous_operation_acceptance_round_trip(self):
+        resource_id = "com.acme.climate_control.clean_filter"
+        client = ResourceClient(CLIMATE)
+        server = ResourceServer(CLIMATE, operations={
+            resource_id: lambda arguments, token: OperationAccepted(b"o" * 16)
+        })
+        request = client.build_operation_invoke(
+            resource_id, {"confirm": True}, 105, request_token=b"t" * 16
+        )
+        response = client.decode_response(server.handle_request(request), resource_id, 105, "invoke")
+        self.assertEqual(response.status, ResultStatus.ACCEPTED)
+        self.assertEqual(response.operation_instance_id, b"o" * 16)
+
+    def test_event_emission_round_trip(self):
+        resource_id = "org.udas.event.threshold_alarm"
+        server = ResourceServer(SENSOR)
+        client = ResourceClient(SENSOR)
+        payload = {"sensor": "temperature", "value": 24.5, "threshold": 23.0}
+        frame = server.emit_event(resource_id, payload, sequence=3, epoch=1, state_version=8)
+        event = client.decode_event(frame)
+        self.assertEqual(event.payload, payload)
+        self.assertEqual(event.sequence, 3)
+        self.assertEqual(event.state_version, 8)
 
 
 class ProtocolInfoTests(unittest.TestCase):
