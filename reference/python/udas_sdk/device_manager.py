@@ -22,6 +22,7 @@ class DeviceDescriptor:
     vendor_id: str
     model_id: str
     platform: str
+    model_number: str | None = None
     transport: str
     profile_id: str
     profile_version: str
@@ -52,7 +53,7 @@ class DeviceDescriptor:
         if not isinstance(value, dict):
             raise ProtocolError("discovery result must be a DeviceDescriptor or object")
         allowed = {
-            "device_id", "vendor_id", "model_id", "platform", "transport",
+            "device_id", "vendor_id", "model_id", "model_number", "platform", "transport",
             "profile_id", "profile_version", "protocol_version",
             "firmware_version", "capabilities", "device_type", "display_name", "metadata",
         }
@@ -143,7 +144,12 @@ class PackageResolver:
             product = manifest["product"]
             if manifest["publisher"]["vendor_id"] != descriptor.vendor_id:
                 continue
-            if descriptor.model_id not in product["model_numbers"]:
+            package_identity = package.device_model.identity
+            if package_identity["vendor_id"] != descriptor.vendor_id:
+                continue
+            if package_identity["model_id"] != descriptor.model_id:
+                continue
+            if descriptor.model_number is not None and descriptor.model_number not in product["model_numbers"]:
                 continue
             matches.append(package)
 
