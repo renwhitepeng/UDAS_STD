@@ -37,6 +37,7 @@ int main(void) {
     const uint8_t fragment_reserved_flags[] = {0x05,0x01,0x00,0x0C,0x00,0x00,0x00,0x01,0x01,0x00,0x0C,0x00,0x00};
     const uint8_t fragment_zero_id[] = {0x01,0x00,0x00,0x0C,0x00,0x00,0x00,0x01,0x01,0x00,0x0C,0x00,0x00};
     const uint8_t fragment_jump_id[] = {0x01,0x03,0x00,0x0C,0x00,0x00,0x00,0x01,0x01,0x00,0x0C,0x00,0x00};
+    const uint8_t fragment_end_3[] = {0x02,0x03,0x00,0x0C,0x00,0x06,0x00,0x01,0x00,0x00,0x00,0x00,0x00};
     const uint8_t fragment_id_ffff[] = {0x03,0xFF,0xFF,0x01,0x00,0x00,0x00,0xAA};
     uint8_t reassembly_buffer[64], coverage[8];
     udas_reassembly_t reassembly;
@@ -122,7 +123,9 @@ int main(void) {
     assert(udas_reassembly_feed(&reassembly, fragment_bad_start, sizeof(fragment_bad_start), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
     assert(udas_reassembly_feed(&reassembly, fragment_reserved_flags, sizeof(fragment_reserved_flags), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
     assert(udas_reassembly_feed(&reassembly, fragment_zero_id, sizeof(fragment_zero_id), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
-    assert(udas_reassembly_feed(&reassembly, fragment_jump_id, sizeof(fragment_jump_id), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
+    assert(udas_reassembly_feed(&reassembly, fragment_jump_id, sizeof(fragment_jump_id), 600u, &fragment_complete) == UDAS_OK && fragment_complete == 0);
+    assert(udas_reassembly_feed(&reassembly, fragment_end_3, sizeof(fragment_end_3), 610u, &fragment_complete) == UDAS_OK && fragment_complete == 1);
+    assert(udas_reassembly_feed(&reassembly, fragment_start_1, sizeof(fragment_start_1), 620u, &fragment_complete) == UDAS_ERR_FRAGMENT);
 
     udas_reassembly_reset(&reassembly);
     reassembly.expected_transfer_id = 0xFFFFu;
