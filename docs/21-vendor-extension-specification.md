@@ -434,7 +434,7 @@ This specification does not replace the UDAS Core Protocol. Implementers MUST al
 
 If this document conflicts with a core protocol rule, the core protocol rule governs protocol behavior. This document governs the manufacturer-specific business extension contract within that protocol.
 
-## 17. Machine-readable package and validation
+## 16. Machine-readable package and validation
 
 Manufacturers SHOULD deliver a Vendor Extension Package rather than an unstructured collection of model fragments. The package envelope contains `package_format_version`, `udas_spec_version`, `vendor_namespace`, `package_id`, `package_version` and `device_model`.
 
@@ -453,7 +453,7 @@ A package is conformant only when both JSON Schema validation and semantic valid
 Vendor Extension Package 1.1 requires an explicit `capability_refs` array on every resource. The array MUST contain at least one existing `capability_id`, MUST NOT contain duplicates, and MAY contain multiple capability references when the same resource definition is intentionally shared. A missing or dangling reference makes the package invalid. Resource ID prefix matching is not used to establish ownership.
 
 
-## 18. Standard core conventions and generic integration
+## 17. Standard core conventions and generic integration
 
 UDAS Core MAY define a small number of cross-category resource conventions where the meaning is stable across vendors. Such a convention is not a product-function catalogue and does not make the resource mandatory on every device.
 
@@ -471,7 +471,7 @@ The implementation goal is to reuse one transport adapter, codec, model parser a
 See [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
 
 
-### 18.1 Optional lifecycle metadata defaults
+### 17.1 Optional lifecycle metadata defaults
 
 To keep ordinary device models small, advanced lifecycle metadata is conditional:
 
@@ -482,7 +482,7 @@ To keep ordinary device models small, advanced lifecycle metadata is conditional
 
 The JSON Schema enforces the conditional sequence-scope rule. This keeps advanced reliability and recovery behavior out of the minimum implementation.
 
-## 19. Change history
+## 18. Change history
 
 - 0.2.0: Added a machine-readable Vendor Extension Package format, a semantic validation tool and automated conformance checks. Clarified that resource-to-capability ownership is validated by identifier prefix in this proposal.
 - 0.1.0: Initial public proposal establishing the separation between UDAS technical interoperability mechanisms and manufacturer-defined business capabilities.
