@@ -8,7 +8,7 @@
 - 定义 ARGUMENTS、RESULT、EVENT_PAYLOAD 的 Schema-local 嵌套 TLV 映射，增加对象成员 x-udas-field-id / x-udas-critical 和 ARRAY 编码规则。
 - 新增顶层 Field ID 0x0019 EVENT_PAYLOAD，并同步 C 参考解码器、字段注册表和负向/正向测试。
 - 定义保留 bootstrap Property org.udas.core.device_model 的 UTF8_JSON 载荷方案；模型 4000 octets / 逻辑消息 4096 octets 仍为待硬件验证的工程候选值。
-- UDAS-VES 更新为 0.3.0-draft.3；Vendor Extension Package 格式仍为 1.1。
+- UDAS-VES 更新为 0.3.0-draft.4；对象 Schema 的嵌套成员标识统一命名为 x-udas-member-id，以区别顶层全局 Field ID；Vendor Extension Package 格式仍为 1.1。
 
 ### 厂商资源关联模型升级
 
