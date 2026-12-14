@@ -8,7 +8,7 @@
 
 每个资源必须具有稳定的 resource_id，在设备模型命名空间内唯一。推荐反向域名风格的 UTF-8 标识，例如 org.udas.sensor.temperature。标识大小写敏感，发布后不得改变语义或复用。高频传输可由注册表分配紧凑数值别名，但别名必须映射到规范标识。
 
-每项资源必须定义名称、类别、模型版本、适用设备类别、依赖能力、访问安全级别、对应类别的 Schema 和生命周期状态。Property 使用 value_schema；Operation 使用 input_schema/result_schema（可选 progress_schema）；Event 使用 payload_schema。值类型、范围、单位和精度遵循 [第 20 章](20-value-semantics.md)。厂商私有资源必须使用独立厂商命名空间，不得占用标准命名空间。
+每项资源必须定义名称、类别、模型版本、适用条件、依赖 Capability、访问安全级别、对应类别的 Schema 和生命周期状态。Property 使用 value_schema；Operation 使用 input_schema/result_schema（可选 progress_schema）；Event 使用 payload_schema。值类型、范围、单位和精度遵循 [第 20 章](20-value-semantics.md)。产品业务资源由厂商定义，必须使用其拥有或获授权使用的独立命名空间，不得占用 UDAS 核心协议命名空间。
 
 ## 13.2 Property
 
