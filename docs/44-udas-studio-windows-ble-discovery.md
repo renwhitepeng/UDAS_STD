@@ -8,6 +8,14 @@ The first Windows transport milestone is device discovery only. The Tauri Rust h
 
 The response contains the platform peripheral identifier, Bluetooth address, advertised local name, RSSI, TX power level and advertised service UUIDs when available. The React Devices workspace displays these values and structured scan success/failure events.
 
+## Connection and GATT discovery
+
+The Windows host now exposes `ble_connect(device_id)` and `ble_disconnect(device_id)`. Connect resolves the previously discovered platform peripheral from the adapter, applies a 15-second connection timeout, performs GATT service/characteristic discovery with a 15-second timeout, and stores the connected peripheral in a host-managed registry. If a connection created by this call cannot complete service discovery, the host attempts to disconnect it rather than leaving a partially initialized connection behind.
+
+The Devices workspace shows CONNECTED separately from DISCOVERED and renders each discovered GATT service, primary/secondary flag, characteristic UUID, property flags and descriptor UUIDs. Disconnect is explicit. The registry is in-memory and is not restored across application restarts.
+
+The implementation uses btleplug 0.13.5. Its Peripheral API supports connection, service discovery, characteristic enumeration, reads, writes and notifications; the current milestone has implemented connection and discovery only.
+
 ## Safety and state semantics
 
 - `DISCOVERED` means the OS reported an advertisement; it does not mean connected.
