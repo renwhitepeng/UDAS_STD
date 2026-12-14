@@ -73,6 +73,18 @@ describe("Device Model driven Event decoder", () => {
     expect(missing).toMatchObject({ ok: false, code: "REQUIRED_FIELD" });
   });
 
+  it("decodes signed I64 negative values without unsigned overflow", () => {
+    const resource = eventResource();
+    resource.payload_schema = {
+      type: "object",
+      properties: { value: { type: "integer", "x-udas-member-id": 1, "x-udas-wire-type": "I64" } },
+      required: ["value"],
+      "x-udas-wire-type": "NESTED_TLV"
+    };
+    const result = decodeDeviceEvent(message(tlv(1, Array(8).fill(0xff))), resource);
+    expect(result).toMatchObject({ ok: true, event: { payload: { value: -1 } } });
+  });
+
   it("rejects missing sequence metadata for a sequenced Event", () => {
     expect(decodeDeviceEvent(message(payload(), false), eventResource()))
       .toMatchObject({ ok: false, code: "EVENT_SEQUENCE_MISSING" });
