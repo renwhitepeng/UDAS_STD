@@ -7,9 +7,12 @@ import sys
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_SCHEMA = json.loads((ROOT / "schemas/vendor-extension-package.schema.json").read_text(encoding="utf-8"))
+DEVICE_MODEL_SCHEMA = json.loads((ROOT / "schemas/device-model.schema.json").read_text(encoding="utf-8"))
+SCHEMA_REGISTRY = Registry().with_resource(DEVICE_MODEL_SCHEMA["$id"], Resource.from_contents(DEVICE_MODEL_SCHEMA))
 NAMESPACE_RE = re.compile(r"^[a-z0-9]+(?:\.[a-z0-9_-]+)+$")
 
 
@@ -17,7 +20,7 @@ def validate_package(package):
     errors = []
     Draft202012Validator.check_schema(PACKAGE_SCHEMA)
     errors.extend(f"$.{'.'.join(map(str, e.absolute_path)) or '<root>'}: {e.message}"
-                  for e in Draft202012Validator(PACKAGE_SCHEMA).iter_errors(package))
+                  for e in Draft202012Validator(PACKAGE_SCHEMA, registry=SCHEMA_REGISTRY).iter_errors(package))
     if errors:
         return errors
 
