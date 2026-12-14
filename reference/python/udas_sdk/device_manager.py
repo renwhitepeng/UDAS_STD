@@ -120,7 +120,6 @@ class PackageResolver:
     def __init__(self, registry, *, sdk_version):
         self.registry = registry
         self.sdk_version = sdk_version
-        self.trace = trace
 
     def resolve(self, descriptor: DeviceDescriptor):
         descriptor = DeviceDescriptor.from_mapping(descriptor)
@@ -185,6 +184,7 @@ class RuntimeManager:
         self.runtime_factory = runtime_factory
         self.model_schema = model_schema
         self.sdk_version = sdk_version
+        self.trace = trace
         self._lock = RLock()
         self._runtimes = {}
         self._connecting = set()
