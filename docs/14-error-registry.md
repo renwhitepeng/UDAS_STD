@@ -57,7 +57,7 @@ RESULT_STATUS 为 FAILED 或 UNKNOWN 的线上 RESPONSE 必须包含 error_domai
 
 ## 14.4 重试规则
 
-retryable=true 不意味着立即重试。客户端必须遵守资源幂等性、退避、请求去重 Token 和安全策略。RESULT_UNKNOWN 必须先查询操作实例或执行恢复流程，不得按“肯定未执行”处理。
+错误码表中的默认 retryable 属性是注册表元数据，不是基础 RESPONSE 线缆字段。即使默认可重试，客户端也必须遵守资源幂等性、退避、可选请求去重 Token 和安全策略。RESULT_UNKNOWN 只有在资源声明状态查询/恢复机制时才可查询；否则必须保留未知结果，不得按“肯定未执行”处理。
 
 ## 14.5 承载错误映射
 
