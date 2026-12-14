@@ -194,6 +194,10 @@ All manufacturer schemas MUST follow the UDAS Data Type and Value Semantics spec
 
 At minimum:
 
+- every object Schema property MUST declare a unique schema-local x-udas-field-id (1–0x7FFF) within its parent object;
+- x-udas-critical defaults to true and controls handling of unknown members;
+- object and array values MUST follow the nested TLV and ARRAY encodings in UDAS Value Semantics;
+
 - every field MUST have an explicit logical type;
 - the wire representation MUST be unambiguous;
 - numeric range, precision, resolution and unit MUST be declared where applicable;
