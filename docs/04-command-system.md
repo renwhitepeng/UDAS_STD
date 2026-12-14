@@ -11,7 +11,7 @@ UDAS 不定义设备业务功能目录，也不为温度设置、亮度调节、
 - **Property（属性）**：设备当前可观察的状态或配置值。
 - **Operation（操作）**：控制端请求设备执行的动作。
 - **Event（事件）**：设备主动发布的状态变化、告警或异步执行结果。
-- **Protocol Control（协议控制）**：版本协商、能力读取、流控等协议自身行为。
+- **Protocol Control（协议控制）**：仅用于不能由 Protocol Info 或通用资源交互表达的协议/会话行为；高级机制为可选。
 
 这四类概念不可混用。读取属性不一定是“命令”；异步事件不应伪装成请求响应；协议控制也不应与产品功能混在同一命令命名空间。
 
@@ -27,15 +27,15 @@ UDAS 标准化的是资源如何表达和交互，不标准化资源代表什么
 
 ### Property
 
-必须定义 `value_schema`、单位/量纲、逻辑范围、线上编码、精度/分辨率、默认值语义、readable/writable/observable、更新模式、缓存有效期、状态版本和写入语义（state/configuration/setpoint）。
+必须定义 `value_schema`、`readable`、`writable`、`observable` 和适用的安全策略。单位/量纲、范围、线上编码和精度在 Schema 适用时定义；更新模式、缓存有效期、状态版本、默认值及写入语义仅在确有需要时声明。
 
 ### Operation
 
-必须定义 `input_schema`、`result_schema`、可选 `progress_schema`、执行模式（同步/异步）、前置条件、影响资源/副作用、幂等性、request_token 规则、最大并发、速率限制、超时、取消能力、结果保留期、安全授权和错误码。非幂等操作必须定义重复请求去重策略。
+必须定义 `input_schema`、`result_schema`、执行模式（同步/异步）、幂等性、`timeout_ms` 和适用的安全策略。`progress_schema`、前置条件、影响资源/副作用、`request_token_required`、最大并发、速率限制、取消能力、结果保留期等仅在实际需要时声明。跨重试去重仅在资源明确要求时启用；非幂等操作仍不得被客户端盲目重试。
 
 ### Event
 
-必须定义标识、载荷 Schema、事件序号、触发条件、可靠性等级、去重方式、丢失检测和补取策略。
+必须定义事件标识、载荷 Schema 和触发条件。BEST_EFFORT 为基础交付，不要求序号、事件缓存、确认或补取；只有声明 SEQUENCED/REPLAYABLE 可选扩展时，才定义对应序号和恢复规则。
 
 ## 4.4 标识符与线上编码
 
