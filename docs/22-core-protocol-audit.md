@@ -342,3 +342,12 @@ A consistency review found the reference SDKs treated the provisional 4096-octet
 - Added Kotlin tests for initial unauthorised state, trusted snapshot binding, unavailable/throwing source, disconnect/reconnect isolation, cross-session principal revocation, ownership/factory-reset invalidation, disconnect-vs-late-snapshot race and credential-revocation-vs-unbound-snapshot race.
 - Added a manager-wide revocation epoch. The epoch is checked under the manager lock through binding, preventing an in-flight trusted-source read from restoring a principal revoked before its context was bound.
 - CI validates the Kotlin/JVM coordinator and deterministic tests only. Android BluetoothGatt, iOS CoreBluetooth and embedded BLE/SMP source adapters, OS-specific security evidence and physical-device conformance remain external integration gates.
+
+
+## 21. Python/Kotlin platform security manager parity — 2026-12-14
+
+- Added Python `PlatformSecurityAdapterManager` and exported it from `udas_sdk`, matching the Kotlin manager's connection-scoped store ownership and lifecycle API.
+- Both implementations invalidate before trusted-source refresh, generation-guard binding, keep old providers fail-closed after disconnect, and isolate reconnects with a new store.
+- Both managers advance a manager-wide credential-revocation epoch, closing the race where a trusted source read began before revocation but returned after the principal had not yet been bound.
+- Python tests cover new connection, trusted refresh, missing/throwing source, disconnect/reconnect isolation, cross-connection principal revocation, ownership/factory-reset invalidation, disconnect race and pre-bind revocation race.
+- These are platform-neutral reference implementations. Concrete Android/iOS/firmware state collectors and representative hardware security conformance remain outstanding.
