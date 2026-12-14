@@ -105,14 +105,14 @@ class VendorExtensionPackageTests(unittest.TestCase):
 
     def test_async_operation_does_not_require_cross_retry_token_by_default(self):
         package = copy.deepcopy(PACKAGE)
-        op = package["device_model"]["resources"][2]
+        op = package["device_model"]["resources"][3]
         op["execution"] = "asynchronous"
         op.pop("request_token_required", None)
         self.assertEqual(validate_package(package), [])
 
     def test_best_effort_event_does_not_require_sequence_scope(self):
         package = copy.deepcopy(PACKAGE)
-        event = package["device_model"]["resources"][1]
+        event = package["device_model"]["resources"][2]
         event["reliability"] = "best_effort"
         event.pop("sequence_scope", None)
         event["replay_supported"] = False
@@ -120,7 +120,7 @@ class VendorExtensionPackageTests(unittest.TestCase):
 
     def test_sequenced_event_requires_sequence_scope(self):
         package = copy.deepcopy(PACKAGE)
-        event = package["device_model"]["resources"][1]
+        event = package["device_model"]["resources"][2]
         event["reliability"] = "sequenced"
         event.pop("sequence_scope", None)
         errors = validate_package(package)
