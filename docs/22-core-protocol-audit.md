@@ -221,23 +221,32 @@ This checkpoint records a repository-wide review of the current minimum-profile 
 | Finding | Minimum-profile impact | Current status |
 |---|---|---|
 | CPA-001 — CONTROL correlation and handshake schemas | Does not block the baseline when Protocol Info is sufficient and no handshake is used. A Profile that requires SESSION_HELLO still needs a complete message schema and test vectors. | Conditional/open for explicit-handshake Profiles; not a baseline blocker. |
-| CPA-002 — Message-specific required-field schemas | Basic structural decoder checks exist, but complete REQUEST/RESPONSE/EVENT/CONTROL semantic schemas and required-field validation remain incomplete. | Open; baseline blocker before claiming wire-level interoperability. |
+| CPA-002 — Message-specific required-field schemas | Generic REQUEST/RESPONSE/EVENT/CONTROL field requirements, EVENT_PAYLOAD and nested Schema-local member encoding are now specified; Python golden vectors cover baseline message shapes. | Partially addressed; C codec remains structural and the production SDK still needs schema-aware resource parsing and cross-language vectors. |
 | CPA-003 — Event stream/ACK/replay fields | Not required for BEST_EFFORT baseline events. | Reclassified as optional extension work; not a baseline blocker. |
-| CPA-004 — Capability pagination/snapshot | Not required when the complete model fits in one bounded response. | Reclassified as conditional size-driven extension work; bootstrap resource encoding/bounds remain open. |
+| CPA-004 — Capability pagination/snapshot | Baseline discovery uses org.udas.core.device_model as a read-only Property with UTF8_JSON and a single bounded response; pagination/snapshot are not baseline requirements. | Defined as a proposal; 4000-octet document / 4096-octet message bounds still require hardware and cross-platform validation. |
 | CPA-005 — Fragmentation limits and receiver behavior | Fragmentation is required only when a logical message exceeds one negotiated GATT transfer; the format and final resource limits remain provisional. | Open; baseline transport blocker for messages requiring fragmentation and mandatory before freezing the BLE Profile. |
-| CPA-006 — Error response mapping | Common failure interpretation is required for independent implementations. The current registry does not yet fully define a canonical error envelope, required fields and response rules. | Open; baseline blocker before claiming interoperable error handling. |
+| CPA-006 — Error response mapping | RESPONSE requires RESULT_STATUS; FAILED/UNKNOWN require ERROR_DOMAIN and ERROR_CODE; retryability is registry metadata, not an unregistered wire field. | Baseline error envelope specified and covered by golden vectors; full C/SDK semantic enforcement and cross-vendor error tests remain. |
 | CPA-007 — Resource/capability association | Explicit capability_refs and referential validation are implemented. | Closed for the current schema/validator contract; CI evidence must be kept current. |
-| CPA-008 — Protocol version/header compatibility | Header-length and reserved-field checks exist, but Protocol Info format and major/minor acceptance rules are not yet a complete normative contract. | Open; baseline bootstrap blocker before wire-format freeze. |
+| CPA-008 — Protocol version/header compatibility | Protocol Info v1 is an 8-octet GATT record with format/version fields and max_logical_message; same-major compatibility rules are specified and a C parser plus golden vectors exist. | Wire proposal and reference parser implemented; real GATT Read, Android/iOS parity and final profile freeze remain. |
 | CPA-009 — Machine-readable schemas for all CONTROL opcodes | Advanced opcodes are not baseline requirements and should not be implemented merely because proposal numbers exist. | Reclassified: complete schemas are required only for any optional opcode/profile that is actually standardized; minimal explicit-handshake schema remains conditional/open. |
 
-### 10.3 Remaining cross-document decisions
+### 10.3 Remaining cross-document and implementation decisions
 
-1. Define the exact Protocol Info fields and compatibility acceptance rule, including how the Controller determines the protocol major/profile version without a mandatory handshake.
-2. Define the well-known model Property identifier, exact on-wire value encoding, maximum model size and the error for a model that exceeds the bounded response limit. Do not add pagination until a real device requires it.
-3. Define message-specific required fields and a small canonical RESPONSE error envelope. Keep transport/platform errors local to the SDK rather than fabricating remote Error Responses.
-4. Finish the minimum fragmentation contract: negotiated ATT payload calculation, fragment transfer scope, duplicate/overlap behavior, bounded buffer/timeout and the behavior when the negotiated MTU cannot carry a fragment.
-5. Align the C decoder, golden vectors and schema-aware validation with those exact decisions. The C decoder currently validates structural framing, not complete message semantics.
+1. Validate the Protocol Info v1 8-octet record on real GATT Read implementations and verify Android/iOS parsing parity.
+2. Validate the 4000-octet model document and 4096-octet logical-message limits against representative MCU memory, ATT_MTU and mobile BLE stacks; revise only from measured evidence.
+3. Complete schema-aware SDK parsing for object members, arrays, nested TLV, required fields and unknown Critical/non-critical members. The C reference codec intentionally remains a structural framing decoder.
+4. Finish the BLE fragmentation receiver contract with measured timeout, per-connection/global buffer limits, concurrency and low-MTU behavior. The wire header exists, but resource budgets remain provisional.
+5. Add independent Controller/Device implementations and cross-vendor tests; no document-only or CI-only result substitutes for real hardware interoperability.
 
 ### 10.4 Verification boundary
 
-The changes in this checkpoint are specification alignment, not proof of cross-vendor hardware interoperability. The current schema already tests that basic BEST_EFFORT events can omit sequence_scope and that advanced operation metadata can be omitted. The next verification must run the complete repository CI against the resulting commits and add targeted tests for the normative minimum-profile contract. Android/iOS and physical-device interoperability remain unverified until independently executed and recorded.
+The changes in this checkpoint define a much more complete minimum-profile contract, but they are not proof of cross-vendor hardware interoperability. Automated tests now cover BEST_EFFORT Event without sequence metadata, optional advanced Operation metadata, schema-local member IDs, bounded arrays, generic message layouts, the failed-response envelope, EVENT_PAYLOAD and Protocol Info v1. The C reference codec covers structural messages and Protocol Info decoding; it does not yet parse resource values against a loaded device model. Android/iOS and physical-device interoperability remain unverified until independently executed and recorded.
+
+### 10.5 Minimum-profile implementation checkpoint
+
+- The baseline no longer requires SESSION_HELLO, CAPABILITY_READ/CAPABILITY_DATA, EVENT_ACK/EVENT_REPLAY, OPERATION_STATUS, FLOW_CONTROL or SESSION_CLOSE.
+- The baseline Event delivery class is BEST_EFFORT. Event sequence, epoch, retention and replay are optional declarations.
+- The baseline Operation contract is synchronous/asynchronous execution, input/result Schema, idempotency and timeout. Cross-retry Token, instance tracking, cancellation and retained status are conditional.
+- Device-model discovery is one generic Property Read of org.udas.core.device_model, with UTF8_JSON as the current wire proposal. The bootstrap Property is profile-reserved and is not repeated inside the model it returns.
+- Schema-local member identifiers use x-udas-member-id and are scoped to the parent object Schema; they are not global Field IDs and do not require central allocation.
+
