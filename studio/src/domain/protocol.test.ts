@@ -44,3 +44,25 @@ describe("fieldByteRange", () => {
     expect(fieldByteRange({ offset: 28, length: 0 })).toEqual({ start: 28, endExclusive: 32 });
   });
 });
+
+
+describe("offline Transaction ID correlation", () => {
+  it("matches a RESPONSE to the latest pending REQUEST with the same id", async () => {
+    const { correlateObservation } = await import("./interaction");
+    const history = [
+      { id: 1, messageType: "REQUEST", transactionId: 7, outcome: "REQUEST_PENDING" as const },
+      { id: 2, messageType: "REQUEST", transactionId: 8, outcome: "REQUEST_PENDING" as const },
+      { id: 3, messageType: "REQUEST", transactionId: 7, outcome: "REQUEST_PENDING" as const }
+    ];
+    expect(correlateObservation(history, "RESPONSE", 7)).toEqual({ outcome: "RESPONSE_MATCHED", matchedRequestId: 3 });
+  });
+  it("does not match a response with another Transaction ID", async () => {
+    const { correlateObservation } = await import("./interaction");
+    const history = [{ id: 1, messageType: "REQUEST", transactionId: 7, outcome: "REQUEST_PENDING" as const }];
+    expect(correlateObservation(history, "RESPONSE", 9)).toEqual({ outcome: "RESPONSE_UNMATCHED" });
+  });
+  it("records EVENT independently from request-response correlation", async () => {
+    const { correlateObservation } = await import("./interaction");
+    expect(correlateObservation([], "EVENT", 0)).toEqual({ outcome: "EVENT_OBSERVED" });
+  });
+});
