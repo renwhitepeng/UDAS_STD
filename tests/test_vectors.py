@@ -47,7 +47,9 @@ def parse_message(raw):
     major, msg_type, flags, header_len = raw[0], raw[1], raw[2], raw[3]
     payload_len = int.from_bytes(raw[4:6], 'little')
     txid = int.from_bytes(raw[6:10], 'little')
-    if major == 0 or header_len != 12 or flags != 0 or raw[10:12] != b'\x00\x00':
+    if major != 1:
+        raise ValueError('unsupported protocol major')
+    if header_len != 12 or flags != 0 or raw[10:12] != b'\x00\x00':
         raise ValueError('invalid base header')
     if msg_type not in (1, 2, 3, 4):
         raise ValueError('unknown message type')
