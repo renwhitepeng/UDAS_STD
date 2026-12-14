@@ -182,8 +182,9 @@ def _validate_message_fields(message_type, fields, transaction_id):
     if message_type in (MessageType.REQUEST, MessageType.RESPONSE):
         if transaction_id == 0:
             raise ProtocolError("REQUEST/RESPONSE Transaction ID must be non-zero")
-    elif transaction_id != 0:
-        raise ProtocolError("EVENT/CONTROL Transaction ID must be zero")
+    elif message_type == MessageType.EVENT and transaction_id != 0:
+        raise ProtocolError("EVENT Transaction ID must be zero")
+    # CONTROL correlation is defined by the specific opcode/profile, not globally.
 
     if message_type == MessageType.REQUEST:
         if 2 not in fields or 3 not in fields:
@@ -239,7 +240,9 @@ def decode_message(raw):
     if len(raw) < 12:
         raise ProtocolError("truncated UDAS header")
     major, msg_type, flags, header_len, payload_len, txid, reserved = struct.unpack_from("<BBBBHIH", raw, 0)
-    if major == 0 or header_len != 12 or flags != 0 or reserved != 0:
+    if major != 1:
+        raise ProtocolError("unsupported UDAS Protocol Major")
+    if header_len != 12 or flags != 0 or reserved != 0:
         raise ProtocolError("invalid UDAS base header")
     if len(raw) != header_len + payload_len:
         raise ProtocolError("payload length mismatch")
