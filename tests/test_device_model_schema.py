@@ -49,6 +49,27 @@ class DeviceModelSchemaTests(unittest.TestCase):
         model['resources'][0]['payload_schema'] = {'type': 'object'}
         self.assertTrue(list(self.validator.iter_errors(model)))
 
+    def test_operation_does_not_require_advanced_token_or_cancellation_fields(self):
+        model = copy.deepcopy(MODEL)
+        operation = next(r for r in model['resources'] if r['kind'] == 'operation')
+        operation.pop('request_token_required', None)
+        operation.pop('cancellable', None)
+        self.assertEqual(list(self.validator.iter_errors(model)), [])
+
+    def test_best_effort_event_does_not_require_sequence_scope(self):
+        model = copy.deepcopy(MODEL)
+        event = next(r for r in model['resources'] if r['kind'] == 'event')
+        event['reliability'] = 'best_effort'
+        event.pop('sequence_scope', None)
+        self.assertEqual(list(self.validator.iter_errors(model)), [])
+
+    def test_sequenced_event_requires_sequence_scope(self):
+        model = copy.deepcopy(MODEL)
+        event = next(r for r in model['resources'] if r['kind'] == 'event')
+        event['reliability'] = 'sequenced'
+        event.pop('sequence_scope', None)
+        self.assertTrue(list(self.validator.iter_errors(model)))
+
     def test_temperature_logical_range_and_resolution(self):
         schema = MODEL['resources'][0]['value_schema']
         range_schema = copy.deepcopy(schema)
