@@ -31,11 +31,10 @@
 
 ## 16.4 会话与事务测试
 
-- 正常握手、版本无交集、必需特性不支持；
+- Protocol Info 兼容性通过/拒绝；仅对声明显式握手的 Profile 测试握手成功、版本无交集和拒绝行为；
 - 并发事务达到上限、Transaction ID 冲突和回绕；
 - RECEIVED/ACCEPTED/COMPLETED/FAILED 状态语义；
-- 超时后操作仍完成、结果查询与未知结果处理；
-- request_token 重复、参数不一致、缓存过期和设备重启；
+- 超时后操作仍完成、未知结果处理；仅对声明异步状态查询或 Request Token 去重的资源测试对应查询、重复 Token、参数不一致、缓存过期和设备重启；
 - 断连时未决事务、重连后新会话和旧响应迟到。
 
 ## 16.5 BLE Profile 测试
@@ -44,7 +43,8 @@
 - CCCD 订阅成功、失败、断连后恢复；
 - 默认 ATT_MTU 与协商后的不同 MTU；
 - GATT Write Response 与 UDAS Response 的区分；
-- Notification 丢失/应用未处理、Indication Confirmation；
+- BEST_EFFORT Notification 丢失/应用未处理；仅对声明可靠事件扩展的资源测试序号、ACK/Replay 和恢复；
+- Indication Confirmation；
 - 服务缓存、Service Changed/Database Hash 变化；
 - Android/iOS 不同系统版本、不同芯片和固件组合。
 
