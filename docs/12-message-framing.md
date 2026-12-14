@@ -144,10 +144,10 @@ ARGUMENTS、RESULT 和 EVENT_PAYLOAD 的 Value 均为嵌套 TLV 序列，其成�
 4. Header Length 扩展策略能否被 C、Kotlin/Java、Swift 一致实现。
 5. 4 KiB 逻辑消息评估目标是否适合目标设备类别。
 6. 高频 Property/Event 是否需要更紧凑的专用二进制 Schema。
-7. 分片可靠性应采用应用层 ACK/重传，还是仅对可靠传输场景使用窗口控制。
+7. 基础 Profile 不要求分片级 ACK/重传；只有真实大块传输场景证明有必要时，才定义独立可选可靠传输扩展。
 
 ## 12.11 冻结条件
 
-冻结前至少完成 C 语言 MCU 编解码器、Kotlin/Java 与 Swift 独立解析器、跨语言 golden vectors，以及空负载、最大长度、未知 TLV、截断 TLV、重复字段、未知消息类型、非法头长度、分片乱序/重复/丢失/超时/断连和资源上限测试，并记录 RAM/Flash/CPU 开销。
+冻结前至少完成 C 语言 MCU 编解码器、Python 通用参考 SDK、Kotlin/Java 与 Swift 独立解析器、跨语言 golden vectors，以及空负载、最大长度、未知 TLV、截断 TLV、重复字段、未知消息类型、非法头长度、分片乱序/重复/丢失/超时/断连和资源上限测试，并记录 RAM/Flash/CPU 开销。
 
 在上述验证完成前，本章保持 Proposal 状态。
