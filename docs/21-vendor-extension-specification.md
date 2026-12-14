@@ -475,7 +475,7 @@ See [UDAS Generic Access Architecture Decision](24-generic-access-architecture-d
 
 To keep ordinary device models small, advanced lifecycle metadata is conditional:
 
-- If `request_token_required` is absent, the Operation does not require a cross-retry deduplication token. A vendor sets it to true only when the operation's retry semantics require such deduplication.
+- If `request_token_required` is absent or false, the Operation does not use REQUEST_TOKEN and a Controller MUST NOT send one. A vendor sets it to true only when the operation's retry semantics require cross-retry deduplication; the Device then requires a 16-octet token and defines its scope, retention and duplicate behavior.
 - If `cancellable` is absent, the Operation is not cancellable.
 - A BEST_EFFORT Event does not require `sequence_scope`; SEQUENCED and REPLAYABLE Events MUST declare it.
 - A synchronous Operation does not need an Operation Instance ID. Asynchronous lifecycle tracking is described only when the resource actually exposes it.
