@@ -157,7 +157,7 @@ SDK 不应内置按摩眼仪、按摩椅、护颈、云肩等产品型号分支�
 当前仓库已包含可执行的通用参考实现：
 
 - C：12-octet 消息头/TLV 结构解码、Protocol Info v1 解析、调用方提供缓冲区的 BLE 分片重组。
-- Python：Protocol Info 解析、Device Model JSON/Schema 加载、Capability/Resource 索引、Schema 驱动的标量/对象/数组/嵌套 TLV 编解码、通用 Property/Operation/Event Resource Client。
+- Python：Protocol Info 解析、Device Model bootstrap RESPONSE/JSON/Schema 加载、Capability/Resource 索引、Schema 驱动的标量/对象/数组/嵌套 TLV 编解码、通用 Property/Operation/Event Resource Client；值编码黄金向量覆盖基础数据类型和容器。
 - Device Model bootstrap：Python SDK 可从普通 Property Read 的 RESPONSE RESULT 中解析 UTF8_JSON 设备模型，并执行 4000-octet 文档与 4096-octet 逻辑消息上限检查。
 - 自动化验证已使用传感器模型和空调厂商扩展模型通过同一 Resource Client；不包含品类专用解析分支。
 
