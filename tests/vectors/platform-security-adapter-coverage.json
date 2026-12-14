@@ -1,0 +1,487 @@
+{
+  "format": "UDAS-PSA-CONFORMANCE-COVERAGE",
+  "version": "0.1.0-draft.1",
+  "description": "Evidence index for the shared PSA vectors. This manifest validates that evidence references exist; it does not itself execute tests or claim full platform conformance.",
+  "vector_ids": [
+    "PSA-001",
+    "PSA-002",
+    "PSA-003",
+    "PSA-004",
+    "PSA-005",
+    "PSA-006",
+    "PSA-007",
+    "PSA-008",
+    "PSA-009",
+    "PSA-010",
+    "PSA-011",
+    "PSA-012",
+    "PSA-013"
+  ],
+  "platforms": {
+    "python": {
+      "PSA-001": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/python/tests/test_platform_security_adapter.py",
+          "needle": "def test_new_connection_and_trusted_refresh"
+        }
+      },
+      "PSA-002": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/python/tests/test_platform_security_adapter.py",
+          "needle": "def test_required_unavailable_link_fact_fails_closed"
+        }
+      },
+      "PSA-003": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/python/tests/test_platform_security_adapter.py",
+          "needle": "def test_bonding_is_independent_from_encryption_and_authentication"
+        }
+      },
+      "PSA-004": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/python/tests/test_platform_security_adapter.py",
+          "needle": "def test_security_change_invalidates_before_rebinding"
+        }
+      },
+      "PSA-005": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/python/tests/test_platform_security_adapter.py",
+          "needle": "def test_disconnect_reconnect_rejects_old_context_generation"
+        }
+      },
+      "PSA-006": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/python/tests/test_platform_security_adapter.py",
+          "needle": "def test_disconnect_reconnect_rejects_old_context_generation"
+        }
+      },
+      "PSA-007": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/python/tests/test_platform_security_adapter.py",
+          "needle": "def test_principal_revocation_invalidates_matching_connections"
+        }
+      },
+      "PSA-008": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/python/tests/test_platform_security_adapter.py",
+          "needle": "def test_ownership_change_and_factory_reset_reject_in_flight_snapshots"
+        }
+      },
+      "PSA-009": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/python/tests/test_platform_security_adapter.py",
+          "needle": "def test_required_unavailable_link_fact_fails_closed"
+        }
+      },
+      "PSA-010": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/27-platform-security-adapter-contract.md",
+          "needle": "remote"
+        }
+      },
+      "PSA-011": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/27-platform-security-adapter-contract.md",
+          "needle": "Event"
+        }
+      },
+      "PSA-012": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/27-platform-security-adapter-contract.md",
+          "needle": "commit"
+        }
+      },
+      "PSA-013": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/python/tests/test_platform_security_adapter.py",
+          "needle": "def test_revocation_wins_before_principal_snapshot_is_bound"
+        }
+      }
+    },
+    "kotlin": {
+      "PSA-001": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/kotlin/src/test/kotlin/org/udas/PlatformSecurityAdapterManagerTest.kt",
+          "needle": "fun newConnectionStartsUnauthorisedAndRefreshBindsTrustedSnapshot"
+        }
+      },
+      "PSA-002": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/26-security-implementation-contract.md",
+          "needle": "authentication"
+        }
+      },
+      "PSA-003": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/26-security-implementation-contract.md",
+          "needle": "bonding"
+        }
+      },
+      "PSA-004": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/kotlin/src/test/kotlin/org/udas/PlatformSecurityAdapterManagerTest.kt",
+          "needle": "fun newConnectionStartsUnauthorisedAndRefreshBindsTrustedSnapshot"
+        }
+      },
+      "PSA-005": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/kotlin/src/test/kotlin/org/udas/PlatformSecurityAdapterManagerTest.kt",
+          "needle": "fun disconnectInvalidatesOldProviderAndReconnectGetsNewStore"
+        }
+      },
+      "PSA-006": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/kotlin/src/test/kotlin/org/udas/SecurityContextStoreTest.kt",
+          "needle": "fun connectionInvalidationReconnectAndGenerationGuard"
+        }
+      },
+      "PSA-007": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/kotlin/src/test/kotlin/org/udas/PlatformSecurityAdapterManagerTest.kt",
+          "needle": "fun credentialRevocationInvalidatesMatchingPrincipalAcrossConnections"
+        }
+      },
+      "PSA-008": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/kotlin/src/test/kotlin/org/udas/PlatformSecurityAdapterManagerTest.kt",
+          "needle": "fun ownershipChangeAndFactoryResetRejectInFlightSnapshots"
+        }
+      },
+      "PSA-009": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/27-platform-security-adapter-contract.md",
+          "needle": "fail closed"
+        }
+      },
+      "PSA-010": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/27-platform-security-adapter-contract.md",
+          "needle": "remote"
+        }
+      },
+      "PSA-011": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/26-security-implementation-contract.md",
+          "needle": "Event"
+        }
+      },
+      "PSA-012": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/27-platform-security-adapter-contract.md",
+          "needle": "commit"
+        }
+      },
+      "PSA-013": {
+        "status": "automated",
+        "evidence": {
+          "path": "reference/kotlin/src/test/kotlin/org/udas/PlatformSecurityAdapterManagerTest.kt",
+          "needle": "fun credentialRevocationWinsAgainstInFlightSnapshotBeforePrincipalIsBound"
+        }
+      }
+    },
+    "android": {
+      "PSA-001": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/android/src/test/kotlin/org/udas/android/AndroidPlatformSecuritySourceTest.kt",
+          "needle": "fun missingConnectionReturnsNoSecuritySnapshot"
+        }
+      },
+      "PSA-002": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/android/src/test/kotlin/org/udas/android/AndroidPlatformSecuritySourceTest.kt",
+          "needle": "fun missingLinkEvidenceAndPrincipalFailClosedButBondingIsReadLocally"
+        }
+      },
+      "PSA-003": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/android/src/test/kotlin/org/udas/android/AndroidPlatformSecuritySourceTest.kt",
+          "needle": "fun missingLinkEvidenceAndPrincipalFailClosedButBondingIsReadLocally"
+        }
+      },
+      "PSA-004": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/android/src/test/kotlin/org/udas/android/AndroidPlatformSecuritySourceTest.kt",
+          "needle": "fun lifecycleBridgeRefreshesRevokesAndDisconnects"
+        }
+      },
+      "PSA-005": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/android/src/test/kotlin/org/udas/android/AndroidPlatformSecuritySourceTest.kt",
+          "needle": "fun lifecycleBridgeRefreshesRevokesAndDisconnects"
+        }
+      },
+      "PSA-006": {
+        "status": "shared_core",
+        "evidence": {
+          "path": "reference/kotlin/src/test/kotlin/org/udas/SecurityContextStoreTest.kt",
+          "needle": "fun connectionInvalidationReconnectAndGenerationGuard"
+        }
+      },
+      "PSA-007": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/android/src/test/kotlin/org/udas/android/AndroidPlatformSecuritySourceTest.kt",
+          "needle": "fun lifecycleBridgeRefreshesRevokesAndDisconnects"
+        }
+      },
+      "PSA-008": {
+        "status": "shared_core",
+        "evidence": {
+          "path": "reference/kotlin/src/test/kotlin/org/udas/PlatformSecurityAdapterManagerTest.kt",
+          "needle": "fun ownershipChangeAndFactoryResetRejectInFlightSnapshots"
+        }
+      },
+      "PSA-009": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/android/src/test/kotlin/org/udas/android/AndroidPlatformSecuritySourceTest.kt",
+          "needle": "fun missingLinkEvidenceAndPrincipalFailClosedButBondingIsReadLocally"
+        }
+      },
+      "PSA-010": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/27-platform-security-adapter-contract.md",
+          "needle": "remote"
+        }
+      },
+      "PSA-011": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/26-security-implementation-contract.md",
+          "needle": "Event"
+        }
+      },
+      "PSA-012": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/27-platform-security-adapter-contract.md",
+          "needle": "commit"
+        }
+      },
+      "PSA-013": {
+        "status": "shared_core",
+        "evidence": {
+          "path": "reference/kotlin/src/test/kotlin/org/udas/PlatformSecurityAdapterManagerTest.kt",
+          "needle": "fun credentialRevocationWinsAgainstInFlightSnapshotBeforePrincipalIsBound"
+        }
+      }
+    },
+    "ios": {
+      "PSA-001": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/ios/Tests/UDASIOSAdapterTests/IOSPlatformSecuritySourceTests.swift",
+          "needle": "func testMissingConnectionHasNoSnapshot"
+        }
+      },
+      "PSA-002": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/ios/Tests/UDASIOSAdapterTests/IOSPlatformSecuritySourceTests.swift",
+          "needle": "func testMissingLinkEvidenceFailsClosedAndBondingIsNeverInferred"
+        }
+      },
+      "PSA-003": {
+        "status": "platform_limited",
+        "evidence": {
+          "path": "reference/ios/README.md",
+          "needle": "normalized bonded value is always false"
+        }
+      },
+      "PSA-004": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/ios/Tests/UDASIOSAdapterTests/IOSPlatformSecuritySourceTests.swift",
+          "needle": "func testLifecycleManagerRefreshesAndInvalidatesOnDisconnect"
+        }
+      },
+      "PSA-005": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/ios/Tests/UDASIOSAdapterTests/IOSPlatformSecuritySourceTests.swift",
+          "needle": "func testLifecycleManagerRefreshesAndInvalidatesOnDisconnect"
+        }
+      },
+      "PSA-006": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/ios/Tests/UDASIOSAdapterTests/IOSPlatformSecuritySourceTests.swift",
+          "needle": "func testStoreRejectsStaleGenerationBind"
+        }
+      },
+      "PSA-007": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/ios/Tests/UDASIOSAdapterTests/IOSPlatformSecuritySourceTests.swift",
+          "needle": "func testLifecycleManagerRefreshesAndInvalidatesOnDisconnect"
+        }
+      },
+      "PSA-008": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/ios/Tests/UDASIOSAdapterTests/IOSPlatformSecuritySourceTests.swift",
+          "needle": "func testOwnershipChangeAndFactoryResetWinAgainstInFlightSnapshotRead"
+        }
+      },
+      "PSA-009": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/ios/Tests/UDASIOSAdapterTests/IOSPlatformSecuritySourceTests.swift",
+          "needle": "func testMissingLinkEvidenceFailsClosedAndBondingIsNeverInferred"
+        }
+      },
+      "PSA-010": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/27-platform-security-adapter-contract.md",
+          "needle": "remote"
+        }
+      },
+      "PSA-011": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/26-security-implementation-contract.md",
+          "needle": "Event"
+        }
+      },
+      "PSA-012": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/27-platform-security-adapter-contract.md",
+          "needle": "commit"
+        }
+      },
+      "PSA-013": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/ios/Tests/UDASIOSAdapterTests/IOSPlatformSecuritySourceTests.swift",
+          "needle": "func testCredentialRevocationWinsAgainstInFlightSnapshotRead"
+        }
+      }
+    },
+    "c_firmware": {
+      "PSA-001": {
+        "status": "out_of_scope",
+        "evidence": {
+          "path": "reference/c/README.md",
+          "needle": "does not implement"
+        }
+      },
+      "PSA-002": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/c/tests/test_platform_security.c",
+          "needle": "snapshot.link_authenticated=false"
+        }
+      },
+      "PSA-003": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/c/tests/test_platform_security.c",
+          "needle": "snapshot.bonded=false"
+        }
+      },
+      "PSA-004": {
+        "status": "out_of_scope",
+        "evidence": {
+          "path": "reference/c/README.md",
+          "needle": "does not implement"
+        }
+      },
+      "PSA-005": {
+        "status": "out_of_scope",
+        "evidence": {
+          "path": "reference/c/README.md",
+          "needle": "does not implement"
+        }
+      },
+      "PSA-006": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/c/tests/test_platform_security.c",
+          "needle": "f.generation++"
+        }
+      },
+      "PSA-007": {
+        "status": "out_of_scope",
+        "evidence": {
+          "path": "reference/c/README.md",
+          "needle": "does not implement"
+        }
+      },
+      "PSA-008": {
+        "status": "out_of_scope",
+        "evidence": {
+          "path": "reference/c/README.md",
+          "needle": "does not implement"
+        }
+      },
+      "PSA-009": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/c/tests/test_platform_security.c",
+          "needle": "f.fail_read=true"
+        }
+      },
+      "PSA-010": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/27-platform-security-adapter-contract.md",
+          "needle": "remote"
+        }
+      },
+      "PSA-011": {
+        "status": "host_contract",
+        "evidence": {
+          "path": "docs/26-security-implementation-contract.md",
+          "needle": "Event"
+        }
+      },
+      "PSA-012": {
+        "status": "source_only",
+        "evidence": {
+          "path": "reference/c/tests/test_platform_security.c",
+          "needle": "generation_current"
+        }
+      },
+      "PSA-013": {
+        "status": "out_of_scope",
+        "evidence": {
+          "path": "reference/c/README.md",
+          "needle": "does not implement"
+        }
+      }
+    }
+  }
+}
