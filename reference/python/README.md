@@ -114,7 +114,7 @@ The host must replace the illustrative `ble_link`, `app_session` and `vendor_pol
 
 ### Connection-scoped context lifecycle
 
-For long-lived or reconnecting devices, use one `SecurityContextStore` per BLE connection as the `security_context_provider`. It is thread-safe and supports:
+For long-lived or reconnecting devices, use one `SecurityContextStore` per BLE connection and pass `store.as_provider()` as the `security_context_provider`. The store's direct callable form returns `None` when empty; `as_provider()` instead returns an all-false `SecurityContext`, matching the Kotlin `asProvider()` behavior. It is thread-safe and supports:
 
 - `invalidate()` on disconnect or transport ownership change;
 - `bind(context, expected_generation=...)` when a newly authenticated connection is ready;
