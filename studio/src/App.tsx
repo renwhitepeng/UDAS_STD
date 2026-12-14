@@ -40,6 +40,7 @@ function App() {
   const reassemblerRef = useRef(new UdasBleReassembler(0xffff));
   const txTransferIdRef = useRef(1);
   const dataUuidRef = useRef("");
+  const connectedDeviceRef = useRef<string | null>(null);
   const sessionRef = useRef<UdasSessionSnapshot>({ state: "DISCONNECTED" });
   const maxLogicalMessageRef = useRef(0);
   const [udasControlUuid, setUdasControlUuid] = useState("");
@@ -54,6 +55,7 @@ function App() {
     { id: 2, time: "刚刚", level: "WARN", category: "TRANSPORT", message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
   ]);
   dataUuidRef.current = udasDataUuid;
+  connectedDeviceRef.current = bleConnectedDeviceId;
   sessionRef.current = udasSession;
   maxLogicalMessageRef.current = udasSession.protocolInfo?.maxLogicalMessage ?? 0;
   const parsed = useMemo(() => parseHex(hexInput), [hexInput]);
@@ -165,7 +167,8 @@ function App() {
       setBlePackets((old): BlePacket[] => [{ id: Date.now(), direction: "RX" as const, characteristic: packet.characteristic_uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
       const id = Date.now();
       setEvents((old): ActivityLog[] => [{ id, time: new Date().toLocaleTimeString(), level: "INFO", category: "TRANSPORT", message: "收到 GATT Notify/Indicate：" + packet.value.length + " bytes", code: "GATT_NOTIFICATION_RECEIVED" }, ...old].slice(0, 500));
-      if (packet.characteristic_uuid.toLowerCase() === dataUuidRef.current.toLowerCase() &&
+      if (packet.device_id === connectedDeviceRef.current &&
+          packet.characteristic_uuid.toLowerCase() === dataUuidRef.current.toLowerCase() &&
           (sessionRef.current.state === "PROFILE_READY" || sessionRef.current.state === "SESSION_READY")) {
         const result = reassemblerRef.current.feed(packet.value, Date.now());
         if (!result.ok) {
@@ -337,6 +340,7 @@ function App() {
         return;
       }
       addEvent(`Protocol Info 兼容：Protocol ${decoded.value.protocolMajor}.${decoded.value.protocolMinor} / BLE Profile ${decoded.value.profileMajor}.${decoded.value.profileMinor}，最大逻辑消息 ${decoded.value.maxLogicalMessage} bytes`, "INFO", "PROTOCOL", { code: "UDAS_PROTOCOL_INFO_VALID" });
+      reassemblerRef.current = new UdasBleReassembler(decoded.value.maxLogicalMessage);
       await invoke("ble_gatt_subscribe", { deviceId: bleConnectedDeviceId, characteristicUuid: udasDataUuid });
       setSubscribedGattUuids((old) => old.includes(udasDataUuid) ? old : [...old, udasDataUuid]);
       const ready = markUdasDataChannelSubscribed(profileReady);
