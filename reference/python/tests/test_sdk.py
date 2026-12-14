@@ -185,10 +185,12 @@ class ResourceClientTests(unittest.TestCase):
         frame = encode_message(MessageType.RESPONSE, 7, [
             TLVField(FieldID.RESULT_STATUS, b"\x03"),
             TLVField(FieldID.RESULT, encode_value(schema, 22.5)),
+            TLVField(FieldID.STATE_VERSION, b'\\x07\\x00\\x00\\x00'),
         ])
         response = self.sensor_client.decode_response(frame, resource_id, 7, "read")
         self.assertEqual(response.status, ResultStatus.COMPLETED)
         self.assertEqual(response.result, 22.5)
+        self.assertEqual(response.state_version, 7)
 
     def test_synchronous_operation_result_decodes_by_model(self):
         resource_id = "org.udas.operation.calibrate"
@@ -238,6 +240,14 @@ class ResourceClientTests(unittest.TestCase):
         event = self.sensor_client.decode_event(frame)
         self.assertEqual(event.resource_id, resource_id)
         self.assertEqual(event.payload, payload)
+        self.assertEqual(event.state_version, 9)
+
+    def test_state_version_precondition_requires_opt_in_resource(self):
+        with self.assertRaises(ProtocolError):
+            self.climate_client.build_property_write(
+                "com.acme.climate_control.target_temperature", 22.5, 12,
+                expected_state_version=4,
+            )
 
 
 class ProtocolInfoTests(unittest.TestCase):
