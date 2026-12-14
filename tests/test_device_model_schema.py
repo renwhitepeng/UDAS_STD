@@ -108,5 +108,17 @@ class DeviceModelSchemaTests(unittest.TestCase):
         }
         self.assertEqual(validate_wire_schema(schema), [])
 
+
+    def test_array_wire_schema_requires_bounded_item_count(self):
+        schema = {
+            "type": "array",
+            "x-udas-wire-type": "ARRAY",
+            "maxItems": 8,
+            "items": {"type": "integer", "x-udas-wire-type": "U16"}
+        }
+        self.assertEqual(validate_wire_schema(schema), [])
+        schema.pop("maxItems")
+        self.assertTrue(any("finite non-negative maxItems" in e for e in validate_wire_schema(schema)))
+
 if __name__ == '__main__':
     unittest.main()
