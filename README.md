@@ -37,6 +37,7 @@ UDAS_STD 定义设备与软件平台之间可互操作的通信承载映射、�
 - [标准字段与控制操作注册表](docs/17-field-and-control-registry.md)
 - [机器可读字段注册表](schemas/field-registry.json)
 - [跨平台 SDK 接口契约](docs/18-sdk-interface-contract.md)
+- [BLE 分片与重组提案](docs/19-ble-fragmentation.md)
 - [机器可读 Schema](schemas/)
 - [C 参考编解码器](reference/c/README.md)
 - [规范变更记录](CHANGELOG.md)
