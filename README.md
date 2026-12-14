@@ -64,6 +64,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [Python 通用参考 SDK](reference/python/README.md)
 - [Kotlin 独立参考实现](reference/kotlin/README.md)
 - [Android BLE 安全适配器](reference/android/README.md)
+- [iOS CoreBluetooth 安全适配器](reference/ios/README.md)
 - [规范变更记录](CHANGELOG.md)
 - [贡献与变更流程](CONTRIBUTING.md)
 
