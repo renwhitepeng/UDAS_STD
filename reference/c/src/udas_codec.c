@@ -225,7 +225,7 @@ udas_status_t udas_reassembly_feed(udas_reassembly_t *ctx, const uint8_t *fragme
     }
 
     if (ctx->active == 0u) {
-        if (ctx->sequence_initialized != 0u && (ctx->expected_transfer_id == 0u || transfer_id != ctx->expected_transfer_id))
+        if (ctx->sequence_initialized != 0u && (ctx->expected_transfer_id == 0u || transfer_id < ctx->expected_transfer_id))
             return UDAS_ERR_FRAGMENT;
         ctx->active = 1u;
         ctx->active_transfer_id = transfer_id;
