@@ -158,8 +158,8 @@ SDK 不应内置按摩眼仪、按摩椅、护颈、云肩等产品型号分支�
 本决策确定架构方向和基础/可选分类，但不宣称以下项目已经冻结或完成硬件互操作：
 
 - BLE Service/Characteristic UUID 的正式分配；
-- Protocol Info 和会话握手的最终字节布局；
-- 设备模型 Property 的最终线缆编码及最大尺寸；
+- Protocol Info 的最终字节布局和版本兼容判定规则；
+- 已提出 UTF8_JSON 的设备模型 Property 4000/4096 octets 上限及其 MCU/Android/iOS 验证；
 - 所有消息的完整必需字段与错误响应 Schema；
 - 分片参数的目标 MCU/手机实测；
 - 两种独立控制端和设备端的真实互操作验证。
