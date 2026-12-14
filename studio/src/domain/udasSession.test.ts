@@ -36,11 +36,19 @@ describe("UDAS BLE Protocol Info", () => {
     [[0x01, 0x08, 0x00, 0x00, 0x01, 0x00, 0x00, 0x10], "PROTOCOL_INFO_VERSION"],
     [[0x01, 0x08, 0x01, 0x00, 0x00, 0x00, 0x00, 0x10], "PROTOCOL_INFO_VERSION"],
     [[0x01, 0x08, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00], "PROTOCOL_INFO_LIMIT"],
-    [[0x01, 0x08, 0x01, 0x00, 0x01, 0x00, 0xff, 0x0f], "PROTOCOL_INFO_LIMIT"]
+
   ])("rejects malformed Protocol Info", (bytes, code) => {
     const result = decodeUdasProtocolInfo(bytes as number[]);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.code).toBe(code);
+  });
+
+  it("parses but marks a sub-4096-byte device incompatible with the baseline profile", () => {
+    const bytes = [0x01, 0x08, 0x01, 0x00, 0x01, 0x00, 0xff, 0x0f];
+    const result = decodeUdasProtocolInfo(bytes);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(isUdasBleBaseCompatible(result.value)).toBe(false);
+    expect(acceptProtocolInfo(beginUdasSession(), bytes).state).toBe("INCOMPATIBLE");
   });
 
   it("keeps protocol/profile minor version differences compatible", () => {
