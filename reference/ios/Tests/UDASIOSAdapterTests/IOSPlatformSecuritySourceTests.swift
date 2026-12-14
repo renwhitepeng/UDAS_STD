@@ -92,4 +92,71 @@ final class IOSPlatformSecuritySourceTests: XCTestCase {
         XCTAssertEqual(snapshot?.roles, [])
         XCTAssertEqual(snapshot?.bonded, false)
     }
+
+    func testLifecycleManagerRefreshesAndInvalidatesOnDisconnect() {
+        let registry = IOSGattConnectionRegistry()
+        registry.register(connectionID: "c1", peripheral: TestPeripheral(identifier: UUID()))
+        let source = IOSPlatformSecuritySource(
+            connections: registry,
+            linkSecurity: LinkProvider(value: IOSLinkSecurityFacts(encrypted: true, authenticated: true)),
+            principals: PrincipalProvider(value: IOSPrincipalFacts(principalID: "user-1", roles: ["owner"]))
+        )
+        let manager = IOSPlatformSecurityAdapterManager(source: source)
+        let store = manager.onConnectionEstablished("c1")
+        XCTAssertNil(store.snapshot())
+        XCTAssertTrue(manager.onPrincipalAuthenticated("c1"))
+        XCTAssertEqual(store.snapshot()?.principalID, "user-1")
+        XCTAssertEqual(manager.onCredentialRevoked("user-1"), 1)
+        XCTAssertNil(store.snapshot())
+        registry.unregister(connectionID: "c1")
+        XCTAssertTrue(manager.onDisconnected("c1"))
+        XCTAssertEqual(manager.activeConnectionCount, 0)
+        XCTAssertNil(store.snapshot())
+    }
+
+    func testStoreRejectsStaleGenerationBind() {
+        let store = IOSSecurityContextStore()
+        let oldGeneration = store.generation
+        _ = store.invalidate()
+        let stale = IOSPlatformSecuritySnapshot(
+            linkEncrypted: true, linkAuthenticated: true,
+            principalID: "stale", roles: ["owner"]
+        )
+        XCTAssertFalse(store.bind(stale, expectedGeneration: oldGeneration))
+        XCTAssertNil(store.snapshot())
+    }
+
+    func testCredentialRevocationWinsAgainstInFlightSnapshotRead() {
+        final class BlockingPrincipalProvider: IOSTrustedPrincipalProviding {
+            let started = DispatchSemaphore(value: 0)
+            let release = DispatchSemaphore(value: 0)
+            func principal(connectionID: String) throws -> IOSPrincipalFacts? {
+                started.signal()
+                _ = release.wait(timeout: .now() + 3)
+                return IOSPrincipalFacts(principalID: "revoked-user", roles: ["owner"])
+            }
+        }
+
+        let registry = IOSGattConnectionRegistry()
+        registry.register(connectionID: "c1", peripheral: TestPeripheral(identifier: UUID()))
+        let principalProvider = BlockingPrincipalProvider()
+        let source = IOSPlatformSecuritySource(
+            connections: registry,
+            linkSecurity: LinkProvider(value: IOSLinkSecurityFacts(encrypted: true, authenticated: true)),
+            principals: principalProvider
+        )
+        let manager = IOSPlatformSecurityAdapterManager(source: source)
+        let store = manager.onConnectionEstablished("c1")
+        let finished = expectation(description: "refresh finished")
+        DispatchQueue.global().async {
+            XCTAssertFalse(manager.refresh("c1"))
+            finished.fulfill()
+        }
+
+        XCTAssertEqual(principalProvider.started.wait(timeout: .now() + 2), .success)
+        XCTAssertEqual(manager.onCredentialRevoked("revoked-user"), 0)
+        principalProvider.release.signal()
+        wait(for: [finished], timeout: 3)
+        XCTAssertNil(store.snapshot())
+    }
 }
