@@ -8,8 +8,8 @@ This increment extends the Windows BLE workspace beyond discovery and GATT servi
 
 - `ble_gatt_read(device_id, characteristic_uuid)`: requires the characteristic Read property; 10-second timeout.
 - `ble_gatt_write(device_id, characteristic_uuid, value)`: requires the Write property and always uses ATT Write Request (`WithResponse`). The negotiated ATT MTU is queried and the payload is rejected when it exceeds `MTU - 3`. Raw GATT writes are not fragmented automatically.
-- `ble_gatt_subscribe(device_id, characteristic_uuid)`: requires Notify or Indicate. A single notification stream task is maintained per connected peripheral and emits `udas://ble-notification` events.
-- `ble_gatt_unsubscribe(device_id, characteristic_uuid)`: unsubscribes the characteristic and stops the stream task when the device has no remaining subscriptions.
+- `ble_gatt_subscribe(device_id, characteristic_uuid)`: requires Notify or Indicate. The ATT subscription call is bounded by a 10-second timeout. A single notification stream task is maintained per connected peripheral and emits `udas://ble-notification` events.
+- `ble_gatt_unsubscribe(device_id, characteristic_uuid)`: the ATT unsubscription call is bounded by a 10-second timeout; it stops the stream task when the device has no remaining subscriptions.
 - `ble_disconnect`: aborts the notification stream task and clears subscription bookkeeping before disconnecting.
 
 All operations require an existing connection created by the Studio BLE discovery/connect flow. Characteristic UUIDs are resolved against the connected peripheral's discovered GATT characteristics.
