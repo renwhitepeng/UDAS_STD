@@ -303,7 +303,7 @@ The host still owns BLE SMP state acquisition, application principal authenticat
 - Defined invalidation-before-refresh ordering and generation-guarded binding so delayed callbacks from old connection lifecycles cannot restore stale authority.
 - Added Android, iOS and embedded firmware integration guidance without claiming that either mobile OS exposes every underlying SMP flag. Platforms must report unavailable facts honestly.
 - Defined request-time policy ordering and clarified that context invalidation does not cancel an already-dispatched handler. Safety-relevant Operations require explicit serialization, cancellation propagation or commit-point authorization behavior.
-- Added 12 deterministic adapter conformance cases and a vendor/platform implementation checklist.
+- Added 13 deterministic adapter conformance cases and a vendor/platform implementation checklist.
 
 ### Validation and remaining gate
 
@@ -319,7 +319,7 @@ A consistency review found the reference SDKs treated the provisional 4096-octet
 
 ## 18. Platform adapter conformance vectors — 2026-12-14
 
-- Added shared machine-readable vectors at `tests/vectors/platform-security-adapter.json` (PSA-001 through PSA-012) for connection establishment, unknown security facts, Bonding, security transitions, reconnect generations, stale callbacks, principal revocation, ownership transfer, remote claims, Event revocation and in-flight Operation races.
+- Added shared machine-readable vectors at `tests/vectors/platform-security-adapter.json` (PSA-001 through PSA-013) for connection establishment, unknown security facts, Bonding, security transitions, reconnect generations, stale callbacks, principal revocation, ownership transfer, remote claims, Event revocation and in-flight Operation races.
 - Added Python reference tests for vector registry integrity, no-authority initial state, invalidate-before-rebind, reconnect generation rejection, principal revocation, owner-transfer invalidation, fail-closed unknown link facts and independent Bonding enforcement.
 - These tests exercise platform-neutral lifecycle/policy primitives; they do not simulate or certify Android/iOS OS security APIs or a physical BLE stack.
 
@@ -351,3 +351,6 @@ A consistency review found the reference SDKs treated the provisional 4096-octet
 - Both managers advance a manager-wide credential-revocation epoch, closing the race where a trusted source read began before revocation but returned after the principal had not yet been bound.
 - Python tests cover new connection, trusted refresh, missing/throwing source, disconnect/reconnect isolation, cross-connection principal revocation, ownership/factory-reset invalidation, disconnect race and pre-bind revocation race.
 - These are platform-neutral reference implementations. Concrete Android/iOS/firmware state collectors and representative hardware security conformance remain outstanding.
+
+
+- Extended the shared PSA registry with PSA-013 for credential revocation arriving before the principal snapshot is bound; Python and Kotlin vector-registry tests now require all 13 identifiers.
