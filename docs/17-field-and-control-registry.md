@@ -204,12 +204,6 @@ CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在
 
 在以上条件完成前，本注册表保持 Public Review Proposal，不构成冻结的 UDAS 1.0 标识符分配。
 
-## 17.11 变更记录
-
-- 0.2.0-draft.1：统一 Message Type、CONTROL_OPCODE、Field ID、Resource Kind、Resource ID、Capability ID、Transaction ID、Request Token 和 Operation Instance ID 的边界；补充通用资源交互映射、控制操作待冻结项及编号治理。
-- 0.1.0：初始字段与控制操作编号提案。
-
-
 ## 17.10 Minimal-profile disposition — 2026-12-14
 
 The normative architecture direction for this registry is [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
@@ -230,3 +224,9 @@ No opcode is renumbered or recycled by this decision. Until a future registry re
 REQUEST_TOKEN is present only when the resource's declared idempotency contract requires cross-retry deduplication. OPERATION_INSTANCE_ID is used only for asynchronous operations whose lifecycle extends beyond the initial response. EVENT_EPOCH and EVENT_SEQUENCE are not required for BEST_EFFORT events; ACK/replay semantics are confined to an optional reliability profile. Model pagination and snapshot tokens are optional and only used when a bounded complete model cannot be transferred as one document.
 
 The standard optional Power convention is `org.udas.core.power.state`, a Boolean PROPERTY with U8 wire encoding (0=false, 1=true). It is not a dedicated CONTROL operation and is not mandatory for devices that do not support logical power control.
+
+## 17.12 变更记录
+
+- 0.2.0-draft.2：新增 EVENT_PAYLOAD 顶层字段，明确 Protocol Info 是独立 GATT 记录而非 TLV 字段，并按最小 Profile 重新分类控制操作。
+- 0.2.0-draft.1：统一 Message Type、CONTROL_OPCODE、Field ID、Resource Kind、Resource ID、Capability ID、Transaction ID、Request Token 和 Operation Instance ID 的边界；补充通用资源交互映射、控制操作待冻结项及编号治理。
+- 0.1.0：初始字段与控制操作编号提案。
