@@ -118,6 +118,17 @@ class PersistentPackageRegistry(PackageRegistry):
                 raise ProtocolError(f"active UIP version is not installed: {package_id}@{version}")
             self._active[package_id] = version
 
+    def _remove_archive_if_unreferenced(self, archive_path, relative_path):
+        if not archive_path.exists():
+            return
+        with self._connect() as db:
+            referenced = db.execute(
+                "SELECT 1 FROM packages WHERE archive_path=? LIMIT 1",
+                (relative_path,),
+            ).fetchone()
+        if not referenced:
+            archive_path.unlink(missing_ok=True)
+
     def install(self, package: IntegrationPackage):
         if not isinstance(package, IntegrationPackage):
             raise ProtocolError("install requires a validated IntegrationPackage")
@@ -154,11 +165,11 @@ class PersistentPackageRegistry(PackageRegistry):
                     )
             except sqlite3.IntegrityError as exc:
                 if created:
-                    archive_path.unlink(missing_ok=True)
+                    self._remove_archive_if_unreferenced(archive_path, relative_path)
                 raise ProtocolError(f"UIP package already installed: {key[0]}@{key[1]}") from exc
             except Exception:
                 if created:
-                    archive_path.unlink(missing_ok=True)
+                    self._remove_archive_if_unreferenced(archive_path, relative_path)
                 raise
             self._packages[key] = package
             return package
