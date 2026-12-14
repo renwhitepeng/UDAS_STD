@@ -359,7 +359,7 @@ class ResourceServerTests(unittest.TestCase):
         client = ResourceClient(model)
         server = ResourceServer(model, properties={
             resource_id: PropertyBinding(
-                read=lambda: state["value"],
+                read=lambda: PropertyReadResult(state["value"], state["version"]),
                 write=write,
             )
         })
