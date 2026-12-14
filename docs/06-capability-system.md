@@ -4,7 +4,9 @@
 
 ## 6.1 目的
 
-Capability 是设备实际支持功能的机器可读声明。Controller 必须以能力清单为执行依据，不得仅凭型号、广播名称或厂商 SDK 推断支持范围。
+Capability 是设备实际支持能力的机器可读声明。UDAS 定义 Capability 的描述、发现、版本和互操作机制；具体业务能力及其语义由厂商定义。Controller 必须以设备实际发布的能力清单为执行依据，不得仅凭型号、广播名称或厂商 SDK 推断支持范围。
+
+UDAS 不维护温度、亮度、工作模式等产品业务功能目录。厂商通过 Vendor Extension 定义这些业务能力，详见 [《UDAS 厂商扩展规范》](21-vendor-extension-specification.md)。
 
 ## 6.2 能力对象
 
