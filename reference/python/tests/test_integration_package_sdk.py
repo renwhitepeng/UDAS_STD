@@ -57,6 +57,17 @@ class IntegrationPackageSdkTests(unittest.TestCase):
         with self.assertRaisesRegex(ProtocolError, "modified after loading"):
             package.assert_validated()
 
+    def test_direct_constructor_does_not_create_loader_validation_attestation(self):
+        from types import SimpleNamespace
+        package = IntegrationPackage(
+            {"package_id": "com.example.fake", "package_version": "1.0.0"},
+            SimpleNamespace(document={}),
+            {},
+            "UNSIGNED",
+        )
+        with self.assertRaisesRegex(ProtocolError, "not created by the validating loader"):
+            package.assert_validated()
+
     def test_loader_rejects_unsigned_by_default(self):
         with tempfile.TemporaryDirectory() as directory:
             package_path = create_package(Path(directory))
