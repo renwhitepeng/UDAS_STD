@@ -375,12 +375,12 @@ The division is:
 
 If a manufacturer extension conflicts with a core protocol requirement, the core protocol requirement takes precedence. A business extension MUST NOT require a Controller to violate the core protocol.
 
-## 21. Architecture decision — generic access and minimum profile
+## 20. Architecture decision — generic access and minimum profile
 
 The binding design direction for cross-category device integration is documented in [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md). UDAS Core standardizes reusable transport, framing, data types, model structures and generic resource interactions. Product-specific business semantics remain in UDAS-VES. A small number of optional cross-category conventions, currently including logical Power, may be defined without requiring every device to implement them.
 
 The minimum integration path is connection/profile validation, model discovery, generic Property/Operation/Event interaction and common error handling. Advanced reliability, pagination, replay, flow control and asynchronous-operation recovery are optional and must not be silently treated as baseline requirements. Existing proposal sections must be interpreted consistently with this decision; where wording conflicts, the decision document governs the intended architecture pending coordinated normative revision and wire-level validation.
 
-## 22. Change history
+## 21. Change history
 
 - **1.0.0-draft.1:** Initial consolidated public review draft. Establishes the UDAS technical protocol boundary and consolidates the existing architecture, BLE profile, framing, resource model, value semantics, security, fragmentation and conformance proposals. Does not freeze unresolved proposal parameters.
