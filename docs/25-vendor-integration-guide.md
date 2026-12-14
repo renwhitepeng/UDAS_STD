@@ -188,6 +188,8 @@ See [Core Protocol Audit](22-core-protocol-audit.md) and [Conformance Test Plan]
 厂商在提交 Device Model / VES Package 后，至少应运行以下仓库级检查（从仓库根目录执行）：
 
 ```bash
+python -m pip install jsonschema
+python -m pip install -r reference/python/requirements.txt
 python tests/test_device_model_schema.py
 python -m unittest discover -s tests -p 'test_vendor_extension.py' -v
 python tests/validate_vendor_extension.py
