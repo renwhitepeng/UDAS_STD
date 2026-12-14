@@ -10,15 +10,15 @@ udas_status_t udas_decode_message(const uint8_t *buf, size_t len, udas_message_v
     if (buf == NULL || out == NULL) return UDAS_ERR_ARGUMENT;
     if (len < UDAS_HEADER_SIZE) return UDAS_ERR_TRUNCATED;
     type = buf[1]; header_len = buf[3]; payload_len = rd16(&buf[4]); transaction_id = rd32(&buf[6]);
-    if (buf[0] == 0u || header_len != UDAS_HEADER_SIZE) return UDAS_ERR_HEADER;
+    if (buf[0] == 0u || header_len < UDAS_HEADER_SIZE || (size_t)header_len > len) return UDAS_ERR_HEADER;
     if (type < UDAS_MSG_REQUEST || type > UDAS_MSG_CONTROL) return UDAS_ERR_TYPE;
-    if ((size_t)payload_len != len - UDAS_HEADER_SIZE) return UDAS_ERR_LENGTH;
+    if ((size_t)payload_len != len - (size_t)header_len) return UDAS_ERR_LENGTH;
     if ((type == UDAS_MSG_REQUEST || type == UDAS_MSG_RESPONSE) && transaction_id == 0u) return UDAS_ERR_TRANSACTION;
     if (type == UDAS_MSG_EVENT && transaction_id != 0u) return UDAS_ERR_TRANSACTION;
     if (buf[10] != 0u || buf[11] != 0u) return UDAS_ERR_HEADER;
     out->protocol_major = buf[0]; out->message_type = type; out->flags = buf[2];
     out->header_length = header_len; out->payload_length = payload_len; out->transaction_id = transaction_id;
-    out->payload = &buf[UDAS_HEADER_SIZE];
+    out->payload = &buf[header_len];
     /* Validate TLV framing before exposing the message to higher layers. */
     { size_t offset = 0u; udas_tlv_view_t tlv; udas_status_t st;
       while (offset < payload_len) { st = udas_tlv_next(out->payload, payload_len, &offset, &tlv); if (st != UDAS_OK) return st; }
