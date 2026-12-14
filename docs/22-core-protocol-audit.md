@@ -317,3 +317,5 @@ A second documentation-to-schema pass found that the older prose required severa
 These changes deliberately remove implied fields rather than expanding the Device Model schema. No new core fields, opcodes or lifecycle mechanisms were added.
 
 The VES metadata section was also aligned with the strict schema: Device Model and Vendor Extension Package 1.1 currently expose no general free-form metadata field. Descriptive labels and help text belong in accompanying documentation/application resources; vendors must not insert arbitrary keys into a model that uses additionalProperties=false.
+
+The Capability contract also now states that an omitted optional Device Model field `required` defaults to false. Only an explicitly required Capability can block operations that depend on an unknown Capability. This avoids treating an absent optional boolean as an implicit mandatory feature.
