@@ -9,6 +9,7 @@ import java.util.concurrent.CompletionException
  * BluetoothGatt or CoreBluetooth objects.
  */
 interface UdasGattIo {
+    fun connectAndDiscover(): CompletableFuture<Void>
     fun negotiatedMtu(): Int
     fun readProtocolInfo(): CompletableFuture<ByteArray>
     fun writeControlPoint(value: ByteArray, withResponse: Boolean): CompletableFuture<Void>
@@ -56,7 +57,7 @@ class UdasGattSession(
             return failed(ProtocolException("session is not disconnected"))
         }
         state = UdasSessionState.INITIALIZING
-        return transport.readProtocolInfo().thenApply { raw ->
+        return transport.connectAndDiscover().thenCompose { transport.readProtocolInfo() }.thenApply { raw ->
             try {
                 val info = ProtocolCodec.parseProtocolInfo(raw)
                 if (!info.baseCompatible) throw ProtocolException("Protocol Info is not compatible with the current UDAS BLE Base Profile proposal")
