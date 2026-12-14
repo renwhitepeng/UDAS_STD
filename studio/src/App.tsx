@@ -49,7 +49,7 @@ function App() {
       <main className="main-area">
         <div className="breadcrumb"><span>UDAS Studio</span><b>/</b><strong>{page}</strong><span className="draft-pill">MVP PREVIEW</span></div>
         {page === "Inspector" ? <section className="page-content">
-          <div className="page-title-row"><div><h1>Protocol Inspector</h1><p>从原始字节开始检查报文。解析器接入前，保留字节级证据，不猜测协议字段。</p></div><button className="button primary" onClick={inspect}>⌕ 分析输入</button></div>
+          <div className="page-title-row"><div><h1>Protocol Inspector</h1><p>离线检查 UDAS v1 消息头与 TLV。HEX、协议树和字段视图来自同一份解析结果。</p></div><button className="button primary" onClick={inspect}>⌕ 分析输入</button></div>
           <div className="inspector-grid">
             <section className="panel input-panel">
               <div className="panel-head"><div><strong>Raw HEX Input</strong><small>手动输入 / 粘贴捕获字节</small></div><span className="tag">LOCAL</span></div>
@@ -58,9 +58,9 @@ function App() {
               {!parsed.ok && <div className="inline-error">{parsed.error}</div>}
             </section>
             <section className="panel summary-panel">
-              <div className="panel-head"><div><strong>Decode Summary</strong><small>当前仅进行通用字节检查</small></div><span className="tag warning">NO CODEC</span></div>
+              <div className="panel-head"><div><strong>Decode Summary</strong><small>UDAS v1 wire-format validation</small></div><span className="tag">LOCAL DECODER</span></div>
               <div className="metric-row"><div><small>INPUT LENGTH</small><strong>{parsed.ok ? bytes.length : "—"}</strong><em>bytes</em></div><div><small>VALIDATION</small><strong className={parsed.ok ? "good" : "bad"}>{parsed.ok ? "VALID HEX" : "INVALID"}</strong><em>local check</em></div></div>
-              <div className="notice"><span>ⓘ</span><p>尚未接入 UDAS 官方 Codec。此处不会推断 Header、Message Type、Transaction ID 或 TLV。</p></div>
+              <div className="notice"><span>ⓘ</span><p>当前为 Studio TypeScript 离线解析器，按 C 参考解码器的字段规则实现；尚未通过 Rust FFI 直接调用 C Codec。</p></div>
             </section>
           </div>
           <section className="panel bytes-panel">
