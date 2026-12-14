@@ -35,7 +35,7 @@ A conforming implementation follows the applicable requirements for:
 9. errors, timeouts, retries and idempotency;
 10. security and authorization;
 11. fragmentation, reassembly and bounded resource use;
-12. version negotiation, compatibility and conformance testing.
+12. protocol/Profile compatibility validation, optional handshake where required, and conformance testing.
 
 ### 1.2 Out of scope
 
@@ -113,7 +113,7 @@ An ATT Write Response confirms the ATT write operation only. It does not mean th
 
 A GATT Notification has no ATT-level confirmation. A GATT Indication confirmation confirms ATT delivery only and MUST NOT be interpreted as application processing or durable event acknowledgement.
 
-Application-level event reliability, acknowledgement, replay, deduplication and recovery are defined at the UDAS protocol layer.
+Application-level event reliability, acknowledgement, replay, deduplication and recovery are optional protocol extensions. The baseline Event delivery mode is BEST_EFFORT and does not require sequence numbers, acknowledgements, replay or retained history.
 
 ### 4.4 MTU and transport sizing
 
@@ -162,7 +162,7 @@ The current proposal requires reserved bits/fields to be sent as zero. A receive
 
 ### 6.3 Transaction correlation
 
-A Request uses a non-zero Transaction ID. Its Response MUST echo the same ID. An Event uses the Event sequence mechanism and MUST NOT reuse a Request Transaction ID.
+A Request uses a non-zero Transaction ID. Its Response MUST echo the same ID. An Event uses Transaction ID = 0. The baseline BEST_EFFORT Event does not require an event sequence; EVENT_EPOCH and EVENT_SEQUENCE are used only when an Event explicitly declares a SEQUENCED or REPLAYABLE reliability extension.
 
 Transaction IDs are scoped to a session and MUST NOT be treated as globally unique operation identifiers or cross-session idempotency tokens. An implementation MUST NOT reuse an ID while the corresponding transaction remains active.
 
