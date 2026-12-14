@@ -73,7 +73,29 @@ For a state-versioned Property, the read handler returns `PropertyReadResult(val
 
 ## Deliberate boundaries
 
-The SDK does not implement Android/iOS BLE APIs, security pairing, UI behavior or a product-specific application. The C reference layer provides bounded fragment reassembly. A platform BLE adapter supplies complete logical messages to this SDK. Advanced ACK/replay, operation-status polling and mandatory session handshake are not part of the baseline path.
+The SDK does not implement Android/iOS BLE APIs, security pairing, UI behavior or a product-specific application. The C reference layer provides bounded fragment reassembly. A platform TransportAdapter supplies complete logical messages to DeviceRuntime. Advanced ACK/replay, Event subscription control, operation-status polling and mandatory session handshake are not part of the baseline path.
+
+### DeviceRuntime and TransportAdapter
+
+DeviceRuntime owns one connection lifecycle, bootstraps the Device Model, correlates Transaction IDs, and exposes generic Property Read/Write and Operation Invoke methods. TransportAdapter is a platform-neutral interface; BLE GATT fragmentation/reassembly and MTU negotiation remain the adapter's responsibility.
+
+```python
+from udas_sdk import DeviceRuntime, TransportAdapter
+
+# Implement TransportAdapter using the platform's BLE APIs.
+transport = MyBleTransportAdapter()
+runtime = DeviceRuntime(
+    transport,
+    model_schema="schemas/device-model.schema.json",
+)
+model = runtime.connect("peripheral-id")
+try:
+    temperature = runtime.property_read("org.udas.property.temperature")
+finally:
+    runtime.disconnect()
+```
+
+The transport must deliver complete UDAS logical messages. A successful GATT Write is not a completed UDAS operation. Runtime timeouts do not trigger automatic retries; a timed-out non-idempotent Operation may have an unknown outcome. Event listener registration is local delivery only and does not issue a device-side subscription request. See `docs/32-udas-device-runtime-and-transport-adapter.md` for the full contract.
 
 ## Resource security enforcement boundary
 
@@ -183,7 +205,7 @@ Security and maturity boundaries:
 - IntegrationPackage.from_file() defaults to rejecting unsigned packages.
 - PackageRegistry() defaults to rejecting unsigned packages, even if a caller loaded one under a development policy.
 - Signature files are not cryptographically verified. Packages containing a signature or declaring signature_required are rejected by this MVP.
-- PackageRegistry is process-memory only; persistence, upgrade/rollback transactions, revocation, and runtime transport binding are not implemented.
+- PackageRegistry is process-memory only. PersistentPackageRegistry provides SQLite-backed local persistence, side-by-side package versions and explicit activation/rollback. Registry revocation and runtime transport binding remain outside the current implementation.
 - A package loading successfully is not evidence of hardware interoperability or certification.
 
 ### Persistent package registry and compatibility evaluation
@@ -209,3 +231,5 @@ Compatibility outcomes are COMPATIBLE, INCOMPATIBLE, or INDETERMINATE. Missing r
 The registry verifies stored archive hashes and revalidates packages on startup. Uninstalling the active version is blocked; activate another installed version first. Orphan archive cleanup and advanced multi-process coordination are not yet provided.
 
 Unsigned package support remains a development-only opt-in. This does not add cryptographic signatures, publisher trust roots, revocation, runtime BLE binding, or hardware interoperability claims.
+
+The Python Runtime/TransportAdapter MVP is documented in `docs/32-udas-device-runtime-and-transport-adapter.md`. It is validated with a Loopback Transport, not with Android/iOS BLE hardware.
