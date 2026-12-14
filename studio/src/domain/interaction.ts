@@ -12,6 +12,7 @@ export type InteractionLike = {
   messageType: string;
   transactionId: number;
   outcome: InteractionOutcome;
+  sessionGeneration?: number;
 };
 
 export type CorrelationResult = {
@@ -21,10 +22,11 @@ export type CorrelationResult = {
 };
 
 /** Correlates a decoded observation against pending or timed-out requests in the current workspace. */
-export function correlateObservation(history: InteractionLike[], messageType: string, transactionId: number): CorrelationResult {
+export function correlateObservation(history: InteractionLike[], messageType: string, transactionId: number, sessionGeneration?: number): CorrelationResult {
+  const scopedHistory = sessionGeneration === undefined ? history : history.filter((item) => item.sessionGeneration === sessionGeneration);
   if (messageType === "REQUEST") return { outcome: "REQUEST_PENDING" };
   if (messageType === "RESPONSE") {
-    const request = [...history].reverse().find((item) =>
+    const request = [...scopedHistory].reverse().find((item) =>
       item.messageType === "REQUEST" &&
       item.transactionId === transactionId &&
       (item.outcome === "REQUEST_PENDING" || item.outcome === "RESULT_UNKNOWN")
