@@ -116,6 +116,7 @@ function App() {
       setUdasSession({ state: "GATT_CONNECTED" });
       setBlePackets([]);
       setAttMtu(null);
+      attMtuRef.current = null;
       txTransferIdRef.current = 1;
       reassemblerRef.current.reset();
       addEvent(`GATT 连接成功并发现 ${services.length} 个服务；UDAS 握手尚未开始`, "INFO", "TRANSPORT", { code: "GATT_DISCOVERY_COMPLETED" });
@@ -347,6 +348,7 @@ function App() {
       }
       const negotiatedMtu = await invoke<number>("ble_get_mtu", { deviceId: bleConnectedDeviceId });
       setAttMtu(negotiatedMtu);
+      attMtuRef.current = negotiatedMtu;
       reassemblerRef.current.reset();
       txTransferIdRef.current = 1;
       addEvent(`Protocol Info 兼容：Protocol ${decoded.value.protocolMajor}.${decoded.value.protocolMinor} / BLE Profile ${decoded.value.profileMajor}.${decoded.value.profileMinor}，最大逻辑消息 ${decoded.value.maxLogicalMessage} bytes`, "INFO", "PROTOCOL", { code: "UDAS_PROTOCOL_INFO_VALID" });
