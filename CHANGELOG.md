@@ -1,3 +1,13 @@
+## 2026-12-14 — Device Discovery、UIP Resolver、多设备 Runtime 与诊断追踪
+
+- 新增 `DeviceDescriptor` / `DeviceDiscovery`：规范化平台扫描适配器提供的可信设备身份与 UDAS Profile/Protocol 事实，并按设备 ID 去重；不伪称 SDK 核心实现原生 BLE 扫描。
+- 新增 `PackageResolver`：按 publisher.vendor_id + product.model_numbers 匹配 UIP，只接受明确激活且兼容性为 COMPATIBLE 的版本；多 package_id 歧义、无活动版本、INCOMPATIBLE/INDETERMINATE 均 fail closed，不自动挑最新版本。
+- 新增 `RuntimeManager`：多设备 Runtime 创建/登记/查询/断开管理；bootstrap 后再次核对设备真实 vendor_id/model_id，身份不一致时断开并拒绝登记。
+- 新增有界线程安全 `DiagnosticTrace` 与 `TracingTransportAdapter`；默认不记录原始字节，显式启用后才记录 HEX。
+- DeviceRuntime 增加 RUNTIME 状态、PROTOCOL 请求/响应/超时/帧拒绝及 RESOURCE Read/Write/Invoke/Event 诊断事件。
+- 新增发现去重、输入校验、UIP 版本策略、兼容性门禁、多 package 歧义、身份不匹配 fail-closed、多设备管理和诊断追踪测试。
+- 明确原生 Android/iOS/Windows BLE Scanner/GATT Adapter、连接前 Protocol Info 读取、MTU/分片、Notify 订阅及真机互操作仍属平台交付项；本阶段只完成平台无关 Python SDK 编排层。
+
 ## 2026-12-14 — UIP Registry 与 DeviceRuntime 连接绑定
 
 - DeviceRuntime 新增 `connect(..., integration_package=...)` 与 `connect_registered_package(...)`，可从已安装 Registry 指定版本绑定设备连接。
