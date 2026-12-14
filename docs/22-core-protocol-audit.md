@@ -383,3 +383,12 @@ The selected AGP/Gradle/JDK combination follows the Android Gradle Plugin compat
 - Android bond-state permission/state exceptions are mapped to `bonded=false`; trusted link/principal provider exceptions map to unavailable facts and fail closed.
 - CI now runs `testDebugUnitTest assembleDebug` in the independent Android SDK job.
 - These tests validate adapter mapping and lifecycle behavior using mocked Android framework objects. They do not establish real controller/SMP encryption or authentication evidence and do not replace OEM/device interoperability testing.
+
+
+## 25. iOS CoreBluetooth security source adapter reference — 2026-12-14
+
+- Added a Swift Package Manager reference adapter under `reference/ios/`, with an app-generated opaque connection registry, CoreBluetooth peripheral wrapper, trusted principal provider, optional trusted link-security provider and normalized security snapshot.
+- The adapter does not infer link encryption/authentication from a connected peripheral or pairing UI. Because CoreBluetooth does not expose a supported public per-peripheral Bonding fact, the normalized `bonded` field is always false; a Bonding-required Resource therefore remains unsatisfied unless another trustworthy supported integration supplies that fact.
+- Added deterministic Swift unit tests for connection isolation/unregister, missing connections, unknown link facts, trusted fact propagation and non-inference of Bonding.
+- Added a macOS GitHub Actions job to run `swift test --package-path reference/ios`; the Android and platform-neutral core jobs remain separate.
+- The Swift adapter returns a normalized snapshot only. A production host still must bridge it to the UDAS runtime and preserve generation-guarded invalidation/revocation; no Kotlin/Swift bridge, iOS device runtime validation or physical BLE/SMP interoperability is claimed.
