@@ -293,3 +293,10 @@ The next implementation work is therefore deliberately narrow:
 Do not implement EVENT_ACK, EVENT_REPLAY, OPERATION_STATUS, FLOW_CONTROL, SESSION_CLOSE, pagination, or cross-session operation recovery merely to close historical audit rows. They remain optional or deferred unless a concrete interoperability requirement justifies a separately specified extension.
 
 This checkpoint does not declare UDAS 1.0 frozen. UUID allocation, final profile parameters, physical-device interoperability, Android/iOS behavior and independent implementation parity remain open.
+
+
+### 9.4 Protocol-major decoder rule — 2026-12-14
+
+The consistency review also found that the C base decoder rejected Protocol Major = 0 but accepted any other non-zero major, even though this decoder implements the UDAS 1.x base framing and Protocol Info compatibility requires major version 1. The base codec now defines `UDAS_PROTOCOL_MAJOR = 1` and returns `UDAS_ERR_VERSION` for any other message-header major. A negative C test covers Protocol Major = 2, and Chapter 12 now states the matching normative rule. This is a strict base-decoder rule, not a general version-negotiation mechanism.
+
+The repository changes are committed, but no GitHub Actions workflow run was returned for the reviewed commits. The new C test must therefore be treated as added but not yet CI-executed in this checkpoint. Do not report this change as test-passing until a build/test run is observed.
