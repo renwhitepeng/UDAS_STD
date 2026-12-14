@@ -34,6 +34,39 @@ class VendorExtensionPackageTests(unittest.TestCase):
         package["device_model"]["capabilities"][0]["capability_id"] = "org.other.climate"
         self.assertTrue(any("inside vendor namespace" in e for e in validate_package(package)))
 
+    def test_vendor_package_may_advertise_registered_core_power_capability(self):
+        package = copy.deepcopy(PACKAGE)
+        model = package["device_model"]
+        model["capabilities"].append({
+            "capability_id": "org.udas.core.power", "version": "1.0", "required": False
+        })
+        model["resources"].append({
+            "resource_id": "org.udas.core.power.state",
+            "capability_refs": ["org.udas.core.power"],
+            "kind": "property",
+            "value_schema": {
+                "type": "boolean",
+                "x-udas-wire-type": "U8",
+                "x-udas-false": 0,
+                "x-udas-true": 1
+            },
+            "security": {
+                "link_encryption": "required",
+                "link_authentication": "not_required",
+                "bonding": "optional",
+                "application_authorization": "public"
+            },
+            "readable": True,
+            "writable": True,
+            "observable": False
+        })
+        self.assertEqual(validate_package(package), [])
+
+    def test_unregistered_core_namespace_is_not_allowed(self):
+        package = copy.deepcopy(PACKAGE)
+        package["device_model"]["capabilities"][0]["capability_id"] = "org.udas.core.fake"
+        self.assertTrue(any("inside vendor namespace" in e for e in validate_package(package)))
+
     def test_resource_must_reference_declared_capability(self):
         package = copy.deepcopy(PACKAGE)
         package["device_model"]["resources"][0]["capability_refs"] = ["com.acme.unknown"]
