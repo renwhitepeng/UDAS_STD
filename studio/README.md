@@ -47,7 +47,7 @@ npm run tauri dev
 
 ## Session storage
 
-The desktop host stores the default workspace snapshot in the app-specific data directory using SQLite (udas-studio.sqlite3). The database uses WAL mode and a versioned payload. JSON import/export remains available for portable snapshots.
+The desktop host stores the default workspace snapshot in the app-specific data directory using SQLite (udas-studio.sqlite3). The database uses WAL mode, a bounded busy timeout, transactional schema migrations via PRAGMA user_version and a versioned payload. Native save validation checks required fields and collection/size limits. JSON import/export remains available for portable snapshots.
 
 Current limitations: one default session slot; no multi-session browser, encryption-at-rest, secret redaction policy, retention controls or database migration beyond the initial table creation. Do not place private keys, tokens or credentials in session data.
 
