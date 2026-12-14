@@ -6,7 +6,7 @@ This is a platform-independent reference implementation of the generic UDAS data
 
 - UDAS v1 message header and top-level TLV codec
 - Protocol Info v1 parser and baseline compatibility check
-- Device Model loading, JSON Schema validation and explicit Capability/Resource indexing
+- Device Model bootstrap RESPONSE decoding (UTF8_JSON, transaction correlation and size bounds), JSON Schema validation and explicit Capability/Resource indexing
 - Schema-driven scalar, object, array and nested TLV value encoding/decoding
 - Generic Property Read/Write, Operation Invoke, Response correlation and Event decoding
 
