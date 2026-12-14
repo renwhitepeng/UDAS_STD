@@ -1,6 +1,6 @@
 # UDAS Core Protocol Audit
 
-> Version: 0.4.0-draft.6  
+> Version: 0.4.0-draft.7  
 > Status: Active engineering audit — not a protocol freeze  
 > Last reviewed: 2026-12-14
 
@@ -144,7 +144,7 @@ The C reference layer provides structural message decoding, Protocol Info parsin
 
 ## 6. Remaining implementation work
 
-1. **Kotlin platform completion:** the independent Kotlin/JVM core now passes shared message, Protocol Info, value and Device Model checks; complete its generic Resource Client/Server and platform adapter integration.
+1. **Platform adapters:** generic Kotlin Resource Client/Server now pass shared vectors and round-trip tests. Implement Android/iOS GATT adapters and integrate the Python/Kotlin reference security policy with trusted platform connection state.
 2. **BLE platform adapters:** implement Android and iOS GATT adapters; verify Control Point writes, Data notifications/indications, Protocol Info reads, ATT_MTU handling and reconnect cleanup.
 3. **Real-device interoperability:** test at least two independent controller implementations and two independent device implementations across different vendors/device models.
 4. **Measured resource limits:** measure MCU RAM, message size, fragment timeout, MTU and notification behavior on representative hardware and mobile stacks.
@@ -169,7 +169,7 @@ A passing CI run is evidence only for the checks executed by that run. It is not
 
 ## 8. CI evidence
 
-GitHub Actions **Run #521** completed successfully for code checkpoint `f14a0e674d0ab520fe0fd8c6cf30fbf3f050bd3a`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49274486374). It passed 17 C smoke tests, 18 protocol golden-vector tests, 25 message/Protocol Info/fragment vectors, 61 Python SDK tests, 6 Kotlin parity tests, Device Model Schema, VES package/semantic validation, identifier registry checks and JSON artifact validation. This run includes the independent Kotlin message/value/Device Model core and fail-closed Python security policy with distinct bonding error mapping. CI does not prove real BLE hardware interoperability.
+GitHub Actions **Run #544** completed successfully for code checkpoint `7a3c7e0ce8d9a85626ad0c1f3b54a41391609ebc`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49275834963). It passed 17 C smoke tests, 18 protocol golden-vector tests, 25 message/Protocol Info/fragment vectors, 65 Python SDK tests, 12 Kotlin parity/client/server tests, Device Model Schema, VES package/semantic validation, identifier registry checks and JSON artifact validation. The run includes fail-closed Python security enforcement, connection-scoped SecurityContextStore lifecycle tests, and the Kotlin generic Resource Client/Server. CI does not prove real BLE hardware interoperability.
 
 ## 9. Change history
 
@@ -240,8 +240,8 @@ This matches the existing Python Resource Client/Server behavior. The existing C
 | Cross-document conflict audit | Core overview, framing, BLE Profile, Device Model, session, SDK contract, VES, registry and generic architecture aligned on the same minimum semantics | Continue review as new implementations expose ambiguities |
 | Message structure and lifecycle | Header/TLV/Message Type, Transaction ID, required fields, response/error envelope, Event baseline, CONTROL scope and Property/Operation status transitions documented and covered by vectors/reference behavior | Freeze after independent implementation parity |
 | Device Model discovery | Required read-only bootstrap Property, UTF8_JSON root encoding, strict model Schema, complete bounded response and no mandatory pagination implemented in Python Client/Server | MCU/mobile size and actual GATT validation; 4000/4096 limits remain provisional |
-| Minimal generic interaction | Python Resource Client/Server handles Property, synchronous/asynchronous Operation, Event, error envelope and optional state-version semantics without device-category branches | Independent SDK/runtime and real vendor device adapters |
-| Automated regression | C structural decoder, Python semantic/resource SDK, Kotlin message/value/model core, shared vectors, registry checks, VES validation and CI are passing | Full independent platform BLE and device/controller pair still required |
+| Minimal generic interaction | Python and Kotlin Resource Client/Server implementations handle Property, synchronous/asynchronous Operation, Event, error envelope and model-driven schemas without device-category branches | Android/iOS GATT adapters and real vendor device adapters |
+| Automated regression | C structural decoder, Python and Kotlin schema/resource SDKs, shared vectors, registry checks, VES validation and CI are passing | Full independent platform BLE and device/controller pair still required |
 
 **P0 repository-level convergence is complete for the current proposal.** This is not a UDAS 1.0 freeze and does not close hardware, Android/iOS, independent implementation, UUID allocation or measured resource-limit gates. The next engineering phase is P1 independent SDK/platform implementation and multi-device interoperability, not more speculative protocol mechanisms.
 
@@ -273,14 +273,16 @@ A platform-neutral Kotlin/JVM reference core has been added under `reference/kot
 - JSON Schema 2020-12 Device Model validation and explicit Capability/Resource reference checks;
 - bootstrap RESPONSE parsing;
 - generic model-driven Property Read/Write, Operation Invoke and Event decoding in a Kotlin Resource Client;
+- a generic Kotlin Resource Server for Property/Operation dispatch, bootstrap model responses and Event emission;
+- a fail-closed Kotlin ResourceSecurityPolicy with trusted SecurityContext and bootstrap authorization;
 - parity tests that consume the repository's shared message, Protocol Info and value vectors rather than maintaining duplicate copies.
 
-The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #521 passes all 6 Kotlin parity tests against the shared message, Protocol Info and value-encoding vectors, and validates the example Device Model. This is a second language implementation for the wire/value/model core with a generic Resource Client. A Kotlin Resource Server, Android BLE adapter and iOS implementation remain open.
+The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #544 passes all 12 Kotlin parity/client/server tests against shared message, Protocol Info and value-encoding vectors, validates the example Device Model, and exercises generic Property Write, asynchronous Operation acceptance, bootstrap, Event emission and fail-closed security. This is a second language implementation of the generic protocol/resource path; Android BLE and iOS adapters remain open.
 
 ### Resource security interface
 
 The Python Resource Server now accepts a trusted `security_context_provider`, a fail-closed `ResourceSecurityPolicy`, and an explicit `bootstrap_authorizer`. The default policy checks link encryption, link authentication, bonding and application authorization independently before Property/Operation handler dispatch. Missing required Bonding returns SECURITY 0x0406; `vendor_defined` authorization is denied unless the host callback explicitly allows it, and callback/provider failures fail closed. Protected Event emission performs the same per-connection check. A missing bootstrap policy denies bootstrap access.
 
-The host still owns BLE SMP state acquisition, application principal authentication, credential lifecycle/revocation and platform-specific security. The Python SDK does not manufacture trusted state. `SecurityContextStore` now provides a thread-safe per-connection context holder with generation-guarded rebind, disconnect/owner-transfer invalidation and principal revocation. Tests verify that invalidated contexts cannot authorize later requests and that stale generations cannot rebind.
+The host still owns BLE SMP state acquisition, application principal authentication, credential lifecycle/revocation and platform-specific security. The Python SDK does not manufacture trusted state. `SecurityContextStore` provides a thread-safe per-connection context holder with generation-guarded rebind, disconnect/owner-transfer invalidation and principal revocation. Tests verify that invalidated contexts cannot authorize later requests and that stale generations cannot rebind.
 
-**Next P1 gate:** pass the Kotlin parity suite in CI, then implement/validate platform BLE adapters and run the same vectors through at least one independent device/controller pair. Security hardware and revocation tests remain open.
+**Next P1 gate:** implement and validate Android/iOS GATT adapters, bind trusted BLE/application state to per-connection SecurityContextStore instances, and run the same vectors through independent device/controller hardware. The SDK-level revocation and generation guards are tested; platform credential and ownership lifecycle verification remains open.
