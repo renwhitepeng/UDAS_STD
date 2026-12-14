@@ -448,4 +448,14 @@ class ReferenceParityTest {
         assertEquals(3000, event.payload.path("color_temperature").intValue())
     }
 
+    @Test
+    fun bleReassemblerRejectsFragmentsArrivingAfterTransferTimeout() {
+        val fragments = readJson("tests/vectors/fragmentation.json").path("vectors")[0].path("fragments")
+            .map { it.asText().chunked(2).map { byte -> byte.toInt(16).toByte() }.toByteArray() }
+        val reassembler = BleFragmentReassembler(4096, timeoutMs = 100)
+        assertNull(reassembler.feed(fragments[0], 10))
+        assertThrows(ProtocolException::class.java) { reassembler.feed(fragments[1], 110) }
+        assertFalse(reassembler.hasActiveTransfer())
+    }
+
 }
