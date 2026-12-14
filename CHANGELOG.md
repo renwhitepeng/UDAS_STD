@@ -1,3 +1,9 @@
+## 2026-12-14 — UDAS Studio 低保真线框与交互规范
+
+- 新增 `docs/29-udas-studio-wireframes.md`，采用低保真线框明确 Studio 主窗口、Devices、Inspector、Interactions、Resources、Tests、Logs、Reports 和后续 Simulator 的页面布局与交互。
+- 明确 HEX/Protocol Tree/Semantic View 联动、Host/Device/Simulator 来源区分、异常状态、日志关联、脱敏导出、新手/专家模式及关键调试流程。
+- 明确线框仅用于指导后续页面实现，不代表高保真视觉设计或桌面客户端已实现；未实现功能不得显示为可用。
+
 ## 2026-12-14 — UDAS Studio 产品与技术架构提案
 
 - 新增 `docs/28-udas-studio-specification.md`，定义 UDAS 官方桌面开发工作台的目标、角色、功能边界、成熟产品参考、协议分析器、交互追踪、容错诊断、日志回放、一致性测试、报告和分期路线图。
