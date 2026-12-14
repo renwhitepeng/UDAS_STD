@@ -1,5 +1,6 @@
 export type InteractionOutcome =
   | "REQUEST_PENDING"
+  | "RESPONSE_RECEIVED"
   | "RESULT_UNKNOWN"
   | "RESPONSE_MATCHED"
   | "RESPONSE_LATE"
@@ -24,14 +25,14 @@ export type CorrelationResult = {
 };
 
 /** Correlates a decoded observation against pending or timed-out requests in the current workspace. */
-export function correlateObservation(history: InteractionLike[], messageType: string, transactionId: number, sessionGeneration?: number): CorrelationResult {
+export function correlateObservation(history: InteractionLike[], messageType: string, transactionId: number, sessionGeneration?: number, responseStatus?: string): CorrelationResult {
   const scopedHistory = sessionGeneration === undefined ? history : history.filter((item) => item.sessionGeneration === sessionGeneration);
   if (messageType === "REQUEST") return { outcome: "REQUEST_PENDING" };
   if (messageType === "RESPONSE") {
     const request = [...scopedHistory].reverse().find((item) =>
       item.messageType === "REQUEST" &&
       item.transactionId === transactionId &&
-      (item.outcome === "REQUEST_PENDING" || item.outcome === "RESULT_UNKNOWN")
+      (item.outcome === "REQUEST_PENDING" || item.outcome === "RESPONSE_RECEIVED" || item.outcome === "RESULT_UNKNOWN")
     );
     if (!request) return { outcome: "RESPONSE_UNMATCHED" };
     return {
