@@ -5,6 +5,7 @@ import unittest
 from decimal import Decimal
 
 from jsonschema import Draft202012Validator
+from validate_vendor_extension import validate_wire_schema
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCHEMA = json.loads((ROOT / 'schemas/device-model.schema.json').read_text(encoding='utf-8'))
@@ -28,6 +29,7 @@ class DeviceModelSchemaTests(unittest.TestCase):
             for key in ('value_schema', 'input_schema', 'result_schema', 'progress_schema', 'payload_schema'):
                 if key in resource:
                     Draft202012Validator.check_schema(resource[key])
+                    self.assertEqual(validate_wire_schema(resource[key]), [])
 
     def test_property_requires_value_schema(self):
         model = copy.deepcopy(MODEL)
@@ -83,6 +85,28 @@ class DeviceModelSchemaTests(unittest.TestCase):
         raw = int(Decimal('25.3') * (Decimal(10) ** scale))
         self.assertEqual(raw, 253)
         self.assertEqual(schema['x-udas-unit'], 'Cel')
+
+
+    def test_object_schema_requires_unique_local_field_ids(self):
+        schema = {
+            "type": "object",
+            "x-udas-wire-type": "NESTED_TLV",
+            "properties": {
+                "first": {"type": "boolean", "x-udas-wire-type": "U8", "x-udas-false": 0, "x-udas-true": 1, "x-udas-field-id": 1},
+                "second": {"type": "boolean", "x-udas-wire-type": "U8", "x-udas-false": 0, "x-udas-true": 1, "x-udas-field-id": 1}
+            }
+        }
+        self.assertTrue(any("duplicate x-udas-field-id" in e for e in validate_wire_schema(schema)))
+
+    def test_unknown_nested_member_can_be_noncritical(self):
+        schema = {
+            "type": "object",
+            "x-udas-wire-type": "NESTED_TLV",
+            "properties": {
+                "value": {"type": "string", "x-udas-wire-type": "UTF8", "x-udas-max-bytes": 16, "x-udas-field-id": 1, "x-udas-critical": False}
+            }
+        }
+        self.assertEqual(validate_wire_schema(schema), [])
 
 if __name__ == '__main__':
     unittest.main()
