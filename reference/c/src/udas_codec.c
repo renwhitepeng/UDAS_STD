@@ -33,6 +33,7 @@ udas_status_t udas_decode_message(const uint8_t *buf, size_t len, udas_message_v
     uint32_t transaction_id;
     uint32_t seen_fields = 0u;
     unsigned control_opcode_count = 0u;
+    uint16_t control_opcode = 0u;
 
     if (buf == NULL || out == NULL) return UDAS_ERR_ARGUMENT;
     if (len < UDAS_HEADER_SIZE) return UDAS_ERR_TRUNCATED;
@@ -80,6 +81,7 @@ udas_status_t udas_decode_message(const uint8_t *buf, size_t len, udas_message_v
             }
             if (tlv.field_id == 1u) {
                 if (tlv.length != 2u) return UDAS_ERR_CONTROL_OPCODE;
+                control_opcode = rd16(tlv.value);
                 ++control_opcode_count;
             }
         }
@@ -87,6 +89,8 @@ udas_status_t udas_decode_message(const uint8_t *buf, size_t len, udas_message_v
 
     if (type == UDAS_MSG_CONTROL && control_opcode_count != 1u)
         return UDAS_ERR_CONTROL_OPCODE;
+    if (type == UDAS_MSG_CONTROL && control_opcode >= 0x0001u && control_opcode <= 0x0003u && transaction_id != 0u)
+        return UDAS_ERR_TRANSACTION;
     if (type != UDAS_MSG_CONTROL && control_opcode_count != 0u)
         return UDAS_ERR_FIELD_MESSAGE;
     return UDAS_OK;
