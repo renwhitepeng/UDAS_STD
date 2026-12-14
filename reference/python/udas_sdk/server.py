@@ -61,6 +61,15 @@ class ResourceServer:
             fields.append(TLVField(FieldID.DETAIL, error.detail.encode("utf-8")))
         return encode_message(MessageType.RESPONSE, transaction_id, fields)
 
+    def _success_response(self, transaction_id, resource_id, fields):
+        frame = encode_message(MessageType.RESPONSE, transaction_id, fields)
+        if len(frame) > self.max_logical_message:
+            return self._error_response(
+                transaction_id, resource_id,
+                ResourceError(0x01, 0x0106, "MESSAGE_TOO_LARGE"),
+            )
+        return frame
+
     def handle_request(self, frame):
         frame = bytes(frame)
         message = decode_message(frame)
@@ -143,7 +152,7 @@ class ResourceServer:
                     fields.append(TLVField(FieldID.RESULT, encode_value(resource["value_schema"], result_value)))
                 if state_version is not None:
                     fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", state_version)))
-                return encode_message(MessageType.RESPONSE, message.transaction_id, fields)
+                return self._success_response(message.transaction_id, resource_id, fields)
 
             if not resource.get("readable", False) or binding.read is None:
                 raise ResourceError(0x03, 0x0302, "Property is not readable")
@@ -219,4 +228,7 @@ class ResourceServer:
             fields.append(TLVField(FieldID.TIMESTAMP_UTC_MS, struct.pack("<Q", timestamp_utc_ms)))
         if state_version is not None:
             fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", state_version)))
-        return encode_message(MessageType.EVENT, 0, fields)
+        frame = encode_message(MessageType.EVENT, 0, fields)
+        if len(frame) > self.max_logical_message:
+            raise ProtocolError("EVENT exceeds max_logical_message")
+        return frame
