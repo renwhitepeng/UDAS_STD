@@ -415,3 +415,15 @@ The iOS reference now adds:
 - Swift tests for lifecycle refresh/revocation/disconnect, stale-generation bind rejection and revocation-before-bind races.
 
 **Status:** the Swift source now mirrors the lifecycle semantics of the Python/Kotlin reference managers at the adapter boundary. The host still must bridge snapshots into the UDAS runtime and enforce generation validity through protected dispatch/commit. macOS Swift CI is not iOS-device BLE/SMP validation, and no Kotlin/Swift bridge or real-device interoperability is claimed.
+
+
+## 17. Global lifecycle epoch race hardening — 2026-12-14
+
+A cross-platform review found that credential revocation advanced the manager-wide epoch, but ownership change and factory reset only invalidated stores. A trusted source read already in flight could therefore pass its unchanged epoch check and rebind a pre-transition owner/session snapshot after those global transitions.
+
+- Python, Kotlin and iOS managers now advance the manager-wide lifecycle/revocation epoch under the manager lock before collecting stores for ownership-change or factory-reset invalidation.
+- A pending refresh captured before either transition fails the epoch check and cannot bind, even when its store had no principal bound at the time of the transition.
+- Added deterministic blocking-source race tests for both ownership change and factory reset in all three reference implementations.
+- Updated the Platform Security Adapter Contract to require a global lifecycle epoch or equivalent serialization for these transitions.
+
+**Status:** implementation and CI unit-test evidence only. This does not prove cancellation of already-dispatched Operations, physical BLE/SMP behavior, or production hardware interoperability.
