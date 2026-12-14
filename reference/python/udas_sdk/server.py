@@ -68,6 +68,13 @@ class ResourceServer:
             fields.append(TLVField(FieldID.DETAIL, error.detail.encode("utf-8")))
         return encode_message(MessageType.RESPONSE, transaction_id, fields)
 
+    @staticmethod
+    def _encode_server_value(schema, value):
+        try:
+            return encode_value(schema, value)
+        except ProtocolError as error:
+            raise ResourceError(0x05, 0x0501, f"device handler returned a value outside its Schema: {error}") from error
+
     def _success_response(self, transaction_id, resource_id, fields):
         frame = encode_message(MessageType.RESPONSE, transaction_id, fields)
         if len(frame) > self.max_logical_message:
@@ -156,7 +163,7 @@ class ResourceServer:
                     TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.COMPLETED,))),
                 ]
                 if result_value is not None:
-                    fields.append(TLVField(FieldID.RESULT, encode_value(resource["value_schema"], result_value)))
+                    fields.append(TLVField(FieldID.RESULT, self._encode_server_value(resource["value_schema"], result_value)))
                 if state_version is not None:
                     fields.append(TLVField(FieldID.STATE_VERSION, self._pack_unsigned(state_version, 32, "STATE_VERSION")))
                 return self._success_response(message.transaction_id, resource_id, fields)
@@ -167,7 +174,7 @@ class ResourceServer:
             fields = [
                 TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
                 TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.COMPLETED,))),
-                TLVField(FieldID.RESULT, encode_value(resource["value_schema"], value)),
+                TLVField(FieldID.RESULT, self._encode_server_value(resource["value_schema"], value)),
             ]
             if state_versioned:
                 if binding.get_state_version is None:
@@ -202,7 +209,7 @@ class ResourceServer:
                     fields.append(TLVField(FieldID.OPERATION_INSTANCE_ID, instance_id))
             else:
                 fields.append(TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.COMPLETED,))))
-                fields.append(TLVField(FieldID.RESULT, encode_value(resource["result_schema"], result)))
+                fields.append(TLVField(FieldID.RESULT, self._encode_server_value(resource["result_schema"], result)))
             return self._success_response(message.transaction_id, resource_id, fields)
         except ResourceError as error:
             return self._error_response(message.transaction_id, resource_id, error)
