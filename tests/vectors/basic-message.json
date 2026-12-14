@@ -1,40 +1,41 @@
 {
-  "format": "UDAS test vectors 0.1",
+  "format": "UDAS message vectors 0.2",
   "byte_order": "little-endian",
   "vectors": [
     {
-      "name": "empty_event",
+      "name": "property_read_request",
       "valid": true,
-      "wire_hex": "0103000c0000000000000000",
-      "expected": {
-        "protocol_major": 1,
-        "message_type": 3,
-        "flags": 0,
-        "header_length": 12,
-        "payload_length": 0,
-        "transaction_id": 0
-      }
+      "wire_hex": "0101000c1600010000000000028001000103800d00636f6d2e6578616d706c652e70"
     },
     {
-      "name": "one_byte_payload_request",
+      "name": "property_write_boolean_request",
       "valid": true,
-      "wire_hex": "0101000c05000100000000000180010061",
-      "expected": {
-        "protocol_major": 1,
-        "message_type": 1,
-        "flags": 0,
-        "header_length": 12,
-        "payload_length": 5,
-        "transaction_id": 1,
-        "tlv": [
-          {
-            "length": 1,
-            "value_hex": "61",
-            "critical": true,
-            "field_id": 1
-          }
-        ]
-      }
+      "wire_hex": "0101000c1f00020000000000028001000103800d00636f6d2e6578616d706c652e70048005000180010001"
+    },
+    {
+      "name": "synchronous_operation_invoke",
+      "valid": true,
+      "wire_hex": "0101000c2200030000000000028001000203801500636f6d2e6578616d706c652e63616c69627261746504800000"
+    },
+    {
+      "name": "property_read_response",
+      "valid": true,
+      "wire_hex": "0102000c0e000100000000000680010003058005000180010001"
+    },
+    {
+      "name": "failed_response_with_error",
+      "valid": true,
+      "wire_hex": "0102000c100002000000000006800100040780010003088002000303"
+    },
+    {
+      "name": "best_effort_event",
+      "valid": true,
+      "wire_hex": "0103000c190000000000000003801100636f6d2e6578616d706c652e6576656e7419800000"
+    },
+    {
+      "name": "control_opcode_frame",
+      "valid": true,
+      "wire_hex": "0104000c0600000000000000018002000100"
     },
     {
       "name": "truncated_header",
@@ -42,9 +43,19 @@
       "wire_hex": "0101000c"
     },
     {
-      "name": "header_too_short",
+      "name": "header_extension_undefined",
       "valid": false,
-      "wire_hex": "010100080000000000000000"
+      "wire_hex": "0103000d000000000000000000"
+    },
+    {
+      "name": "nonzero_flags",
+      "valid": false,
+      "wire_hex": "0103010c0000000000000000"
+    },
+    {
+      "name": "nonzero_reserved",
+      "valid": false,
+      "wire_hex": "0103000c0000000000000001"
     },
     {
       "name": "payload_length_mismatch",
@@ -55,6 +66,51 @@
       "name": "event_nonzero_transaction",
       "valid": false,
       "wire_hex": "0103000c0000010000000000"
+    },
+    {
+      "name": "request_missing_resource_kind",
+      "valid": false,
+      "wire_hex": "0101000c110004000000000003800d00636f6d2e6578616d706c652e70"
+    },
+    {
+      "name": "response_missing_result_status",
+      "valid": false,
+      "wire_hex": "0102000c0000050000000000"
+    },
+    {
+      "name": "failed_response_missing_error_code",
+      "valid": false,
+      "wire_hex": "0102000c0a0006000000000006800100040780010003"
+    },
+    {
+      "name": "event_missing_payload",
+      "valid": false,
+      "wire_hex": "0103000c150000000000000003801100636f6d2e6578616d706c652e6576656e74"
+    },
+    {
+      "name": "unknown_critical_field",
+      "valid": false,
+      "wire_hex": "0101000c04000700000000001a800000"
+    },
+    {
+      "name": "duplicate_resource_kind",
+      "valid": false,
+      "wire_hex": "0101000c1b000800000000000280010001028001000103800d00636f6d2e6578616d706c652e70"
+    },
+    {
+      "name": "event_payload_wrong_message",
+      "valid": false,
+      "wire_hex": "0101000c040009000000000019800000"
+    },
+    {
+      "name": "control_without_opcode",
+      "valid": false,
+      "wire_hex": "0104000c0000000000000000"
+    },
+    {
+      "name": "control_bad_opcode_length",
+      "valid": false,
+      "wire_hex": "0104000c05000000000000000180010001"
     }
   ]
 }
