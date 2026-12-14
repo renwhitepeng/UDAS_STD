@@ -137,7 +137,7 @@ function App() {
     try {
       const value = await invoke<number[]>("ble_gatt_read", { deviceId: bleConnectedDeviceId, characteristicUuid: uuid });
       const hex = value.map((byte) => toHexByte(byte)).join(" ");
-      setBlePackets((old) => [{ id: Date.now(), direction: "RX", characteristic: uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
+      setBlePackets((old) => [{ id: Date.now(), direction: "RX" as const, characteristic: uuid, hex, time: new Date().toLocaleTimeString() }, ...old].slice(0, 200));
       addEvent(`GATT Read 成功：${value.length} bytes`, "INFO", "TRANSPORT", { code: "GATT_READ_COMPLETED" });
     } catch (error) {
       addEvent(`GATT Read 失败：${String(error)}`, "ERROR", "TRANSPORT", { code: "GATT_READ_FAILED" });
