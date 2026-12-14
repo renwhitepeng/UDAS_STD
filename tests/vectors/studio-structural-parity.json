@@ -70,7 +70,7 @@
     {
       "name": "duplicate_known_field",
       "valid": false,
-      "wire_hex": "0101000c090001000000000002800100010280000000",
+      "wire_hex": "0101000c0a0001000000000002800100010280000000",
       "status": "DUPLICATE_FIELD"
     },
     {
