@@ -137,7 +137,7 @@ public final class IOSUdasBleFragmentReassembler {
         }
 
         if active == nil {
-            if sequenceInitialized, expectedTransferID == nil || transferID < (expectedTransferID ?? 0) {
+            if sequenceInitialized && (expectedTransferID == nil || transferID < (expectedTransferID ?? 0)) {
                 throw IOSUdasFragmentError.staleTransferID
             }
             startTransfer(transferID: transferID, totalLength: totalLength, now: now)
