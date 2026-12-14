@@ -474,7 +474,7 @@ function App() {
       item.sessionGeneration === sessionGenerationRef.current &&
       item.liveRequest === true &&
       item.messageType === "REQUEST" &&
-      (item.outcome === "REQUEST_PENDING" || item.outcome === "RESULT_UNKNOWN")
+      (item.outcome === "REQUEST_PENDING" || item.outcome === "RESPONSE_RECEIVED" || item.outcome === "RESULT_UNKNOWN")
     );
     if (sessionRequests.length > 0) {
       addEvent("当前基础发送路径限制为单个未决 REQUEST；先等待响应或明确处理 RESULT_UNKNOWN。", "WARN", "INTERACTION", { code: "RESOURCE_INFLIGHT_LIMIT" });
