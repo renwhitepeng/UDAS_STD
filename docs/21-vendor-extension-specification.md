@@ -1,7 +1,7 @@
 # UDAS Vendor Extension Specification
 
 **Document ID:** UDAS-VES  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Status:** Public Proposal  
 **Audience:** Device manufacturers, firmware vendors, gateway vendors, SDK and platform implementers  
 **Normative language:** The terms MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as normative requirements.
@@ -442,4 +442,23 @@ If this document conflicts with a core protocol rule, the core protocol rule gov
 
 ## 16. Change history
 
+- 0.2.0: Added a machine-readable Vendor Extension Package format, a semantic validation tool and automated conformance checks. Clarified that resource-to-capability ownership is validated by identifier prefix in this proposal.
 - 0.1.0: Initial public proposal establishing the separation between UDAS technical interoperability mechanisms and manufacturer-defined business capabilities.
+
+## 17. Machine-readable package and validation
+
+Manufacturers SHOULD deliver a Vendor Extension Package rather than an unstructured collection of model fragments. The package envelope contains `package_format_version`, `udas_spec_version`, `vendor_namespace`, `package_id`, `package_version` and `device_model`.
+
+The normative package structure is described by [`schemas/vendor-extension-package.schema.json`](../schemas/vendor-extension-package.schema.json). The schema reuses the UDAS Device Model Schema for the embedded device model. A complete example is available at [`examples/vendor-extension-climate.json`](../examples/vendor-extension-climate.json).
+
+The reference semantic validator is [`tests/validate_vendor_extension.py`](../tests/validate_vendor_extension.py). From the repository root, run:
+
+```bash
+python -m pip install jsonschema
+python tests/validate_vendor_extension.py examples/vendor-extension-climate.json
+python -m unittest discover -s tests -p 'test_vendor_extension.py' -v
+```
+
+A package is conformant only when both JSON Schema validation and semantic validation pass. Semantic checks include vendor namespace ownership, identity/namespace equality, unique identifiers, capability/resource association, embedded JSON Schema validity, resource-reference integrity, asynchronous Operation idempotency-token requirements and replayable Event retention declarations.
+
+The current package format intentionally validates ownership by requiring each business resource identifier to be prefixed by exactly one declared `capability_id`. This is a proposal-level convention, not a substitute for a future explicit `capability_ref` field. A later schema revision may replace the prefix convention with an explicit reference without changing the UDAS wire protocol.
