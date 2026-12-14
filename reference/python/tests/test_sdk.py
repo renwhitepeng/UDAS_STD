@@ -1,3 +1,4 @@
+import copy
 import json
 import pathlib
 import unittest
@@ -148,8 +149,12 @@ class ValueCodecTests(unittest.TestCase):
 
 class ResourceClientTests(unittest.TestCase):
     def setUp(self):
-        self.sensor_client = ResourceClient(SENSOR)
-        self.climate_client = ResourceClient(CLIMATE)
+        sensor_document = copy.deepcopy(SENSOR.document)
+        next(item for item in sensor_document["resources"] if item["resource_id"] == "org.udas.property.temperature")["state_versioned"] = True
+        climate_document = copy.deepcopy(CLIMATE.document)
+        next(item for item in climate_document["resources"] if item["resource_id"] == "com.acme.climate_control.target_temperature")["state_versioned"] = True
+        self.sensor_client = ResourceClient(DeviceModel.from_json(sensor_document, MODEL_SCHEMA))
+        self.climate_client = ResourceClient(DeviceModel.from_json(climate_document, MODEL_SCHEMA))
 
     def test_property_read_request_is_generic(self):
         frame = self.sensor_client.build_property_read("org.udas.property.temperature", 7)
@@ -161,10 +166,11 @@ class ResourceClientTests(unittest.TestCase):
 
     def test_property_write_request_uses_model_schema(self):
         resource_id = "com.acme.climate_control.target_temperature"
-        frame = self.climate_client.build_property_write(resource_id, 22.5, 8)
+        frame = self.climate_client.build_property_write(resource_id, 22.5, 8, expected_state_version=4)
         message = decode_message(frame)
         schema = CLIMATE.schema_for(resource_id, "value")
         self.assertEqual(decode_value(schema, message.fields[4].value), 22.5)
+        self.assertEqual(message.fields[15].value, b'\\x04\\x00\\x00\\x00')
 
     def test_operation_request_token_is_conditional(self):
         resource_id = "org.udas.operation.calibrate"
@@ -245,7 +251,7 @@ class ResourceClientTests(unittest.TestCase):
 
     def test_state_version_precondition_requires_opt_in_resource(self):
         with self.assertRaises(ProtocolError):
-            self.climate_client.build_property_write(
+            ResourceClient(CLIMATE).build_property_write(
                 "com.acme.climate_control.target_temperature", 22.5, 12,
                 expected_state_version=4,
             )
