@@ -23,7 +23,7 @@
 - UdasSession：协议兼容性验证后的会话上下文，负责事务关联；可选扩展能力按需挂载。
 - UdasResource：Property、Operation 或 Event 的统一元数据描述。
 - UdasOperationHandle：仅用于设备模型声明为异步的 Operation；其是否包含 operation_instance_id 由对应扩展语义决定。
-- UdasEvent：事件资源标识、载荷及可选时间信息；只有声明可靠性扩展时才包含 event_epoch/sequence。
+- UdasEvent：事件资源标识、载荷及可选时间/状态版本/Operation Instance 关联信息；只有声明可靠性扩展时才包含 event_epoch/sequence。
 - UdasError：错误域、错误码、基于注册表/资源幂等性推导的重试建议、诊断信息和原始平台错误；重试建议不是基础 RESPONSE 线缆字段。
 
 ## 18.3 最小 API 能力
@@ -66,7 +66,7 @@ invokeOperation 必须使用资源 Schema 验证参数，并按资源定义处�
 
 ## 18.8 Event API 语义
 
-事件 API 对基础 BEST_EFFORT Event 暴露资源标识和载荷；事件丢失后可重新读取相关 Property。仅对声明 SEQUENCED/REPLAYABLE 扩展的事件暴露序号、epoch 和恢复能力。SDK 必须定义事件回调缓冲上限及溢出通知。
+事件 API 对基础 BEST_EFFORT Event 暴露资源标识和载荷；事件丢失后可重新读取相关 Property。仅对声明 SEQUENCED/REPLAYABLE 扩展的事件暴露序号、epoch 和恢复能力。若 Event 携带 STATE_VERSION 或 OPERATION_INSTANCE_ID，SDK 应原样解析并提供给应用。SDK 必须定义事件回调缓冲上限及溢出通知。
 
 ## 18.9 错误映射
 
