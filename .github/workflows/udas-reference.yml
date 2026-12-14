@@ -86,6 +86,10 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_vendor_extension.py' -v
       - name: Validate UDAS Integration Package format and safety
         run: python -m unittest discover -s tests -p 'test_integration_package.py' -v
+      - name: Build and validate reference UIP package
+        run: |
+          python tools/build_integration_package.py --device-model examples/device-model-sensor.json --protocol-profile examples/uip/protocol-profile-ble.json --defaults examples/uip/integration-defaults.json --compatibility examples/uip/compatibility-sensor.json --vendor-name "Example Vendor" --product-name "Environment Sensor" --model-number ENV-01 --output /tmp/environment-sensor.uip
+          python tools/validate_integration_package.py /tmp/environment-sensor.uip
       - name: Run vendor extension semantic validator
         run: python tests/validate_vendor_extension.py
       - name: Validate protocol golden vectors
