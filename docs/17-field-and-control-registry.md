@@ -67,6 +67,7 @@ TLV Type 为 U16 little-endian：bit 15 为 Critical，bits 0–14 为 Field ID�
 | 0x0016 | CAPABILITY_REVISION | CONTROL | U32 LE | 否 |
 | 0x0017 | EVENT_ACK_SEQUENCE | CONTROL | U32 LE | 否 |
 | 0x0018 | DETAIL | RESPONSE | UTF-8 | 否 |
+| 0x0019 | EVENT_PAYLOAD | EVENT | NESTED_TLV | 否 |
 
 ### 17.3.1 Field 编码规则
 
@@ -153,7 +154,7 @@ CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在
 | Property Write | REQUEST → RESPONSE | RESOURCE_KIND=PROPERTY、RESOURCE_ID、ARGUMENTS；RESULT_STATUS | 写入资源值；响应语义由 write_semantics 决定 |
 | Operation Invoke | REQUEST → RESPONSE | RESOURCE_KIND=OPERATION、RESOURCE_ID、ARGUMENTS、适用时 REQUEST_TOKEN | 调用厂商定义的操作 |
 | Operation Progress/Completion | EVENT | OPERATION_INSTANCE_ID、事件标识和载荷 | 发布异步操作进度或结果 |
-| Resource Event | EVENT | RESOURCE_ID/EVENT_ID、事件载荷；可选时间信息 | 发布基础 BEST_EFFORT 事件；序号字段仅用于声明了对应可选可靠性扩展的事件 |
+| Resource Event | EVENT | RESOURCE_ID、EVENT_PAYLOAD；可选 EVENT_ID/时间/序号 | 发布基础 BEST_EFFORT 事件；序号字段仅用于声明了对应可选可靠性扩展的事件 |
 
 具体 Property/Operation/Event 的参数、Schema、范围、单位、安全和业务行为均由资源定义方声明，并遵循 UDAS-VES。上述表格是交互模式，不是对业务功能的标准化。
 
