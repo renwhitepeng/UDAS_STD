@@ -28,7 +28,7 @@ describe("Studio session persistence", () => {
     storage.setItem(STUDIO_SESSION_STORAGE_KEY, "{broken");
     expect(loadStudioSession(storage)).toBeNull();
   });
-  it("rejects unsupported schema versions and oversized snapshots", () => {
+  it("rejects malformed interaction and log records before restoring", () => {\n    const storage = new MemoryStorage();\n    storage.setItem(STUDIO_SESSION_STORAGE_KEY, JSON.stringify({ ...sample, interactions: [{ id: "bad", messageType: "REQUEST" }] }));\n    expect(loadStudioSession(storage)).toBeNull();\n    storage.setItem(STUDIO_SESSION_STORAGE_KEY, JSON.stringify({ ...sample, events: [{ id: 1, level: "TRACE", message: "invalid" }] }));\n    expect(loadStudioSession(storage)).toBeNull();\n  });\n  it("rejects unsupported schema versions and oversized snapshots", () => {
     const storage = new MemoryStorage();
     storage.setItem(STUDIO_SESSION_STORAGE_KEY, JSON.stringify({ ...sample, schemaVersion: 2 }));
     expect(loadStudioSession(storage)).toBeNull();
