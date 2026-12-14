@@ -1,7 +1,7 @@
 # UDAS Core Protocol Audit
 
 **Document:** UDAS-CPA  
-**Version:** 0.1.0-draft.1  
+**Version:** 0.1.0-draft.2  
 **Status:** Engineering Audit — Open Findings  
 **Baseline:** main @ af63b972f7ba7868a8314029555aec832727000a  
 **Audit date:** 2026-12-14
@@ -141,3 +141,51 @@ The remaining P1 findings (CPA-001, CPA-003, CPA-004, CPA-005, CPA-006 and CPA-0
 - **CPA-007 is closed for the current schema/validator contract.** Explicit `capability_refs` is required and validated; the sample sensor model and vendor package have been migrated. This does not prove that every future vendor model is semantically correct; it establishes a machine-checkable association rule.
 - **CPA-002 remains partially open:** the reference decoder now enforces the registered-field and CONTROL_OPCODE structural rules listed above, but full per-message required-field schemas, unknown extension registry loading, and message-level semantic validation remain unimplemented.
 - **CPA-008 remains partially open:** the base header behavior is now strict, but protocol major/minor negotiation and forward-compatibility policy still require a normative contract.
+
+
+## 8. Minimal interoperability and implementation-cost reassessment — 2026-12-14
+
+This reassessment applies the UDAS Generic Integration Principles in `docs/23-generic-integration-principles.md`. It does not silently freeze wire behavior or close the findings above. It changes the remediation approach: first establish the smallest interoperable baseline, then retain advanced mechanisms only where a demonstrated cross-device requirement justifies their cost.
+
+### 8.1 Baseline versus optional mechanisms
+
+| Existing proposal / finding | Minimality assessment | Recommended disposition |
+|---|---|---|
+| SESSION_HELLO / SESSION_ACCEPT | A common version/profile bootstrap may be required if Protocol Info alone cannot establish compatibility. | Keep only the smallest necessary handshake contract; avoid a general negotiation framework unless needed. |
+| SESSION_REJECT | A failed handshake needs an unambiguous failure outcome. | Keep only if the handshake cannot use an existing defined response/error form. |
+| CAPABILITY_READ / CAPABILITY_DATA | Device-model discovery is required, but a dedicated CONTROL exchange is not inherently required. | Prefer a normal REQUEST/RESPONSE access to a well-known model resource or an equally simple bootstrap mapping. Do not define a second transaction system for model transfer. |
+| Capability pagination / snapshot | Small models can be returned as one bounded model document. | Optional only when real model-size limits require it. Do not require cursors, snapshots or digests for every device. |
+| EVENT_ACK / EVENT_REPLAY | Basic event delivery does not imply durable delivery or history recovery. | Keep best-effort event delivery as the baseline. ACK/replay belongs in an optional reliability profile only where loss recovery is a product requirement. |
+| OPERATION_STATUS | Synchronous operations need no separate status query. | Use the declared Operation result/event model. A status resource/query is needed only for asynchronous operations that expose retained status. |
+| FLOW_CONTROL | A separate protocol control operation adds state and interoperability burden. | Do not require it in the baseline. First use negotiated message limits, bounded queues and transport behavior; add an optional mechanism only if actual backpressure requirements cannot be met. |
+| SESSION_CLOSE | BLE disconnect and bounded session timeout already provide termination. | Do not require a dedicated close exchange in the baseline. Keep graceful close optional only if a concrete resource-cleanup requirement is demonstrated. |
+| Request Token | Transaction ID already correlates one request and response within a session. | Optional; require only when a resource declares cross-retry deduplication necessary, especially for non-idempotent operations. |
+| Operation Instance ID | Synchronous operations do not need a durable instance identity. | Required only for asynchronous operations whose lifecycle extends beyond the initial response. |
+| Event sequence / epoch | Best-effort events do not need replay-grade ordering state. | Optional with sequenced/replayable event reliability; do not burden best-effort event implementations. |
+| Fragmentation | A logical message may exceed one GATT attribute transfer. | Retain a simple bounded fragmentation rule only for messages that exceed the negotiated transfer size. Avoid requiring advanced concurrent-transfer and replay machinery without evidence. |
+| Error envelope | Independent implementations need common failure interpretation. | Keep a small stable core error envelope and code set; defer vendor-specific detail and complex retry policy to extensions/context. |
+
+### 8.2 Required simplification questions before implementation
+
+For each remaining P1 finding, the owner must answer:
+
+1. Does the missing behavior block the smallest device from completing connection, model discovery and a basic resource interaction?
+2. Can the behavior be expressed using an existing REQUEST/RESPONSE/RESOURCE interaction?
+3. Is it needed by all conforming devices, or only by devices declaring an optional capability?
+4. What is the smallest bounded rule that prevents ambiguous interpretation?
+5. What measurable interoperability failure justifies the additional field, opcode or state?
+
+A P1 label in the original audit does not automatically mean every proposed advanced mechanism must become mandatory. The finding may be resolved by simplifying or removing an unnecessary mechanism, provided the resulting baseline is explicit and testable.
+
+### 8.3 Revised implementation order
+
+1. Define the minimal end-to-end path: connect, bootstrap/version check, obtain model, read/write a Property, invoke a synchronous Operation, receive a basic Event, and report a common error.
+2. Reduce the CONTROL registry to protocol lifecycle actions that cannot be represented by the generic resource model. Do not implement all currently listed opcodes merely because values have been proposed.
+3. Make advanced event reliability, asynchronous operation tracking, model pagination and flow control optional and capability-declared.
+4. Keep message framing and fragmentation bounded and deterministic, but avoid mandatory complexity not used by the baseline.
+5. Build a small generic SDK path that consumes a device model without product-specific protocol parsing.
+6. Add optional-profile tests only for implementations that advertise those optional capabilities.
+
+### 8.4 Non-decisions
+
+This reassessment does not yet delete or reassign any registered proposal value, define the final model-bootstrap resource, freeze the Power resource identifier, or change the wire format. Those changes require coordinated updates to the core specification, registry, schemas, reference codec, examples and golden vectors. Until then, all affected entries remain proposals and must not be presented as frozen requirements.
