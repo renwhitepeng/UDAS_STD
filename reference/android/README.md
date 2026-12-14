@@ -16,6 +16,19 @@ Android public Bluetooth APIs expose BluetoothDevice.bondState, which can report
 
 The principal provider must be backed by the trusted application login/session/credential system, never a screen field or peer-supplied claim. Update provider state before invoking lifecycle methods. On disconnect, remove the connection from the registry before invoking onDisconnected.
 
+## Build
+
+This is a standalone Android library module. It compiles the Android adapter together with the shared platform-neutral Kotlin core sources; Android framework dependencies remain outside `reference/kotlin`.
+
+Requirements: JDK 17, Android SDK platform 36, Gradle 8.13. From the repository root:
+
+```bash
+sdkmanager "platforms;android-36" "build-tools;36.0.0"
+gradle -p reference/android compileDebugKotlin
+```
+
+The GitHub Actions workflow runs this Android SDK compilation independently from the Maven JVM parity suite.
+
 ## Build status
 
-This directory is an Android integration source set, not part of the platform-neutral Maven module. Generic Kotlin/JVM CI does not compile Android framework imports. Android Gradle/SDK compilation and physical-device conformance remain required before production use.
+The module and CI compile task are configured. A successful CI compile validates source/build integration only; it does not validate Android Bluetooth runtime behavior, SMP evidence quality, OEM-specific behavior, or physical-device interoperability. Those remain required before production use.
