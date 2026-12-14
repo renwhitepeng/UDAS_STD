@@ -233,3 +233,27 @@ The registry verifies stored archive hashes and revalidates packages on startup.
 Unsigned package support remains a development-only opt-in. This does not add cryptographic signatures, publisher trust roots, revocation, runtime BLE binding, or hardware interoperability claims.
 
 The Python Runtime/TransportAdapter MVP is documented in `docs/32-udas-device-runtime-and-transport-adapter.md`. It is validated with a Loopback Transport, not with Android/iOS BLE hardware.
+
+
+### Bind an installed UIP package to a device connection
+
+After installing and selecting a package version, connect through the registry-aware runtime entry point:
+
+```python
+from udas_sdk import DeviceRuntime, PersistentPackageRegistry
+
+registry = PersistentPackageRegistry("./udas-package-store", allow_unsigned=False)
+runtime = DeviceRuntime(my_transport, model_schema="schemas/device-model.schema.json")
+model = runtime.connect_registered_package(
+    "peripheral-id",
+    registry,
+    "com.example.env-sensor-01",
+    "1.0.0",
+)
+try:
+    value = runtime.property_read("org.udas.property.temperature")
+finally:
+    runtime.disconnect()
+```
+
+The selected package must already be installed under the registry's trust policy. Runtime bootstraps the Device Model from the connected device and requires an exact document match with the selected UIP package before entering READY. A mismatch fails closed and disconnects. Compatibility evaluation is a separate pre-connection responsibility; this binding does not claim real BLE interoperability.
