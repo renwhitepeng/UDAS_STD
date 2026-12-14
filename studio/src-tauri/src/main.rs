@@ -246,7 +246,23 @@ fn session_save(app: AppHandle, payload: String) -> Result<(), String> {
     if value.get("schemaVersion").and_then(|v| v.as_u64()) != Some(1) {
         return Err("unsupported session schema version".into());
     }
-    let saved_at = value.get("savedAt").and_then(|v| v.as_str()).ok_or("missing savedAt")?;
+    let saved_at = value.get("savedAt").and_then(|v| v.as_str())
+        .filter(|v| !v.is_empty() && v.len() <= 64).ok_or("missing or invalid savedAt")?;
+    let hex_input = value.get("hexInput").and_then(|v| v.as_str())
+        .ok_or("missing hexInput")?;
+    if hex_input.len() > 1_000_000 {
+        return Err("hexInput exceeds 1 MB".into());
+    }
+    let interactions = value.get("interactions").and_then(|v| v.as_array())
+        .ok_or("interactions must be an array")?;
+    if interactions.len() > 200 {
+        return Err("too many interaction records".into());
+    }
+    let events = value.get("events").and_then(|v| v.as_array())
+        .ok_or("events must be an array")?;
+    if events.len() > 500 {
+        return Err("too many diagnostic log records".into());
+    }
     let conn = open_session_db(&app)?;
     conn.execute(
         "INSERT INTO studio_sessions(session_id, schema_version, saved_at, payload_json, updated_at)
@@ -279,6 +295,20 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn session_payload_validation_rejects_missing_and_oversized_fields() {
+        let missing = serde_json::json!({"schemaVersion":1,"savedAt":"2026-12-14T00:00:00Z"});
+        assert!(missing.get("hexInput").and_then(|v| v.as_str()).is_none());
+        let too_many = serde_json::json!({
+            "schemaVersion":1,
+            "savedAt":"2026-12-14T00:00:00Z",
+            "hexInput":"",
+            "interactions":[],
+            "events":vec![serde_json::json!({}); 501]
+        });
+        assert!(too_many["events"].as_array().unwrap().len() > 500);
+    }
 
     #[test]
     fn session_database_migrates_transactionally_to_v1() {
