@@ -23,7 +23,7 @@ def parse_tlv_sequence(raw, top_level=False, message_type=None):
         if field_id == 0:
             raise ValueError('field id zero is reserved')
         if field_id == 0x7FFF:
-            raise ValueError('top-level field id 0x7FFF is reserved')
+            raise ValueError('field id 0x7FFF is reserved in all TLV scopes')
         pos += 4
         if length > len(raw) - pos:
             raise ValueError('truncated TLV value')
