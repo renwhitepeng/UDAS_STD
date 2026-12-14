@@ -1,4 +1,7 @@
-"""Generic device-side Resource Server; application supplies resource handlers."""
+"""Generic device-side dispatcher; application owns side effects and optional lifecycle persistence.
+
+For REPLAYABLE Events, the application is responsible for retention/replay; emit_event only encodes a frame.
+"""
 from dataclasses import dataclass
 import json
 import struct
