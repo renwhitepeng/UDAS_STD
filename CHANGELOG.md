@@ -54,7 +54,8 @@
 - Kotlin Resource Server 增加 state_versioned Property 原子值/版本快照与 expected-version compare-write 测试；Handler 必须在一次原子读取中返回值和版本，并原子比较后提交写入。
 - 新增第三品类 Lighting Device Model 示例；- 厂商集成指南增加 SDK 复现命令和硬件互操作证据清单，区分自动化单元测试与真实 BLE 设备/Controller 验收；明确新增品类优先只增加 Device Model / VES，不增加品类专用解析分支。
 Python 与 Kotlin 通用 Client/Server 均通过亮度 Property Write、场景 Operation 和状态 Event 测试，不增加品类专用解析分支。
-- 最新 GitHub Actions Run #577 全部通过：18 项 C smoke、18 项协议向量、25 项消息向量、9 项 Protocol Info 向量、5 项 BLE 分片向量、66 项 Python SDK、19 项 Kotlin 测试，以及 Device Model Schema/VES/Registry/JSON 检查。
+- Protocol Info 的 Base Profile 版本兼容性统一按 protocol_major/profile_major 判定；`max_logical_message` 是每设备声明的传输上限，不再把未冻结的 4096-octet 工程目标误作所有设备的最低兼容门槛。Python、Kotlin 和 Golden Vector 校验已同步。
+- 最新 GitHub Actions Run #599 全部通过：18 项 C smoke、18 项协议向量、25 项消息向量、9 项 Protocol Info 向量、5 项 BLE 分片向量、66 项 Python SDK、20 项 Kotlin 测试，以及 Device Model CLI/Schema/VES/Registry/JSON 检查。
 - 完成当前 Base Profile 的 P0 仓库级收敛检查点：统一 Property 同步写入与异步 Operation ACCEPTED 生命周期，明确 4096-octet 消息目标尚未冻结，并在核心审计中记录已完成项与外部互操作门槛。下一阶段转向独立 SDK/平台实现，不扩张推测性协议机制。
 - 明确响应生命周期：Property Read/Write 与同步 Operation 使用 COMPLETED；RECEIVED 为可选非终结确认；异步 Operation 的 ACCEPTED 终结初始事务，后续通过 Operation Instance 关联的 Event/Property 表达，不在原 Transaction ID 上追加终结 RESPONSE。同步核心总规范、消息帧、会话、资源模型、SDK 行为和注册表。
 - 修正第 13 章对资源必需字段的过度描述，使其与 `device-model.schema.json` 的实际结构一致；名称、类别、触发器和运行时说明不再被误写成当前核心模型的必需线缆字段。
