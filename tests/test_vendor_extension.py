@@ -135,8 +135,22 @@ class VendorExtensionPackageTests(unittest.TestCase):
 
     def test_sequenced_event_requires_sequence_scope(self):
         package = copy.deepcopy(PACKAGE)
-        event = package["device_model"]["resources"][2]
-        event["reliability"] = "sequenced"
+        model = package["device_model"]
+        event = {
+            "resource_id": "com.acme.test.event",
+            "capability_refs": [model["capabilities"][0]["capability_id"]],
+            "kind": "event",
+            "payload_schema": {"type": "object"},
+            "security": {
+                "link_encryption": "required",
+                "link_authentication": "not_required",
+                "bonding": "optional",
+                "application_authorization": "public"
+            },
+            "reliability": "sequenced",
+            "sequence_scope": "per_resource"
+        }
+        model["resources"].append(event)
         event.pop("sequence_scope", None)
         errors = validate_package(package)
         self.assertTrue(any("sequence_scope" in e for e in errors))
