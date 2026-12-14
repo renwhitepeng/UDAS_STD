@@ -135,7 +135,7 @@ udas_status_t udas_decode_protocol_info(const uint8_t *buf, size_t len, udas_pro
 }
 
 int udas_protocol_info_is_base_compatible(const udas_protocol_info_t *info) {
-    if (info == NULL) return 0;
+    if (info == NULL || info->format_version != 1u || info->record_length < UDAS_PROTOCOL_INFO_V1_SIZE) return 0;
     return info->protocol_major == 1u &&
            info->profile_major == 1u &&
            info->max_logical_message >= UDAS_BASE_MIN_LOGICAL_MESSAGE;
