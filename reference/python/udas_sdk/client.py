@@ -23,6 +23,7 @@ class ResourceResponse:
     result: object = None
     error: RemoteError = None
     operation_instance_id: bytes = None
+    state_version: int = None
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,8 @@ class ResourceEvent:
     epoch: int = None
     sequence: int = None
     timestamp_utc_ms: int = None
+    operation_instance_id: bytes = None
+    state_version: int = None
 
 
 class ResourceClient:
@@ -64,15 +67,20 @@ class ResourceClient:
             self._request_fields(ResourceKind.PROPERTY, resource_id),
         )
 
-    def build_property_write(self, resource_id, value, transaction_id):
+    def build_property_write(self, resource_id, value, transaction_id, expected_state_version=None):
         resource = self.model.get_resource(resource_id, "property")
         if not resource.get("writable", False):
             raise ProtocolError(f"Property {resource_id!r} is not writable")
         arguments = encode_value(resource["value_schema"], value)
+        fields = self._request_fields(ResourceKind.PROPERTY, resource_id, arguments)
+        if expected_state_version is not None:
+            if not 0 <= expected_state_version <= 0xFFFFFFFF:
+                raise ProtocolError("expected_state_version must fit U32")
+            fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", expected_state_version)))
         return encode_message(
             MessageType.REQUEST,
             transaction_id,
-            self._request_fields(ResourceKind.PROPERTY, resource_id, arguments),
+            fields,
         )
 
     def build_operation_invoke(self, resource_id, arguments, transaction_id, request_token=None):
@@ -124,7 +132,9 @@ class ResourceClient:
                 decode_value(resource["value_schema"], message.fields[5].value)
                 if 5 in message.fields else None
             )
-            return ResourceResponse(transaction_id, status, result=result)
+            state_version = message.fields.get(15)
+            return ResourceResponse(transaction_id, status, result=result,
+                                    state_version=struct.unpack("<I", state_version.value)[0] if state_version else None)
 
         if resource["kind"] == "operation":
             execution = resource["execution"]
@@ -142,6 +152,7 @@ class ResourceClient:
             return ResourceResponse(
                 transaction_id, status, result=result,
                 operation_instance_id=instance.value if instance else None,
+                state_version=struct.unpack("<I", message.fields[15].value)[0] if 15 in message.fields else None,
             )
 
         raise ProtocolError("RESPONSE cannot be correlated to an Event resource")
@@ -157,6 +168,8 @@ class ResourceClient:
         epoch = message.fields.get(12)
         sequence = message.fields.get(13)
         timestamp = message.fields.get(14)
+        operation_instance = message.fields.get(10)
+        state_version = message.fields.get(15)
         if resource.get('reliability') in ('sequenced', 'replayable') and sequence is None:
             raise ProtocolError('sequenced/replayable Event requires EVENT_SEQUENCE')
         return ResourceEvent(
@@ -166,4 +179,6 @@ class ResourceClient:
             epoch=struct.unpack("<I", epoch.value)[0] if epoch else None,
             sequence=struct.unpack("<I", sequence.value)[0] if sequence else None,
             timestamp_utc_ms=struct.unpack("<Q", timestamp.value)[0] if timestamp else None,
+            operation_instance_id=operation_instance.value if operation_instance else None,
+            state_version=struct.unpack("<I", state_version.value)[0] if state_version else None,
         )
