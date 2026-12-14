@@ -114,6 +114,7 @@ function App() {
       setUdasDataUuid("");
       setUdasProtocolInfoUuid("");
       setUdasSession({ state: "GATT_CONNECTED" });
+      sessionRef.current = { state: "GATT_CONNECTED" };
       setBlePackets([]);
       setAttMtu(null);
       attMtuRef.current = null;
@@ -139,6 +140,7 @@ function App() {
       setUdasDataUuid("");
       setUdasProtocolInfoUuid("");
       setUdasSession({ state: "DISCONNECTED" });
+      sessionRef.current = { state: "DISCONNECTED" };
       setAttMtu(null);
       attMtuRef.current = null;
       txTransferIdRef.current = 1;
@@ -315,6 +317,7 @@ function App() {
     if (selected.some((uuid) => !uuid) || new Set(selected).size !== 3) {
       addEvent("UDAS 特征角色映射不完整或重复；请分别选择 Control Point、Data、Protocol Info", "WARN", "PROTOCOL", { code: "UDAS_PROFILE_MAPPING_INVALID" });
       setUdasSession({ state: "ERROR", error: "必须选择三个不同的 GATT 特征值。" });
+      sessionRef.current = { state: "ERROR", error: "必须选择三个不同的 GATT 特征值。" };
       return;
     }
     const characteristics = gattServices.flatMap((service) => service.characteristics);
@@ -324,10 +327,12 @@ function App() {
     if (!control?.properties.includes("WRITE") || !(data?.properties.includes("NOTIFY") || data?.properties.includes("INDICATE")) || !info?.properties.includes("READ")) {
       addEvent("GATT 特征属性不符合 UDAS BLE 基础 Profile 角色要求", "ERROR", "PROTOCOL", { code: "UDAS_PROFILE_PROPERTIES_INVALID" });
       setUdasSession({ state: "INCOMPATIBLE", error: "Control Point 需要 Write，Data 需要 Notify/Indicate，Protocol Info 需要 Read。" });
+      sessionRef.current = { state: "INCOMPATIBLE", error: "Control Point 需要 Write，Data 需要 Notify/Indicate，Protocol Info 需要 Read。" };
       return;
     }
 
     setUdasSession(beginUdasSession());
+    sessionRef.current = beginUdasSession();
     addEvent("开始 UDAS BLE Session Bootstrap：读取 Protocol Info", "INFO", "PROTOCOL", { code: "UDAS_SESSION_BOOTSTRAP_STARTED" });
     try {
       const bytes = await invoke<number[]>("ble_gatt_read", { deviceId: bleConnectedDeviceId, characteristicUuid: udasProtocolInfoUuid });
@@ -336,6 +341,7 @@ function App() {
       if (!decoded.ok) {
         const failed = { state: "ERROR" as const, error: decoded.error };
         setUdasSession(failed);
+        sessionRef.current = failed;
         addEvent(decoded.error, "ERROR", "PROTOCOL", { code: decoded.code });
         return;
       }
