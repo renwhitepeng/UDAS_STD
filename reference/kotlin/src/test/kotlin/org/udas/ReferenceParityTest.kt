@@ -242,4 +242,46 @@ class ReferenceParityTest {
         assertEquals(2L, event.sequence)
     }
 
+    @Test
+    fun bleFragmentationGoldenVectorsMatch() {
+        val vectors = readJson("tests/vectors/fragmentation.json").path("vectors")
+        for (vector in vectors) {
+            val name = vector.path("name").asText()
+            val reassembler = BleFragmentReassembler(4096)
+            var completed: ByteArray? = null
+            var rejected = false
+            for (fragmentNode in vector.path("fragments")) {
+                val fragment = fragmentNode.asText().chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+                try {
+                    reassembler.feed(fragment, 100L)?.let { completed = it }
+                } catch (_: ProtocolException) {
+                    rejected = true
+                    break
+                }
+            }
+            if (vector.path("valid").asBoolean()) {
+                assertFalse(rejected, name)
+                assertNotNull(completed, name)
+                assertEquals(vector.path("logical_hex").asText(), hex(completed!!), name)
+                assertDoesNotThrow({ ProtocolCodec.decodeMessage(completed!!) }, name)
+            } else {
+                assertTrue(rejected || completed == null, name)
+            }
+        }
+    }
+
+    @Test
+    fun bleFragmentReassemblyExpiresAndResetRestartsTransferSequence() {
+        val fragment = readJson("tests/vectors/fragmentation.json").path("vectors")[0].path("fragments")[0]
+            .asText().chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val reassembler = BleFragmentReassembler(4096, timeoutMs = 100)
+        assertNull(reassembler.feed(fragment, 10))
+        assertTrue(reassembler.hasActiveTransfer())
+        assertTrue(reassembler.expire(110))
+        assertFalse(reassembler.hasActiveTransfer())
+        reassembler.reset()
+        assertNull(reassembler.feed(fragment, 120))
+        assertTrue(reassembler.hasActiveTransfer())
+    }
+
 }
