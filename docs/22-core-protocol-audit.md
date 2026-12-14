@@ -1,6 +1,6 @@
 # UDAS Core Protocol Audit
 
-> Version: 0.4.0-draft.9  
+> Version: 0.4.0-draft.10  
 > Status: Active engineering audit — not a protocol freeze  
 > Last reviewed: 2026-12-14
 
@@ -169,7 +169,7 @@ A passing CI run is evidence only for the checks executed by that run. It is not
 
 ## 8. CI evidence
 
-GitHub Actions **Run #568** completed successfully for code checkpoint `83dfe3b21322bb845e9f9313e583e8edc1fc85cf`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49277274246). It passed 17 C smoke tests, 18 protocol golden-vector tests, 25 message vectors, 9 Protocol Info vectors, 5 BLE fragmentation vectors, 65 Python SDK tests and 18 Kotlin tests. Kotlin coverage includes generic Resource Client/Server, fail-closed security, atomic state-versioned Property snapshot/compare-write, BLE fragment sender/reassembler, Protocol Info negotiation, GATT writes, Notification reassembly and close-during-initialization race handling. Device Model Schema, VES package/semantic validation, registry and JSON checks also passed. CI does not prove real Android/iOS BLE hardware interoperability.
+GitHub Actions **Run #577** completed successfully for code checkpoint `1d487274a5f935c9df8f98a7b431257c7b02c060`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49277642785). It passed 18 C smoke tests, 18 protocol golden-vector tests, 25 message vectors, 9 Protocol Info vectors, 5 BLE fragmentation vectors, 66 Python SDK tests and 19 Kotlin tests. Device Model Schema validation now covers the lighting model as well as the sensor model; both Python and Kotlin generic Client/Server tests exercise lighting Property, Operation and Event semantics without device-category parsing branches. Kotlin coverage also includes fail-closed security, atomic state-versioned Property snapshot/compare-write, BLE fragment sender/reassembler, Protocol Info negotiation, GATT writes, Notification reassembly and session lifecycle. VES, registry and JSON checks passed. CI does not prove real Android/iOS BLE hardware interoperability.
 
 ## 9. Change history
 
@@ -240,7 +240,7 @@ This matches the existing Python Resource Client/Server behavior. The existing C
 | Cross-document conflict audit | Core overview, framing, BLE Profile, Device Model, session, SDK contract, VES, registry and generic architecture aligned on the same minimum semantics | Continue review as new implementations expose ambiguities |
 | Message structure and lifecycle | Header/TLV/Message Type, Transaction ID, required fields, response/error envelope, Event baseline, CONTROL scope and Property/Operation status transitions documented and covered by vectors/reference behavior | Freeze after independent implementation parity |
 | Device Model discovery | Required read-only bootstrap Property, UTF8_JSON root encoding, strict model Schema, complete bounded response and no mandatory pagination implemented in Python Client/Server | MCU/mobile size and actual GATT validation; 4000/4096 limits remain provisional |
-| Minimal generic interaction | Python and Kotlin Resource Client/Server implementations handle Property, synchronous/asynchronous Operation, Event, error envelope and model-driven schemas without device-category branches | Android/iOS GATT adapters and real vendor device adapters |
+| Minimal generic interaction | Python and Kotlin Resource Client/Server implementations handle Property, synchronous/asynchronous Operation, Event, error envelope and model-driven schemas without device-category branches; reference models cover sensor, climate-control and lighting categories | Android/iOS GATT adapters and real vendor device adapters |
 | Automated regression | C structural decoder, Python and Kotlin schema/resource SDKs, shared vectors, registry checks, VES validation and CI are passing | Full independent platform BLE and device/controller pair still required |
 
 **P0 repository-level convergence is complete for the current proposal.** This is not a UDAS 1.0 freeze and does not close hardware, Android/iOS, independent implementation, UUID allocation or measured resource-limit gates. The next engineering phase is P1 independent SDK/platform implementation and multi-device interoperability, not more speculative protocol mechanisms.
@@ -278,9 +278,10 @@ A platform-neutral Kotlin/JVM reference core has been added under `reference/kot
 - state-versioned Property handler contracts using one value/version snapshot and atomic expected-version compare-write;
 - BLE Fragmenter/Reassembler with MTU-aware sending, monotonic Transfer IDs, bounded buffers, timeout, overlap and range checks;
 - a platform-neutral GATT Session that orchestrates connect/discovery, Protocol Info, negotiated MTU, fragment writes, Data notifications and disconnect cleanup;
-- parity tests that consume the repository's shared message, Protocol Info, value and fragmentation vectors rather than maintaining duplicate copies.
+- parity tests that consume the repository's shared message, Protocol Info, value and fragmentation vectors rather than maintaining duplicate copies;
+- a third-category lighting model that exercises the same generic Client/Server paths as the sensor and climate examples.
 
-The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #568 passes all 18 Kotlin tests, including message, Protocol Info, value and fragmentation vectors, generic Property/Operation/Event client/server behavior, fail-closed security, atomic state-versioned Property semantics, MTU-aware fragment writes, notification reassembly and session lifecycle. The GATT Session depends on a platform adapter interface; concrete Android BluetoothGatt and iOS CoreBluetooth adapters remain open.
+The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #577 passes all 19 Kotlin tests, including message, Protocol Info, value and fragmentation vectors, generic Property/Operation/Event client/server behavior across the lighting model, fail-closed security, atomic state-versioned Property semantics, MTU-aware fragment writes, notification reassembly and session lifecycle. The GATT Session depends on a platform adapter interface; concrete Android BluetoothGatt and iOS CoreBluetooth adapters remain open.
 
 ### Resource security interface
 
