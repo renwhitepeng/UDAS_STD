@@ -256,7 +256,7 @@ Errors MUST use the UDAS error model and registered error domains/codes. Impleme
 
 An error response SHOULD provide a stable machine-readable code and MAY provide bounded diagnostic details. Diagnostic data MUST NOT disclose secrets, credentials or sensitive implementation state.
 
-A receiver MUST NOT reinterpret an unknown error code as success. Retryability and retry-after behavior MUST be explicit where a retry is meaningful.
+A receiver MUST NOT reinterpret an unknown error code as success. Retryability MUST be defined by the registered error-code default and the resource idempotency contract. The baseline RESPONSE does not carry retryable or retry_after_ms fields; any future retry-delay field requires a separate registered extension.
 
 ## 13. Security
 
