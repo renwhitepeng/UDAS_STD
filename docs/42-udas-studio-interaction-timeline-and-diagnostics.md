@@ -43,6 +43,6 @@ The current implementation is a local UI workflow. It does not claim real device
 
 - The top-bar Save Session action stores a versioned workspace snapshot in the current desktop WebView/browser local storage.
 - The snapshot includes the current HEX input, up to 200 interaction observations and up to 500 structured activity records.
-- Restore Session validates schema version and collection bounds before restoring the snapshot.
+- Restore Session validates schema version, timestamp, HEX length, collection bounds and every interaction/log record before restoring the snapshot.
 - The local snapshot remains in the current WebView profile; JSON export is portable but is not an encrypted backup. Treat exported files as potentially sensitive. Browser storage clearing or application profile reset can remove it.
-- Device credentials, keys and raw transport captures are not included. Persistent database-backed sessions, explicit import/export, redaction and retention policy remain future work.
+- Import/Export JSON supports portable snapshots; import is limited to 2 MB and rejects malformed or unsupported data without replacing the current workspace. Device credentials, keys and raw transport captures are not included. Persistent database-backed sessions, encrypted backup, redaction and retention policy remain future work.
