@@ -36,7 +36,7 @@ A Control Point write completion means only that the GATT Write Request complete
 
 CoreBluetooth does not expose the negotiated ATT MTU through a supported public API. The adapter therefore exposes `maximumWriteValueLength(for: .withResponse)`, which is the actual write-value payload limit available to the application. It does not mislabel this value as ATT MTU.
 
-The host's UDAS fragmentation layer must derive its fragment payload budget from that write-value limit and the UDAS fragment-header size, with a conservative bound for any additional profile constraints. The adapter itself does not implement the UDAS fragmentation/reassembly codec.
+The Swift package now provides `IOSUdasBleFragmenter` and `IOSUdasBleFragmentReassembler`. The sender uses this write-value limit directly (rather than inventing an ATT MTU), reserves the 7-octet UDAS fragment header, and enforces connection-scoped non-wrapping Transfer IDs. The receiver bounds allocation, accepts out-of-order fragments and byte-identical duplicates, rejects conflicting overlaps/stale IDs/malformed ranges, and supports timeout/reset. The host still owns logical UDAS frame encoding/decoding and must feed only fully reassembled messages to the protocol decoder.
 
 ## 5. Lifecycle and security
 
@@ -49,10 +49,10 @@ This GATT adapter does not establish application identity, authorization, link e
 The iOS CI job compiles and tests the Swift package on macOS. That is source/build evidence only. It does not exercise a real iOS radio or prove compatibility with MCU firmware.
 
 Still required:
-- Add a CoreBluetooth transport test seam and deterministic delegate-state tests.
+- Add a CoreBluetooth transport test seam and deterministic delegate-state tests.\n- Add an end-to-end Swift UDAS session that composes Protocol Info validation, message codec, fragmentation/reassembly, Transaction ID correlation and operation completion semantics.
 - Run instrumented tests on supported iOS versions and representative iPhone/iPad hardware.
 - Verify permission denial, Bluetooth powered-off transitions, connection/discovery timeout, notification enablement failure, disconnect during an active procedure, background/foreground behavior and reconnect.
 - Test sustained notifications and Control Point writes against at least one firmware implementation.
 - Integrate the transport with a Swift UDAS protocol/session layer that performs Protocol Info validation and fragmentation/reassembly.
 
-The adapter does not provide scanning UI, background connection service, automatic reconnect, a Swift application-authentication layer or UDAS Studio.
+The package provides the transport and BLE fragmentation primitives, but not yet an end-to-end Swift UDAS session, scanning UI, background connection service, automatic reconnect, a Swift application-authentication layer or UDAS Studio.
