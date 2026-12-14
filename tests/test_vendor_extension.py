@@ -165,5 +165,12 @@ class VendorExtensionPackageTests(unittest.TestCase):
         }
         self.assertTrue(any("x-udas-field-id" in e for e in validate_package(package)))
 
+
+    def test_vendor_resource_cannot_use_reserved_utf8_json(self):
+        package = copy.deepcopy(PACKAGE)
+        prop = next(r for r in package["device_model"]["resources"] if r["kind"] == "property")
+        prop["value_schema"] = {"type": "object", "x-udas-wire-type": "UTF8_JSON"}
+        self.assertTrue(any("UTF8_JSON is reserved" in e for e in validate_package(package)))
+
 if __name__ == "__main__":
     unittest.main()
