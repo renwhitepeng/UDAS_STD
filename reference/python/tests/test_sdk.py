@@ -18,6 +18,26 @@ CLIMATE = DeviceModel.from_json(CLIMATE_PACKAGE["device_model"], MODEL_SCHEMA)
 VALUE_VECTORS = json.loads((ROOT / "tests/vectors/value-encoding.json").read_text(encoding="utf-8"))["vectors"]
 
 
+
+class MessageHeaderCompatibilityTests(unittest.TestCase):
+    def test_unsupported_protocol_major_is_rejected(self):
+        frame = bytearray(encode_message(MessageType.CONTROL, 0, [
+            TLVField(FieldID.CONTROL_OPCODE, b"\\x01\\x00"),
+        ]))
+        frame[0] = 2
+        with self.assertRaises(ProtocolError):
+            decode_message(frame)
+
+    def test_control_transaction_id_is_opcode_specific(self):
+        # FLOW_CONTROL is an unfrozen optional proposal; this checks only that
+        # the generic codec does not invent a blanket CONTROL correlation rule.
+        frame = encode_message(MessageType.CONTROL, 7, [
+            TLVField(FieldID.CONTROL_OPCODE, b"\\x09\\x00"),
+        ])
+        message = decode_message(frame)
+        self.assertEqual(message.transaction_id, 7)
+
+
 class ValueGoldenVectorTests(unittest.TestCase):
     def test_schema_value_encoding_golden_vectors(self):
         for vector in VALUE_VECTORS:
