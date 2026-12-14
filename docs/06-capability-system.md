@@ -16,7 +16,7 @@ UDAS 核心只注册具有稳定跨品类资源语义的核心 Capability conven
 
 ## 6.3 发现与兼容性
 
-Controller 先读取 Protocol Info 并完成协议/Profile 兼容性校验，再通过通用 REQUEST/RESPONSE 读取 well-known model Property，获得一份完整且有界的设备模型。基础路径不进行独立 Capability 协商，也不要求分页；模型超出单消息上限时返回 MESSAGE_TOO_LARGE，不得静默截断。只有实际设备测量证明单消息上限不足时，才可另行定义可选分页扩展。Protocol Info 只承载建立兼容性所需的基础信息，不承载完整业务模型。
+Controller 先读取 Protocol Info 并完成协议/Profile 兼容性校验。所有符合 UDAS BLE Base Profile 的设备必须暴露只读 well-known model Property `org.udas.core.device_model`；Controller 再通过通用 REQUEST/RESPONSE 读取该 Property，获得一份完整且有界的设备模型。基础路径不进行独立 Capability 协商，也不要求分页；模型超出单消息上限时返回 MESSAGE_TOO_LARGE，不得静默截断。只有实际设备测量证明单消息上限不足时，才可另行定义可选分页扩展。Protocol Info 只承载建立兼容性所需的基础信息，不承载完整业务模型。
 
 Controller 对未知可选能力必须忽略；未知必需能力意味着 Controller 无法保证完整互操作，必须阻止依赖该能力的操作，并向应用报告不兼容。
 
