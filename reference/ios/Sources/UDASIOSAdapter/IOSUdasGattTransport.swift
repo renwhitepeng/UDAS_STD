@@ -81,6 +81,7 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
     private var operations: [Operation] = []
     private var activeOperation: Operation?
     private var operationTimeoutWork: DispatchWorkItem?
+    private var connectTimeoutWork: DispatchWorkItem?
 
     public init(profile: IOSUdasGattProfile, operationTimeout: TimeInterval = 10.0) {
         precondition(operationTimeout > 0)
@@ -101,6 +102,12 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
             self.peripheral = target
             self.connectCompletion = completion
             self.waitingForBluetoothPower = true
+            let timeout = DispatchWorkItem { [weak self] in
+                guard let self, self.connectCompletion != nil else { return }
+                self.failConnect(IOSUdasGattError.operationTimedOut("CoreBluetooth connection and service discovery"))
+            }
+            self.connectTimeoutWork = timeout
+            self.queue.asyncAfter(deadline: .now() + self.operationTimeout, execute: timeout)
             if self.central.state == .poweredOn {
                 self.beginConnect()
             } else if self.central.state != .unknown && self.central.state != .resetting {
@@ -267,6 +274,8 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
     }
 
     private func failConnect(_ error: Error) {
+        connectTimeoutWork?.cancel()
+        connectTimeoutWork = nil
         let completion = connectCompletion
         connectCompletion = nil
         completion?(.failure(error))
@@ -275,6 +284,8 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
     }
 
     private func finishDisconnect(_ error: Error?) {
+        connectTimeoutWork?.cancel()
+        connectTimeoutWork = nil
         connected = false
         waitingForBluetoothPower = false
         service = nil
@@ -359,6 +370,8 @@ public final class IOSUdasGattTransport: NSObject, CBCentralManagerDelegate, CBP
         dataCharacteristic = data
         protocolInfoCharacteristic = info
         connected = true
+        connectTimeoutWork?.cancel()
+        connectTimeoutWork = nil
         let completion = connectCompletion
         connectCompletion = nil
         completion?(.success(()))
