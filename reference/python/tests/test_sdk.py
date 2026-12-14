@@ -5,7 +5,7 @@ import unittest
 
 from udas_sdk import (
     DeviceModel, FieldID, MessageType, OperationAccepted, PropertyBinding,
-    PropertyWriteResult, ProtocolError, ResourceClient, ResourceError, ResourceServer,
+    PropertyReadResult, PropertyWriteResult, ProtocolError, ResourceClient, ResourceError, ResourceServer,
     ResultStatus, TLVField, decode_message, decode_value, encode_message,
     encode_value, parse_protocol_info,
 )
@@ -328,6 +328,20 @@ class ResourceServerTests(unittest.TestCase):
         response = client.decode_response(response_frame, resource_id, 101, "read")
         self.assertEqual(response.result, 22.5)
 
+    def test_versioned_property_read_returns_atomic_snapshot(self):
+        model_document = copy.deepcopy(SENSOR.document)
+        resource_id = "org.udas.property.temperature"
+        next(item for item in model_document["resources"] if item["resource_id"] == resource_id)["state_versioned"] = True
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        client = ResourceClient(model)
+        server = ResourceServer(model, properties={
+            resource_id: PropertyBinding(read=lambda: PropertyReadResult(22.5, 7))
+        })
+        request = client.build_property_read(resource_id, 107)
+        response = client.decode_response(server.handle_request(request), resource_id, 107, "read")
+        self.assertEqual(response.result, 22.5)
+        self.assertEqual(response.state_version, 7)
+
     def test_versioned_property_write_and_state_conflict(self):
         model_document = copy.deepcopy(CLIMATE.document)
         resource_id = "com.acme.climate_control.target_temperature"
@@ -347,7 +361,6 @@ class ResourceServerTests(unittest.TestCase):
             resource_id: PropertyBinding(
                 read=lambda: state["value"],
                 write=write,
-                get_state_version=lambda: state["version"],
             )
         })
         request = client.build_property_write(resource_id, 22.5, 102, expected_state_version=5)
