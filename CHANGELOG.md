@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 安全执行策略与会话生命周期
+
+- 新增 `SecurityContextStore`：提供线程安全、按连接隔离的可信上下文存储；支持断连/所有权转移失效、主体撤销、连接代际递增，以及通过 `expected_generation` 拒绝过期异步回调重新绑定。
+- 新增重连、撤销、所有权转移及旧代际拒绝绑定测试。该组件只管理上下文生命周期，不代替 BLE Stack 状态采集、身份认证或应用操作取消。
+
 ### 安全执行策略实现
 
 - Python ResourceServer 已接入 ResourceSecurityPolicy，在 Property Read/Write、Operation Invoke 和 Event delivery 路径执行资源级安全检查；可信上下文由宿主 security_context_provider 注入，不接受远端消息自报状态。
