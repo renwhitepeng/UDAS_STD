@@ -59,4 +59,4 @@ Device Model 中的 `security` 字段是设备必须执行的访问要求，不�
 
 标准错误映射、可信上下文、事件访问、Request Token 安全边界和一致性测试见 [UDAS Security Implementation Contract](26-security-implementation-contract.md)。
 
-**当前实现状态：** Python ResourceServer 目前尚未读取可信链路上下文，也未执行资源 security 对象的策略检查。它是通用资源分发参考实现，不是生产级安全执行层。厂商必须在资源处理器前增加可信安全适配层；后续 SDK 工作必须补充可测试、缺省拒绝的安全策略接口。该差距在关闭前不得宣称参考 Server 已实现资源安全 enforcement。
+**当前实现状态：** Python ResourceServer 已提供可测试、缺省拒绝的安全策略接口：由 host 注入可信 `SecurityContext`，分别检查链路加密、链路认证、Bonding 和应用授权；缺少上下文时对受保护资源拒绝访问；bootstrap 需要单独的 Profile 授权回调；Event 发送也执行资源授权检查。该 SDK 不负责实现 SMP、产生可信链路状态、认证应用主体或管理凭据。生产设备仍必须由本地 BLE/应用安全适配层提供可信状态，并通过真实平台测试。详见 [安全实施契约](26-security-implementation-contract.md)。
