@@ -6,7 +6,9 @@ import {
 } from "./udasFragmentation";
 
 function bytes(hex: string): number[] {
-  return hex.trim().split(/\s+/).map((value) => Number.parseInt(value, 16));
+  const compact = hex.replace(/\s+/g, "");
+  if (compact.length % 2 !== 0 || !/^[0-9a-f]*$/i.test(compact)) throw new Error("Invalid HEX vector");
+  return (compact.match(/.{2}/g) ?? []).map((value) => Number.parseInt(value, 16));
 }
 
 function compactBytes(hex: string): number[] {
