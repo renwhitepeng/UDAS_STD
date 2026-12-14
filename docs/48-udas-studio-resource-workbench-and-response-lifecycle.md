@@ -1,0 +1,50 @@
+# 48 — Device Model Resource Workbench and Response Lifecycle
+
+**Status:** Studio implementation note. Device Model parsing and request encoding are implemented as an initial structural/wire prevalidator; this is not a claim of complete JSON Schema Draft 2020-12 or VES validation.
+
+## 1. Resource Workbench
+
+The Resources page imports a Device Model JSON document (maximum 2 MB) or accepts pasted JSON. It displays the model identity, capabilities and resources. The parser checks:
+- model and capability identifiers and versions;
+- duplicate Capability and Resource IDs;
+- Resource Kind and Capability references;
+- orthogonal security policy values;
+- Property access declarations;
+- Operation input/result Schema presence, idempotency, execution mode and timeout;
+- Event reliability and sequence-scope consistency;
+- Schema type to UDAS wire-type mapping, nested member IDs, duplicate IDs, and bounded nesting.
+
+The current parser deliberately reports that full Draft 2020-12 validation has not run. It must not be described as a complete Device Model or VES package validator.
+
+## 2. Request encoding
+
+resourceCodec.ts builds a complete logical REQUEST using the shared 12-byte header and the standard top-level fields RESOURCE_KIND, RESOURCE_ID, ARGUMENTS, REQUEST_TOKEN and STATE_VERSION. It uses the Device Model Schema to encode nested TLV values and does not create vendor-specific command IDs.
+
+Supported initial wire encodings include U8/U16/U32/U64, I8/I16/I32/I64, F32/F64, UTF8, BYTES, NESTED_TLV and ARRAY. Fixed-point values use the declared x-udas-scale. The encoder rejects type, range, step, precision, length, access and required-member violations rather than silently coercing values.
+
+The Workbench currently generates an offline HEX preview only. It does not transmit requests. The operator may load the preview into Inspector for byte-level inspection. A later send path must perform live resource identity, session, security policy, device message-size, transaction capacity and idempotency checks before any GATT writes.
+
+Request Token is generated only when the resource explicitly declares request_token_required. The token is a deduplication key, not an authentication credential.
+
+## 3. Response status decoding
+
+resourceResponse.ts interprets RESULT_STATUS as:
+- RECEIVED: basic frame and TLV structure validated; does not mean the business operation completed.
+- ACCEPTED: asynchronous Operation accepted; the Request transaction is terminal and subsequent outcome is expressed through the declared Operation Instance / Event / Property resource.
+- COMPLETED: operation reported successful completion.
+- FAILED: requires ERROR_DOMAIN and ERROR_CODE.
+- UNKNOWN: final outcome cannot currently be determined; never use it as permission to blindly retry a non-idempotent operation.
+
+The parser also exposes RESOURCE_ID, DETAIL, STATE_VERSION, RESULT bytes and the 16-byte OPERATION_INSTANCE_ID when present. It does not invent meanings for error-domain numbers or decode RESULT without the matching resource result_schema.
+
+Studio attaches the response status, resource identifier and Operation Instance ID to the correlated Interaction Timeline record and emits a diagnostic entry. Structural frame validity and semantic RESPONSE validity remain separate observations.
+
+## 4. Operation lifecycle boundary
+
+The current registry defines ACCEPTED as the terminal response to the initial asynchronous Invoke transaction. The optional operation-instance lifecycle after ACCEPTED must be represented by resources/events declared in the Device Model. Studio must not introduce withdrawn OPERATION_STATUS CONTROL opcodes or assume that every device exposes a universal operation-polling resource.
+
+The next stage is to decode asynchronous operation Events against the declared model and correlate their Operation Instance IDs. No such event decoding or live request transmission is claimed by this document.
+
+## 5. Validation boundary
+
+Automated tests cover request bytes, scalar encodings, validation failures, response status mapping and malformed response fields. CI results must be checked against the exact branch HEAD. No physical BLE interoperability is implied by unit tests or CI.
