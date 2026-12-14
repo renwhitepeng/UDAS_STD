@@ -70,6 +70,10 @@ class SecurityContextStore:
         with self._lock:
             return self._context
 
+    def as_provider(self):
+        """Return a ResourceServer provider that maps an empty store to an all-false context."""
+        return lambda: self() or SecurityContext()
+
 
 class SecurityPolicyError(Exception):
     def __init__(self, domain, code, detail):
