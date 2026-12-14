@@ -95,6 +95,12 @@ describe("schema-driven resource request encoder", () => {
         expect(args?.valueHex.startsWith("01 80")).toBe(true);
       }
     }
+    expect(buildResourceRequest({
+      transactionId: 12,
+      resource: modelProperty,
+      action: "WRITE",
+      value: {}
+    })).toMatchObject({ ok: false, code: "REQUIRED_FIELD" });
   });
 
   it("rejects schema range and step violations instead of rounding", () => {
