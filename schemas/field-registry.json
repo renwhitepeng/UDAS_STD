@@ -254,6 +254,16 @@
       "value_encoding": "UTF8",
       "repeated": false,
       "critical_default": true
+    },
+    {
+      "field_id": 25,
+      "name": "EVENT_PAYLOAD",
+      "allowed_messages": [
+        "EVENT"
+      ],
+      "value_encoding": "NESTED_TLV",
+      "repeated": false,
+      "critical_default": true
     }
   ],
   "resource_kind": [
@@ -397,7 +407,7 @@
       "SESSION_REJECT"
     ],
     "handshake": "optional only when Protocol Info is insufficient to establish compatibility",
-    "model_discovery": "generic REQUEST/RESPONSE to the well-known model Property; CAPABILITY_READ/CAPABILITY_DATA are not baseline",
+    "model_discovery": "generic REQUEST/RESPONSE PROPERTY Read of org.udas.core.device_model; UTF8_JSON result, 4000-octet document / 4096-octet logical-message provisional limits; CAPABILITY_READ/CAPABILITY_DATA are not baseline",
     "optional_extensions": [
       "EVENT_ACK",
       "EVENT_REPLAY",
