@@ -67,15 +67,16 @@ class AndroidPlatformSecuritySource(
     override fun snapshot(connectionId: String): SecurityContext? {
         val device = connections.deviceFor(connectionId) ?: return null
         val linkFacts = try { linkSecurity.factsFor(connectionId, device) }
-            catch (_: SecurityException) { null }
-            catch (_: IllegalStateException) { null }
+            catch (_: Exception) { null }
         val principal = try { principals.principalFor(connectionId) }
-            catch (_: SecurityException) { null }
-            catch (_: IllegalStateException) { null }
+            catch (_: Exception) { null }
+        val bonded = try { device.bondState == BluetoothDevice.BOND_BONDED }
+            catch (_: SecurityException) { false }
+            catch (_: IllegalStateException) { false }
         return SecurityContext(
             linkEncrypted = linkFacts?.encrypted == true,
             linkAuthenticated = linkFacts?.authenticated == true,
-            bonded = device.bondState == BluetoothDevice.BOND_BONDED,
+            bonded = bonded,
             principalId = principal?.principalId,
             roles = principal?.roles?.toSet() ?: emptySet()
         )
