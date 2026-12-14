@@ -34,7 +34,7 @@ Event 表示设备主动发布的事实，不是可写属性。每项 Event 必�
 
 ## 13.5 Capability
 
-Capability 描述设备声明的一组能力。UDAS 核心协议能力与厂商业务 Capability 必须在标识空间和语义上区分。当前 Device Model Schema 中，每个 Capability 条目必需包含 `capability_id` 和 `version`，并可按需包含 `required` 与 `constraints`；Capability 对应的具体资源由资源对象的 `capability_refs` 显式关联，不再重复维护第二份资源清单。设备级传输上限由 Protocol Info/Profile 表达，不要求在每个 Capability 中重复声明。未纳入当前 Schema 的扩展声明或厂商说明不得被通用解析器视为必需字段。产品业务 Capability 由厂商定义，不存在必须由 UDAS 穷举的标准业务功能目录。
+Capability 描述设备声明的一组能力。UDAS 核心协议能力与厂商业务 Capability 必须在标识空间和语义上区分。当前 Device Model Schema 中，每个 Capability 条目必需包含 `capability_id` 和 `version`，并可按需包含 `required` 与 `constraints`；省略 `required` 时默认为 `false`（可选能力），只有显式 `true` 才作为未知必需能力的兼容性门槛。Capability 对应的具体资源由资源对象的 `capability_refs` 显式关联，不再重复维护第二份资源清单。设备级传输上限由 Protocol Info/Profile 表达，不要求在每个 Capability 中重复声明。未纳入当前 Schema 的扩展声明或厂商说明不得被通用解析器视为必需字段。产品业务 Capability 由厂商定义，不存在必须由 UDAS 穷举的标准业务功能目录。
 
 未声明的可选能力视为不支持。Controller 必须忽略未知可选能力；若依赖某项未知必需能力，则不得执行相关操作。
 
