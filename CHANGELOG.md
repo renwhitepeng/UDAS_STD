@@ -1,3 +1,11 @@
+## 2026-12-14 — UDAS Studio 产品与技术架构提案
+
+- 新增 `docs/28-udas-studio-specification.md`，定义 UDAS 官方桌面开发工作台的目标、角色、功能边界、成熟产品参考、协议分析器、交互追踪、容错诊断、日志回放、一致性测试、报告和分期路线图。
+- 明确协议分析器必须保留原始字节，并提供 HEX、协议字段树和资源语义视图；区分 Message Type、CONTROL_OPCODE、Field ID 与 Resource ID。
+- 明确交互追踪必须区分本机观测与设备端 trace；GATT Write/ATT Write Response 不得冒充 UDAS 操作完成。
+- 明确重试必须遵循幂等性与结果未知语义；离线回放与真实设备重放分离；测试报告不得把模拟/单元测试描述为真实互操作或认证。
+- 提出 Tauri 2 + React/TypeScript + Rust 桌面技术基线，Windows BLE MVP 优先；本次仅新增产品规范，尚未实现桌面客户端。
+
 ## 2026-12-14 — PSA-011 受保护 Event 撤销后停止交付测试
 
 - Python ResourceServer 新增回归测试：主体授权有效时允许受保护 Event 编码；主体凭据撤销后，后续 Event Delivery 必须拒绝并返回授权拒绝，不产生新的交付帧。
