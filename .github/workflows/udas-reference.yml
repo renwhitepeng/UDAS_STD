@@ -5,6 +5,7 @@ on:
     paths:
       - 'reference/c/**'
       - 'schemas/**'
+      - 'examples/**'
       - 'tests/**'
       - '.github/workflows/udas-reference.yml'
   pull_request:
