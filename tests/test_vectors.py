@@ -150,7 +150,7 @@ def parse_protocol_info(raw):
     max_logical_message = int.from_bytes(raw[6:8], 'little')
     if protocol_major == 0 or profile_major == 0 or max_logical_message == 0:
         raise ValueError('invalid Protocol Info value')
-    compatible = protocol_major == 1 and profile_major == 1 and max_logical_message >= 4096
+    compatible = protocol_major == 1 and profile_major == 1
     return compatible
 
 
