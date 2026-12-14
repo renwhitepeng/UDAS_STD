@@ -420,6 +420,13 @@ class ResourceServerTests(unittest.TestCase):
 
 
 class ProtocolInfoTests(unittest.TestCase):
+    def test_resource_id_maximum_length_is_enforced(self):
+        with self.assertRaises(ProtocolError):
+            encode_message(MessageType.REQUEST, 201, [
+                TLVField(FieldID.RESOURCE_KIND, b"\\x01"),
+                TLVField(FieldID.RESOURCE_ID, b"x" * 129),
+            ])
+
     def test_message_decoder_rejects_unsupported_protocol_major(self):
         frame = bytearray(ResourceClient.build_model_read(200))
         frame[0] = 2
