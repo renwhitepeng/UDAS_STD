@@ -166,6 +166,16 @@ def _decode_primitive(schema, raw):
             value = struct.unpack(FLOATS[wire_type], raw)[0]
             if not math.isfinite(value):
                 raise ProtocolError("NaN and Infinity are not supported")
+            if "multipleOf" in schema and "x-udas-resolution" in schema:
+                with localcontext() as context:
+                    context.prec = 50
+                    decoded = Decimal(str(value))
+                    step = Decimal(str(schema["multipleOf"]))
+                    resolution = Decimal(str(schema["x-udas-resolution"]))
+                    normalized = (decoded / step).to_integral_value() * step
+                    if abs(decoded - normalized) >= resolution / 2:
+                        raise ProtocolError("floating value is outside the declared multipleOf/resolution tolerance")
+                    return float(normalized)
             return value
         fmt, _, _ = (UNSIGNED | SIGNED)[wire_type]
         if len(raw) != struct.calcsize(fmt):
