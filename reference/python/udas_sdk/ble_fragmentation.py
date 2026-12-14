@@ -126,8 +126,8 @@ def fragment_message(logical_message, *, att_mtu, transfer_id):
         raise FragmentError("logical message must not be empty")
     if isinstance(att_mtu, bool) or not isinstance(att_mtu, int) or att_mtu < 23 or att_mtu > 0xFFFF:
         raise FragmentError("ATT_MTU must be an integer >= 23")
-    if isinstance(transfer_id, bool) or not isinstance(transfer_id, int) or not 1 <= transfer_id <= 0xFFFE:
-        raise FragmentError("Transfer ID must be in 1..65534; reconnect before wrap")
+    if isinstance(transfer_id, bool) or not isinstance(transfer_id, int) or not 1 <= transfer_id <= 0xFFFF:
+        raise FragmentError("Transfer ID must be in 1..65535; reconnect before wrap")
     if len(message) > 0xFFFF:
         raise FragmentError("logical message exceeds U16 Total Length")
     chunk_size = att_mtu - 10
