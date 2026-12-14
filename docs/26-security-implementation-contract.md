@@ -86,8 +86,9 @@ When the device can safely return a UDAS error response, use the following regis
 | Required authenticated link absent | 0x04 | 0x0402 | AUTHENTICATION_REQUIRED |
 | Required application permission absent | 0x04 | 0x0403 | AUTHORIZATION_DENIED |
 | Credential expired/revoked | 0x04 | 0x0404 | CREDENTIAL_EXPIRED |
+| Required Bonding absent | 0x04 | 0x0406 | BONDING_REQUIRED |
 
-Bonding absence has no dedicated current error code. Until a dedicated code is allocated, the device MUST use the closest registered security error without misrepresenting an unencrypted link as the cause; the diagnostic detail MAY identify the bonding requirement without exposing sensitive information.
+Bonding failure MUST NOT be mapped to AUTHENTICATION_REQUIRED or ENCRYPTION_REQUIRED.
 
 A local platform failure before a trustworthy UDAS message/session exists MUST remain a local transport error and MUST NOT be fabricated as a device-originated UDAS response.
 
@@ -134,7 +135,7 @@ The token does not replace link security, application authorization, or a crypto
 |---|---|---|
 | Encryption required, link clear | Resource requires encryption | Reject before handler invocation; 0x0401 where response is safe |
 | Authentication required, unauthenticated peer | Encrypted but unauthenticated link | Reject; 0x0402 |
-| Bonding required, not bonded | Other link conditions satisfied | Reject; registered security error; no handler call |
+| Bonding required, not bonded | Other link conditions satisfied | Reject with 0x0406; no handler call |
 | Owner resource, ordinary principal | Link requirements satisfied | Reject; 0x0403 |
 | Public resource, no application principal | Link requirements satisfied | Allow only if declared public and Profile permits |
 | Protected Property Read | Principal lacks read permission | No value disclosure; reject |
