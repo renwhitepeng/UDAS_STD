@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### BLE Profile 提案
+
+- 新增 UDAS BLE Profile 1.0 设计提案，定义 Device/GATT Server 与 Controller/GATT Client 角色。
+- 定义基础 GATT 服务结构：Control Point（Write）、Data（Notify）、Protocol Info（Read）。
+- 明确发现引导、CCCD 订阅恢复、MTU/分片、安全映射、断连恢复和互操作测试矩阵。
+- 明确 GATT 数据库稳定性与 Service Changed / Database Hash 缓存一致性要求。
+- 完善设备发现、身份模型和协议/Profile/设备模型/固件版本区分。
+
 ### 架构重置
 
 - 明确 UDAS_STD 从零进行技术标准设计，不继承既有命令编号、帧格式或设备模型。
@@ -14,4 +22,4 @@
 
 ### 规范状态
 
-本阶段文档均为架构提案。尚未冻结 UUID、帧字段、编码、分片参数、能力注册表、错误码或安全级别。
+本阶段文档为架构与 Profile 提案。尚未冻结 UUID、帧字段、编码、分片参数、能力注册表、错误码或完整安全策略；互操作原型尚未完成。
