@@ -135,7 +135,7 @@ class DeviceRuntime:
                         f"UDAS request timed out; result may be unknown (Transaction ID {transaction_id})"
                     )
                 try:
-                        response = queue.get(timeout=remaining)
+                    response = queue.get(timeout=remaining)
                 except Empty as exc:
                     raise TimeoutError(
                         f"UDAS request timed out; result may be unknown (Transaction ID {transaction_id})"
