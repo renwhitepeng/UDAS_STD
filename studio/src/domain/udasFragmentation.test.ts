@@ -14,7 +14,7 @@ function compactBytes(hex: string): number[] {
 }
 
 const bestEffortVector = fragmentationVectors.vectors[0];
-const logical = compactBytes(bestEffortVector.logical_hex ?? "");
+const logical = compactBytes("logical_hex" in bestEffortVector ? bestEffortVector.logical_hex : "");
 const vectorFragments = bestEffortVector.fragments.map(bytes);
 
 describe("UDAS BLE fragmentation", () => {
