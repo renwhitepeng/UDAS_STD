@@ -10,29 +10,23 @@ UDAS 不维护温度、亮度、工作模式等产品业务功能目录。厂商
 
 ## 6.2 能力对象
 
-每项能力至少包含：
-- 全局唯一 capability_id；
-- capability_version；
-- required 标志；
-- 可选约束和依赖；
-- 所关联的 Property、Operation、Event 资源；
-- 引入版本及弃用状态。
+当前机器可读 Device Model 中，每项 Capability 必须包含 `capability_id` 和 `version`；可选包含 `required` 与 `constraints`。资源通过各 Resource 的 `capability_refs` 显式关联，不在 Capability 中重复维护资源清单。`model_version` 属于整个 Device Model，不存在单独的 `capability_version` 字段。人类可读描述、依赖说明、引入版本和弃用迁移说明由厂商配套文档提供，不是当前模型的必需线缆字段。
 
 UDAS 核心协议能力（例如会话协商、分片或事件补取）使用 UDAS 保留标识空间；产品业务 Capability 使用厂商命名空间。厂商不得定义或覆盖 UDAS 核心协议标识。
 
 ## 6.3 发现与协商
 
-Controller 通过通用 REQUEST/RESPONSE 读取 well-known model Property，获得完整且有界的设备模型。小型模型应一次返回；只有实际模型大小超过单消息上限时，才考虑可选分页/分块，并在启用前定义相应边界和一致性规则。Protocol Info 只承载建立兼容性所需的基础信息，不承载完整业务模型。
+Controller 先读取 Protocol Info 并完成协议/Profile 兼容性校验，再通过通用 REQUEST/RESPONSE 读取 well-known model Property，获得一份完整且有界的设备模型。基础路径不进行独立 Capability 协商，也不要求分页；模型超出单消息上限时返回 MESSAGE_TOO_LARGE，不得静默截断。只有实际设备测量证明单消息上限不足时，才可另行定义可选分页扩展。Protocol Info 只承载建立兼容性所需的基础信息，不承载完整业务模型。
 
 Controller 对未知可选能力必须忽略；未知必需能力意味着 Controller 无法保证完整互操作，必须阻止依赖该能力的操作，并向应用报告不兼容。
 
 ## 6.4 能力约束
 
-设备模型或 Protocol Info 应声明通用交互确实需要且设备能够兑现的限制，例如最大逻辑消息长度和适用的并发/订阅上限。事件缓存深度、去重缓存和可选传输特性仅在设备支持相应扩展时声明。
+当前基础 Profile 通过 Protocol Info 声明最大逻辑消息长度；Device Model 可在具体 Operation 上声明 `max_concurrent`、`rate_limit` 等资源级约束。当前 Schema 不定义通用设备级并发事务数或订阅数，不得要求设备提供未标准化的限制字段。事件缓存、去重缓存和可选传输特性仅在设备支持相应扩展时声明。
 
 ## 6.5 动态能力与缓存
 
-同一固件版本的静态能力不应无故变化。若能力受配置、附件或运行状态影响，必须声明动态变化规则和变更通知机制。Controller 应缓存能力清单，但必须根据设备身份、模型版本、固件版本及能力修订号决定缓存有效性。
+同一固件版本的静态能力不应无故变化。若能力受配置、附件或运行状态影响，厂商应在配套说明中描述其可用条件及产品级观察方式。基础 Profile 不定义通用模型变更通知机制；需要动态更新时，必须由单独的 Profile 或厂商扩展定义通知/刷新行为。Controller 可按设备身份和 `model_version` 缓存模型，并在重新连接或产品策略要求时重新读取。
 
 ## 6.6 模型关联
 
