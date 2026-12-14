@@ -13,6 +13,8 @@ export type InteractionLike = {
   transactionId: number;
   outcome: InteractionOutcome;
   sessionGeneration?: number;
+  responseStatus?: string;
+  operationInstanceId?: string;
 };
 
 export type CorrelationResult = {
@@ -48,7 +50,7 @@ export function correlateOperationEvent(history: InteractionLike[], operationIns
   return [...history].reverse().find((item) =>
     item.sessionGeneration === sessionGeneration &&
     item.messageType === "REQUEST" &&
-    (item as InteractionLike & { responseStatus?: string; operationInstanceId?: string }).responseStatus === "ACCEPTED" &&
-    (item as InteractionLike & { operationInstanceId?: string }).operationInstanceId === operationInstanceId
+    item.responseStatus === "ACCEPTED" &&
+    item.operationInstanceId === operationInstanceId
   )?.id;
 }
