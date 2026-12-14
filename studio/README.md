@@ -10,7 +10,7 @@ UDAS Studio is the official desktop workbench for device integration, protocol i
 - Native Rust Host calls the repository C reference codec for structural comparison.
 - Offline interaction observations and bounded structured diagnostics.
 - SQLite-backed native session snapshot save/restore in the Tauri desktop application.
-- Initial Windows BLE discovery command and Devices workspace: timed scan, adapter enumeration, and advertised device name/address/RSSI/TX power/service UUID display.
+- Initial Windows BLE discovery and GATT connection workspace: timed scan, persistent adapter/peripheral handles, connect/disconnect, and service/characteristic/descriptor discovery.
 - Session JSON import/export with schema and size validation.
 
 The current timeline is an offline Inspector observation, not proof of device transmission or execution. BLE scanning/GATT, live packet capture, resource operations, automated conformance execution and report generation are not yet implemented. Placeholder pages must not be treated as functional.
