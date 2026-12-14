@@ -1,3 +1,11 @@
+## 2026-12-14 — DeviceRuntime 与 TransportAdapter MVP
+
+- 新增平台无关 TransportAdapter 抽象和单连接 DeviceRuntime。
+- Runtime 负责 Device Model bootstrap、Transaction ID 分配/关联、RECEIVED 中间响应处理、Property Read/Write、Operation Invoke 和 Event 本地回调。
+- 超时不自动重试并明确结果可能未知；断连清理 pending requests、Device Model 和连接安全上下文。
+- 新增 Loopback Transport 测试，覆盖 bootstrap、资源读取、READY 前拒绝调用、超时和断连安全上下文失效。
+- 明确 BLE 分片/重组、MTU、Session 握手、Event Subscribe/ACK/Replay、异步 Operation 追踪及真机 BLE Adapter 尚未实现。
+
 ## 2026-12-14 — Persistent UIP Registry 与兼容性评估 MVP
 
 - 新增 PersistentPackageRegistry：SQLite 事务持久化元数据、内容哈希归档、启动时重新校验、同一包多版本并存；数据库连接显式提交/回滚并关闭。
