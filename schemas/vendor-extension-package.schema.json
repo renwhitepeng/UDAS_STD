@@ -4,13 +4,38 @@
   "title": "UDAS Vendor Extension Package",
   "type": "object",
   "additionalProperties": false,
-  "required": ["package_format_version", "udas_spec_version", "vendor_namespace", "package_id", "package_version", "device_model"],
+  "required": [
+    "package_format_version",
+    "udas_spec_version",
+    "vendor_namespace",
+    "package_id",
+    "package_version",
+    "device_model"
+  ],
   "properties": {
-    "package_format_version": {"type":"string","const":"1.0"},
-    "udas_spec_version": {"type":"string","minLength":1,"maxLength":32},
-    "vendor_namespace": {"type":"string","pattern":"^[a-z0-9]+(\\.[a-z0-9_-]+)+$"},
-    "package_id": {"type":"string","pattern":"^[a-z0-9]+(\\.[a-z0-9_-]+)+$"},
-    "package_version": {"type":"string","pattern":"^[0-9]+\\.[0-9]+\\.[0-9]+$"},
-    "device_model": {"$ref":"device-model.schema.json"}
+    "package_format_version": {
+      "type": "string",
+      "const": "1.1"
+    },
+    "udas_spec_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "vendor_namespace": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9_-]+)+$"
+    },
+    "package_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9_-]+)+$"
+    },
+    "package_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "device_model": {
+      "$ref": "device-model.schema.json"
+    }
   }
 }
