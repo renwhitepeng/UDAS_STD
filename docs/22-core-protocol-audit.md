@@ -75,7 +75,8 @@ The C reference layer provides structural message decoding, Protocol Info parsin
 
 - **Severity:** P1 — baseline consistency.
 - Every RESPONSE has exactly one RESULT_STATUS. FAILED and UNKNOWN responses require ERROR_DOMAIN and ERROR_CODE. Successful responses must not carry error fields. DETAIL is optional.
-- PROPERTY Read success and synchronous OPERATION completion require RESULT according to the resource Schema; PROPERTY Write RESULT is optional; asynchronous OPERATION ACCEPTED may omit RESULT and may carry OPERATION_INSTANCE_ID when the resource declares it.
+- Property Read/Write and synchronous Operation success use COMPLETED; Property Read and synchronous Operation require RESULT according to their Schema, while Property Write RESULT is optional. Property does not use ACCEPTED.
+- RECEIVED is an optional non-terminal acknowledgement. Asynchronous Operation ACCEPTED terminates the initial Request transaction; subsequent lifecycle is expressed through an instance-correlated Event/Property, not a second RESPONSE on the same Transaction ID.
 - The Python Resource Client parses the standard error envelope; the Python Resource Server emits registered resource/frame/device errors for its reference dispatch paths.
 - **Status:** Baseline envelope implemented and tested. Contextual retry guidance for optional CONTROL exchanges and advanced asynchronous lifecycles remains deferred.
 
@@ -216,3 +217,17 @@ Disposition:
 - Scope CONTROL fields 0x0010–0x0016 to a future explicit-handshake Profile and 0x0017 to a future Event ACK extension. They are not Base Profile fields.
 
 The JSON registry, human-readable registry, registry validator and CHANGELOG now reflect this reduced allocation. This closes the unnecessary CONTROL-catalogue finding for the minimum Profile; it does not freeze the optional handshake format.
+
+
+## 13. Property versus Operation response lifecycle — 2026-12-14
+
+A cross-check between the Python Resource Client/Server and the normative prose found that the generic Property Write description could be read as permitting asynchronous ACCEPTED, while the reference SDK correctly treats Property Read/Write as synchronous and only allows ACCEPTED for asynchronous Operation.
+
+The rule is now explicit across the core overview, message framing, transport lifecycle, Device Resource Model, session lifecycle and registry:
+
+- Property Read/Write complete synchronously; successful response status is COMPLETED. A physical process triggered by a setpoint may continue, but the long-running action itself belongs to an Operation.
+- RECEIVED is optional and non-terminal.
+- Synchronous Operation ends with COMPLETED/FAILED/UNKNOWN.
+- Asynchronous Operation ACCEPTED ends the initial Request transaction. Later progress/completion uses an Operation Instance ID in Event/Property semantics; no second terminal RESPONSE is sent on the original Transaction ID.
+
+This matches the existing Python Resource Client/Server behavior. The existing CI suite verifies the executable path; documentation is now consistent with that behavior.
