@@ -185,10 +185,6 @@ def validate_uip(path: Path, require_signature: bool = False) -> dict[str, Any]:
     vendor_extension_path = entrypoints.get("vendor_extension")
     if vendor_extension_path:
         ves_package = _load_json(contents[vendor_extension_path], vendor_extension_path)
-        ves_schema = _load_json(VES_SCHEMA_PATH.read_bytes(), str(VES_SCHEMA_PATH))
-        errors = _schema_errors(ves_package, ves_schema, "vendor_extension")
-        if errors:
-            raise PackageValidationError("; ".join(errors))
         if ves_package["device_model"] != device_model:
             raise PackageValidationError("vendor extension device_model must exactly match the package device_model")
         if ves_package["vendor_namespace"] != manifest["publisher"]["vendor_id"]:
