@@ -271,15 +271,21 @@ class ResourceClientTests(unittest.TestCase):
             )
 
     def test_best_effort_event_rejects_sequence_fields(self):
+        model_document = copy.deepcopy(SENSOR.document)
         resource_id = "org.udas.event.threshold_alarm"
-        payload = encode_value(SENSOR.schema_for(resource_id, "payload"), {"sensor": "room", "value": 22.5, "threshold": 22.0})
+        event_model = next(r for r in model_document["resources"] if r["resource_id"] == resource_id)
+        event_model.update({"reliability": "best_effort", "replay_supported": False, "retention_count": 0, "retention_ms": 0})
+        event_model.pop("sequence_scope", None)
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        client = ResourceClient(model)
+        payload = encode_value(model.schema_for(resource_id, "payload"), {"sensor": "room", "value": 22.5, "threshold": 22.0})
         frame = encode_message(MessageType.EVENT, 0, [
             TLVField(FieldID.RESOURCE_ID, resource_id.encode()),
             TLVField(FieldID.EVENT_PAYLOAD, payload),
             TLVField(FieldID.EVENT_SEQUENCE, bytes((1, 0, 0, 0))),
         ])
         with self.assertRaises(ProtocolError):
-            self.sensor_client.decode_event(frame)
+            client.decode_event(frame)
 
     def test_property_read_response_decodes_by_resource_schema(self):
         resource_id = "org.udas.property.temperature"
