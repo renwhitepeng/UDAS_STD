@@ -123,7 +123,7 @@ Each Capability entry in the current machine-readable Device Model MUST include:
 - `capability_id`;
 - `version`.
 
-The current schema also permits optional `required` and `constraints` fields. Resources belonging to a Capability are linked through each Resource's explicit `capability_refs`; a second resource list is not required. Human-readable names, descriptions, lifecycle explanations, dependencies and migration notes belong in manufacturer documentation unless a future schema revision defines corresponding machine-readable fields. They are not required fields in the current on-device Device Model and a generic parser MUST NOT depend on them.
+The current schema also permits optional `required` and `constraints` fields. If `required` is omitted, it defaults to `false` (optional); a Controller blocks only operations that depend on an explicitly required Capability it does not understand. Resources belonging to a Capability are linked through each Resource's explicit `capability_refs`; a second resource list is not required. Human-readable names, descriptions, lifecycle explanations, dependencies and migration notes belong in manufacturer documentation unless a future schema revision defines corresponding machine-readable fields. They are not required fields in the current on-device Device Model and a generic parser MUST NOT depend on them.
 
 A device model MUST advertise the exact capability identifier and supported version. It MUST NOT imply support based only on product model name, marketing name or firmware family.
 
