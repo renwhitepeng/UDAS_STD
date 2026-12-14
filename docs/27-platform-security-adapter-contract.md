@@ -215,3 +215,16 @@ The Python and Kotlin managers are platform-neutral reference implementations. A
 ### PSA-013 — Revocation before a principal snapshot is bound
 
 When a trusted source read is already in progress but no principal context has been bound, a credential-revocation event MUST prevent that pending snapshot from binding if it returns the revoked principal afterward. The adapter/runtime MUST invalidate the pending bind using a manager/session epoch or equivalent synchronization. The connection remains without an authorised context until a fresh post-revocation snapshot is obtained.
+
+
+## 13. Android BLE source adapter reference
+
+The repository now includes an Android-facing source set at `reference/android/`:
+
+- `AndroidGattConnectionRegistry` resolves a live connection identifier to the locally registered `BluetoothDevice`; the mapping must not be populated from UDAS peer claims.
+- `AndroidPlatformSecuritySource` reads Bonding from `BluetoothDevice.bondState == BOND_BONDED`.
+- `AndroidTrustedPrincipalProvider` supplies the authenticated application principal and roles from the app's trusted session/credential subsystem.
+- `AndroidTrustedLinkSecurityProvider` supplies per-connection encryption/authentication facts only where the Android/firmware integration has trustworthy evidence. Missing facts map to false; the adapter does not infer encryption/authentication from Bonding, GATT connection success, or pairing UI.
+- `AndroidUdasSecurityLifecycle` bridges Android connection and identity callbacks into the platform-neutral manager.
+
+Android's public Bluetooth APIs do not expose a uniform per-connection SMP encryption/authentication API across OS versions and vendor stacks. Therefore this source set is an integration adapter with explicit trusted evidence providers, not a claim that all Android devices expose those flags. It is not yet Android-SDK compiled or hardware-conformance tested. iOS and firmware source adapters remain future work.
