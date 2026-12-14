@@ -219,11 +219,9 @@ Where a value represents a physical quantity, the manufacturer MUST declare its 
 
 ## 8. Vendor-defined metadata
 
-A manufacturer MAY include additional descriptive metadata, but it MUST NOT alter the meaning of core-defined fields.
+The current Device Model Schema and Vendor Extension Package 1.1 do not define a general-purpose free-form metadata field. A manufacturer MUST NOT insert arbitrary or unrecognized properties into the on-device Device Model. Descriptive labels, icons, help text and migration guidance may be supplied in accompanying manufacturer documentation or application resources outside the core wire model.
 
-Vendor metadata MUST be namespaced and MUST be optional unless the capability explicitly requires a receiver to understand it. Unknown optional metadata MUST be safely ignorable. Metadata that changes execution behavior MUST be represented as a typed resource/schema field or a separately versioned capability contract, not as an undocumented free-form hint.
-
-Implementations MUST distinguish descriptive metadata (for example, display label, icon hint or help text) from normative behavior (for example, a safety precondition or operation effect). Normative behavior MUST be machine-readable or explicitly documented as a manufacturer-specific requirement.
+Metadata that changes execution behavior MUST be represented by a typed resource/schema field already supported by the applicable model, or by a separately versioned capability contract. It MUST NOT be conveyed as an undocumented hint. Implementations MUST distinguish descriptive documentation from normative behavior such as a safety precondition or operation effect; normative behavior must be machine-readable where the current schema supports it, or explicitly documented as a manufacturer-specific requirement.
 
 ## 9. Security and privacy
 
