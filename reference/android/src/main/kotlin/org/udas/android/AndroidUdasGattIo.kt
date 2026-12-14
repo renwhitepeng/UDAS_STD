@@ -436,8 +436,8 @@ class AndroidUdasGattIo(
         finishDisconnect(error)
     }
 
-    private fun failed(error: Throwable): CompletableFuture<Nothing> {
-        val future = CompletableFuture<Nothing>()
+    private fun <T> failed(error: Throwable): CompletableFuture<T> {
+        val future = CompletableFuture<T>()
         future.completeExceptionally(error)
         return future
     }
