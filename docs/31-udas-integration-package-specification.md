@@ -423,7 +423,9 @@ DeviceRuntime
 - 可选 VES Schema 与现有 VES 语义校验；
 - 基础正向/负向自动化测试；
 - Python CLI Builder：从 Device Model、Profile、Defaults、Compatibility 和可选 VES/GATT/测试证据构建 `.uip`，写入前自动运行验证器；
-- Python SDK Loader：`IntegrationPackage.from_file()` 和进程内 `PackageRegistry`，并通过显式开发策略控制 unsigned 包。
+- Python SDK Loader：`IntegrationPackage.from_file()` 和进程内 `PackageRegistry`，并通过显式开发策略控制 unsigned 包；
+- SQLite PersistentPackageRegistry：持久化归档、版本并存、显式激活/回滚和启动完整性复核；
+- evaluate_package_compatibility：SDK、UDAS Profile/Protocol、平台/传输、能力及固件 SemVer 约束评估。
 
 CLI 打包示例：
 
@@ -436,13 +438,17 @@ Python SDK Loader 当前状态：
 - `IntegrationPackage.from_file()` 可从 `.uip` 读取并校验包，返回 DeviceModel 和声明文件；
 - Loader 对 VES 执行本地 Schema 引用解析、厂商 namespace/Capability 约束、资源前置/效果引用和 REPLAYABLE Event 保留规则检查；
 - `PackageRegistry` 提供进程内 install/get/list/uninstall，默认拒绝 unsigned；
+- `PersistentPackageRegistry` 使用 SQLite 保存已安装版本与活动版本，安装不自动激活，支持显式 activate/rollback；
+- `evaluate_package_compatibility()` 对已声明的 SDK、Profile、Protocol、平台、传输、能力和固件约束进行检查，缺失事实返回 `INDETERMINATE`。
 - unsigned 开发包必须在 Loader 和 Registry 两处显式启用；
 - 任何签名包当前均拒绝加载，因为签名密码学验证尚未实现。
 
 当前限制：
 - 参考验证器不执行数字签名密码学验证；出现签名文件只会给出未验证警告；
 - Profile/GATT mapping 目前仅执行 JSON 对象级基础检查，尚无独立 Schema 和语义校验；
-- 未实现 Studio 图形化 `.uip` 导出向导、Registry 持久化、SDK Runtime 与 BLE Transport/Resource Client 绑定、签名信任根、撤销和生产安装策略；
+- 未实现 Studio 图形化 `.uip` 导出向导、SDK Runtime 与 BLE Transport/Resource Client 绑定、签名信任根、撤销和生产安装策略；
+- 当前兼容性评估是基于 Manifest/Compatibility 文件中已声明约束的 MVP，不等同于完整协议/Profile 语义协商或设备真机兼容认证；
+- Registry 目前是单机本地存储，尚无多进程并发安装协调、孤儿归档清理和数据库迁移机制；
 - 当前 validator 的 `VALID_WITH_WARNINGS` 只表示结构/哈希/已实现的模型检查通过，不代表设备真机互操作。
 
 ## 17. 交付路线
