@@ -130,18 +130,18 @@ CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在
 
 ### 17.6.2 操作细则状态
 
-| Opcode | 已确定语义 | 冻结前仍需补齐 |
+| Opcode | 最小 Profile 处置 | 状态/限制 |
 |---|---|---|
-| SESSION_HELLO | Controller 发起版本/参数协商 | 字段必需性、版本范围表达和拒绝原因测试向量 |
-| SESSION_ACCEPT | Device 选择共同参数 | 与 HELLO 的字段映射、参数上限验证 |
-| SESSION_REJECT | Device 拒绝握手 | 错误负载结构及重试条件 |
-| CAPABILITY_READ | 请求能力清单 | 分页请求字段、快照一致性、最大块大小 |
-| CAPABILITY_DATA | 返回能力数据 | 分页/块序号、结束标志、重复块处理 |
-| EVENT_ACK | 确认连续处理事件 | Event Stream 标识、epoch、ACK 粒度及持久化 |
-| EVENT_REPLAY | 请求事件补取 | 起始游标、结束条件、缓存过期响应 |
-| OPERATION_STATUS | 查询操作结果 | 查询键优先级、结果保留期和未知结果语义 |
-| FLOW_CONTROL | 更新流控状态 | 窗口单位、额度更新、零窗口及恢复规则 |
-| SESSION_CLOSE | 有序关闭会话 | 发起方、关闭原因、未决事务处理及超时 |
+| SESSION_HELLO | 仅当 Protocol Info 不足且 Profile 要求时使用 | 可选握手候选；线缆 Schema 待定义 |
+| SESSION_ACCEPT | 对应 SESSION_HELLO 的接受结果 | 可选握手候选；线缆 Schema 待定义 |
+| SESSION_REJECT | 对应 SESSION_HELLO 的拒绝结果 | 可选握手候选；错误负载待定义 |
+| CAPABILITY_READ | 不用于基础模型发现；改用通用模型 Property Read | 保留编号提案，不得作为基础实现要求 |
+| CAPABILITY_DATA | 不用于基础模型发现；模型通过通用 RESPONSE 返回 | 保留编号提案，不得作为基础实现要求 |
+| EVENT_ACK | 仅可选可靠事件扩展使用 | BEST_EFFORT 不实现；完整扩展定义待补 |
+| EVENT_REPLAY | 仅可选可重放事件扩展使用 | 仅 REPLAYABLE 资源适用；完整扩展定义待补 |
+| OPERATION_STATUS | 不用于同步 Operation | 仅异步状态资源明确需要时才考虑 |
+| FLOW_CONTROL | 不用于基础 Profile | 需有实际背压证据及独立扩展定义 |
+| SESSION_CLOSE | 不用于基础 Profile | 断连/超时为基础终止方式；优雅关闭仅可选 |
 
 ## 17.7 通用资源交互映射
 
