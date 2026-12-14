@@ -89,8 +89,10 @@ def descriptor(**overrides):
 class DeviceDiscoveryTests(unittest.TestCase):
     def test_normalizes_and_deduplicates_scan_results(self):
         item = descriptor()
-        discovery = DeviceDiscovery(lambda timeout: [item, item])
+        trace = DiagnosticTrace()
+        discovery = DeviceDiscovery(lambda timeout: [item, item], trace=trace)
         self.assertEqual(discovery.scan(), [item])
+        self.assertTrue(any(event["category"] == "DISCOVERY" and event["outcome"] == "COMPLETED" for event in trace.snapshot()))
 
     def test_rejects_unknown_descriptor_fields(self):
         discovery = DeviceDiscovery(lambda timeout: [{"device_id": "x", "unexpected": True}])
