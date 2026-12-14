@@ -65,8 +65,8 @@ class UdasGattSession(
                 protocolInfo = info
                 fragmenter = BleFragmenter(mtu, info.maxLogicalMessage)
                 reassembler = BleFragmentReassembler(info.maxLogicalMessage, reassemblyTimeoutMs)
-                transport.setDataNotificationListener { notification -> onDataNotification(notification) }
                 state = UdasSessionState.READY
+                transport.setDataNotificationListener { notification -> onDataNotification(notification) }
                 info
             } catch (error: Throwable) {
                 state = UdasSessionState.FAILED
