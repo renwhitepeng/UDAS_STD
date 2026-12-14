@@ -244,3 +244,18 @@ This matches the existing Python Resource Client/Server behavior. The existing C
 | Automated regression | C structural decoder, Python semantic/resource SDK, message/value/fragment vectors, registry checks, VES validation and CI are passing | A second independent schema-aware implementation must run the same vectors |
 
 **P0 repository-level convergence is complete for the current proposal.** This is not a UDAS 1.0 freeze and does not close hardware, Android/iOS, independent implementation, UUID allocation or measured resource-limit gates. The next engineering phase is P1 independent SDK/platform implementation and multi-device interoperability, not more speculative protocol mechanisms.
+
+
+## 15. Resource security enforcement audit — 2026-12-14
+
+### CPA-010 — Device Model security declarations are not enforced by the Python Resource Server
+
+- **Severity:** P1 — production safety and reference implementation gap.
+- The Device Model Schema requires four independent security dimensions on every ordinary Resource: `link_encryption`, `link_authentication`, `bonding` and `application_authorization`.
+- The Security Requirements document describes the dimensions, but inspection of `reference/python/udas_sdk/server.py` shows that `ResourceServer.handle_request()` dispatches to Property/Operation handlers without consuming trusted link-security state or evaluating the Resource `security` object.
+- The current server therefore demonstrates generic resource dispatch and wire behavior, not resource authorization enforcement. It must not be represented as a production security layer or used as the sole protection boundary.
+- **Decision:** keep BLE link enforcement in the trusted platform/SMP adapter and application authorization in a separate device policy layer. The four dimensions are independent and must be checked for each applicable access. Never accept claimed security state from a remote request.
+- **Documentation:** added `docs/26-security-implementation-contract.md` and linked it from `docs/10-security.md`. The contract specifies per-request checks, deterministic error mapping, reconnect/revocation behavior, Event authorization, Request Token limitations and a positive/negative conformance matrix.
+- **Status:** Requirement and implementation gap documented. Runtime enforcement and negative tests are NOT implemented yet. This finding remains open until the reference policy interface is fail-closed and testable, and representative hardware/security review passes.
+
+The security review must not treat REQUEST_TOKEN, Event sequence numbers, encryption, authentication, Bonding and application authorization as interchangeable controls.
