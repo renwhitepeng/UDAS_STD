@@ -329,6 +329,14 @@ class ResourceClientTests(unittest.TestCase):
         response = self.sensor_client.decode_response(frame, resource_id, 9, "invoke")
         self.assertEqual(response.result, {})
 
+    def test_property_write_does_not_use_async_accepted_status(self):
+        resource_id = "org.udas.property.temperature"
+        frame = encode_message(MessageType.RESPONSE, 12, [
+            TLVField(FieldID.RESULT_STATUS, b"\x02"),
+        ])
+        with self.assertRaises(ProtocolError):
+            self.sensor_client.decode_response(frame, resource_id, 12, "write")
+
     def test_async_operation_acceptance(self):
         resource_id = "com.acme.climate_control.clean_filter"
         token = bytes(range(16))
