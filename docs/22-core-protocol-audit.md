@@ -169,7 +169,7 @@ A passing CI run is evidence only for the checks executed by that run. It is not
 
 ## 8. CI evidence
 
-GitHub Actions **Run #567** completed successfully for code checkpoint `28c4dc95ec1cd9ead036b97bc55fd03883a7c33c`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49277178248). It passed 17 C smoke tests, 18 protocol golden-vector tests, 25 message vectors, 9 Protocol Info vectors, 5 BLE fragmentation vectors, 65 Python SDK tests and 18 Kotlin tests. Kotlin coverage includes generic Resource Client/Server, fail-closed security, atomic state-versioned Property snapshot/compare-write, BLE fragment sender/reassembler, Protocol Info negotiation, GATT writes, Notification reassembly and close-during-initialization race handling. Device Model Schema, VES package/semantic validation, registry and JSON checks also passed. CI does not prove real Android/iOS BLE hardware interoperability.
+GitHub Actions **Run #568** completed successfully for code checkpoint `83dfe3b21322bb845e9f9313e583e8edc1fc85cf`: [UDAS Reference Checks](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49277274246). It passed 17 C smoke tests, 18 protocol golden-vector tests, 25 message vectors, 9 Protocol Info vectors, 5 BLE fragmentation vectors, 65 Python SDK tests and 18 Kotlin tests. Kotlin coverage includes generic Resource Client/Server, fail-closed security, atomic state-versioned Property snapshot/compare-write, BLE fragment sender/reassembler, Protocol Info negotiation, GATT writes, Notification reassembly and close-during-initialization race handling. Device Model Schema, VES package/semantic validation, registry and JSON checks also passed. CI does not prove real Android/iOS BLE hardware interoperability.
 
 ## 9. Change history
 
@@ -280,7 +280,7 @@ A platform-neutral Kotlin/JVM reference core has been added under `reference/kot
 - a platform-neutral GATT Session that orchestrates connect/discovery, Protocol Info, negotiated MTU, fragment writes, Data notifications and disconnect cleanup;
 - parity tests that consume the repository's shared message, Protocol Info, value and fragmentation vectors rather than maintaining duplicate copies.
 
-The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #567 passes all 18 Kotlin tests, including message, Protocol Info, value and fragmentation vectors, generic Property/Operation/Event client/server behavior, fail-closed security, atomic state-versioned Property semantics, MTU-aware fragment writes, notification reassembly and session lifecycle. The GATT Session depends on a platform adapter interface; concrete Android BluetoothGatt and iOS CoreBluetooth adapters remain open.
+The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #568 passes all 18 Kotlin tests, including message, Protocol Info, value and fragmentation vectors, generic Property/Operation/Event client/server behavior, fail-closed security, atomic state-versioned Property semantics, MTU-aware fragment writes, notification reassembly and session lifecycle. The GATT Session depends on a platform adapter interface; concrete Android BluetoothGatt and iOS CoreBluetooth adapters remain open.
 
 ### Resource security interface
 
