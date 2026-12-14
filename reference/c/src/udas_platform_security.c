@@ -7,6 +7,7 @@ udas_security_result_t udas_platform_security_snapshot(
     uint16_t connection_handle,
     udas_security_snapshot_t *out) {
     uint32_t generation = 0U;
+    uint32_t generation_after = 0U;
     const char *principal_id = NULL;
     bool encrypted = false;
     bool authenticated = false;
@@ -31,6 +32,12 @@ udas_security_result_t udas_platform_security_snapshot(
         !source->read_principal(source->user, connection_handle, &principal_id,
                                 &principal_authenticated, &credential_valid)) {
         return UDAS_SECURITY_SOURCE_UNAVAILABLE;
+    }
+    if (!source->read_generation(source->user, connection_handle, &generation_after)) {
+        return UDAS_SECURITY_SOURCE_UNAVAILABLE;
+    }
+    if (generation_after != generation) {
+        return UDAS_SECURITY_AUTHORIZATION_DENIED;
     }
 
     out->link_encrypted = encrypted;
