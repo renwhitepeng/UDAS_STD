@@ -170,7 +170,7 @@ class ResourceClientTests(unittest.TestCase):
         message = decode_message(frame)
         schema = CLIMATE.schema_for(resource_id, "value")
         self.assertEqual(decode_value(schema, message.fields[4].value), 22.5)
-        self.assertEqual(message.fields[15].value, b'\\x04\\x00\\x00\\x00')
+        self.assertEqual(message.fields[15].value, b'\x04\x00\x00\x00')
 
     def test_operation_request_token_is_conditional(self):
         resource_id = "org.udas.operation.calibrate"
