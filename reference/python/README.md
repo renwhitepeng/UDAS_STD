@@ -52,7 +52,7 @@ device = ResourceServer(
         )
     },
     operations={
-        "com.vendor.device.start_cycle": lambda arguments, request_token: run_cycle(arguments)
+        "com.vendor.device.start_cycle": lambda arguments, request_token: run_cycle(arguments, request_token)
     },
 )
 ```
