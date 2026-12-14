@@ -254,7 +254,7 @@ The firmware integration supplies callbacks for:
 - principal authentication and credential validity from the device's trusted identity subsystem;
 - the current connection generation.
 
-The adapter collects a request-time snapshot and evaluates the four Resource security dimensions independently. It maps missing source data to a local source-unavailable result and maps policy failures to the registered UDAS security results, including the distinct Bonding-required result.
+The adapter reads the connection generation both before and after collecting security facts and rejects a snapshot if the generation changed during collection. It then evaluates the four Resource security dimensions independently. It maps missing source data to a local source-unavailable result and maps policy failures to the registered UDAS security results, including the distinct Bonding-required result.
 
 Every authorization decision requires a generation-current callback, even when the Resource does not require application authorization; stale snapshots are denied before policy evaluation. The application authorizer also receives the connection handle and captured generation. Firmware MUST ensure the generation remains current through the dispatch/commit boundary, either by serializing security transitions against protected dispatch or by revalidating generation in the handler. The principal ID returned by the source MUST remain valid and immutable for the request decision. Snapshot collection alone does not provide locking, cancellation or lifetime management.
 
