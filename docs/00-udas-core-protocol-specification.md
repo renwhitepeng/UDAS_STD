@@ -166,7 +166,7 @@ A Request uses a non-zero Transaction ID. Its Response MUST echo the same ID. An
 
 Transaction IDs are scoped to a session and MUST NOT be treated as globally unique operation identifiers or cross-session idempotency tokens. An implementation MUST NOT reuse an ID while the corresponding transaction remains active.
 
-The final CONTROL correlation rules and concurrent transaction limits MUST be fixed in the framing/session specifications before protocol freeze.
+CONTROL correlation is opcode-specific: the defined Session handshake opcodes use Transaction ID zero; any other CONTROL opcode must define its own correlation rule before a Profile uses it. Concurrent transaction limits remain subject to the claimed Profile and implementation resource budget.
 
 ### 6.4 TLV payload
 
@@ -246,7 +246,7 @@ After disconnect, an unresolved operation MUST be represented as unknown unless 
 
 Every Event MUST define its payload schema and trigger semantics. BEST_EFFORT is the baseline delivery mode and does not require event sequence numbers, acknowledgements, replay or retained event history. A device may expose a current-state Property for resynchronization.
 
-Only an Event that explicitly declares an optional sequenced or replayable reliability profile MUST define the corresponding sequence scope, stream/epoch behavior, acknowledgement, retention and recovery rules. GATT Notification/Indication delivery guarantees remain distinct from any such application-level reliability.
+Only an Event that explicitly declares an optional SEQUENCED or REPLAYABLE reliability profile MUST define its sequence scope and epoch/reset behavior. REPLAYABLE additionally MUST define retention and replay behavior; acknowledgement semantics are required only if that Profile explicitly uses ACK. GATT Notification/Indication delivery guarantees remain distinct from any such application-level reliability.
 
 Stateful Properties SHOULD expose a state version or equivalent concurrency mechanism where stale writes or lost updates are possible. Conditional updates, cache freshness, resynchronization and conflict handling MUST follow the resource/session specifications.
 
