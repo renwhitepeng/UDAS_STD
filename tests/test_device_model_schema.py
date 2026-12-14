@@ -18,6 +18,11 @@ class DeviceModelSchemaTests(unittest.TestCase):
     def test_reference_sensor_model_is_valid(self):
         self.assertEqual(list(self.validator.iter_errors(MODEL)), [])
 
+    def test_resource_requires_explicit_capability_refs(self):
+        model = copy.deepcopy(MODEL)
+        del model['resources'][0]['capability_refs']
+        self.assertTrue(list(self.validator.iter_errors(model)))
+
     def test_each_embedded_resource_schema_is_valid_json_schema(self):
         for resource in MODEL['resources']:
             for key in ('value_schema', 'input_schema', 'result_schema', 'progress_schema', 'payload_schema'):
