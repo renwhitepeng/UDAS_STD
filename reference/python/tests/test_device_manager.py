@@ -37,9 +37,10 @@ class FakeRegistry:
 
 
 class FakeRuntime:
-    def __init__(self, transport, *, model_schema):
+    def __init__(self, transport, *, model_schema, trace=None):
         self.transport = transport
         self.model_schema = model_schema
+        self.trace = trace
         self.integration_package = None
         self.connected = False
         self.disconnected = False
