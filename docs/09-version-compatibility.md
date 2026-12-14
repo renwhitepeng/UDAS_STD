@@ -53,4 +53,4 @@ Controller 不得仅因设备报告较高协议版本，就推断其支持所有
 
 ## 9.6 待冻结事项
 
-会话协商状态机和参数见 [第 15 章](15-session-lifecycle.md)。能力声明见 [第 06 章](06-capability-system.md) 和 [第 13 章](13-device-resource-model.md)。协议主版本不兼容时必须拒绝建立正常会话；次版本扩展必须遵循未知可选字段规则。具体版本编码与扩展注册范围仍待注册表评审。
+基础兼容性通过 Protocol Info 的 protocol_major/profile_major 判定；两者必须与 Controller 支持的主版本一致。相同主版本内的 protocol_minor/profile_minor 差异按向后兼容规则处理，未知可选字段/能力可忽略，未知 Critical 语义必须拒绝。基础 Profile 要求 max_logical_message 不小于 4096 octets。显式握手仅在 Protocol Info 无法建立兼容性且 Profile 明确要求时使用，见 [第 15 章](15-session-lifecycle.md)。能力声明见 [第 06 章](06-capability-system.md) 和 [第 13 章](13-device-resource-model.md)。
