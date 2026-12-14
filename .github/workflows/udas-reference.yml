@@ -57,6 +57,26 @@ jobs:
       - name: Test Tauri host and linked C reference codec
         run: cargo test --manifest-path studio/src-tauri/Cargo.toml
 
+
+  studio-windows-native:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Studio frontend dependencies
+        working-directory: studio
+        run: npm install
+      - name: Build Studio frontend assets
+        working-directory: studio
+        run: npm run build
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+      - name: Compile and test Windows Tauri host and BLE adapter
+        run: cargo test --manifest-path studio/src-tauri/Cargo.toml
+
   studio-frontend:
     runs-on: ubuntu-latest
     steps:
