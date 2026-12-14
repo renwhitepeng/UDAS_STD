@@ -9,7 +9,7 @@
 | 模块 | 责任 |
 |---|---|
 | Transport Adapter | BLE 扫描、连接、GATT 服务发现、读写、订阅 |
-| UDAS Protocol | 帧编解码、版本协商、事务关联、分片重组、流控 |
+| UDAS Protocol | 帧编解码、Protocol Info 兼容性检查、事务关联、按需分片重组 |
 | Device Model | Identity、Capability、Property、Operation、Event Schema |
 | Security Adapter | BLE 安全状态、应用授权状态和访问控制 |
 | Public API | 统一设备对象、资源访问、事件流和错误类型 |
@@ -20,10 +20,10 @@
 
 - UdasClient：SDK 入口，负责扫描和设备连接。
 - UdasDevice：设备实例，包含身份、能力、连接状态和会话状态。
-- UdasSession：已协商的协议会话，负责事务、流控和恢复。
+- UdasSession：协议兼容性验证后的会话上下文，负责事务关联；可选扩展能力按需挂载。
 - UdasResource：Property、Operation 或 Event 的统一元数据描述。
-- UdasOperationHandle：异步操作实例，包含 operation_instance_id、当前状态和结果。
-- UdasEvent：事件资源标识、event_epoch、sequence、时间信息和载荷。
+- UdasOperationHandle：仅用于设备模型声明为异步的 Operation；其是否包含 operation_instance_id 由对应扩展语义决定。
+- UdasEvent：事件资源标识、载荷及可选时间信息；只有声明可靠性扩展时才包含 event_epoch/sequence。
 - UdasError：错误域、错误码、是否可重试、诊断信息和原始平台错误。
 
 ## 18.3 最小 API 能力
@@ -33,40 +33,40 @@
 | scan | 扫描过滤条件、超时 | 候选设备流 |
 | connect | 设备引用、连接选项 | 连接状态及 Session Ready |
 | getDeviceInfo | 无 | Identity、版本和能力摘要 |
-| listCapabilities | 无/分页游标 | 能力清单 |
-| readProperty | resource_id | 带状态版本的 Property 值 |
+| listCapabilities | 无 | 从已读取的完整设备模型返回能力清单；分页仅作为按需扩展 |
+| readProperty | resource_id | 按资源 Schema 解码的 Property 值；状态版本为可选元数据 |
 | writeProperty | resource_id、值、前置条件 | 已接受/已应用结果 |
-| invokeOperation | resource_id、参数、request_token | 同步结果或 Operation Handle |
-| subscribeEvent | resource_id、起始序号/可靠性选项 | 事件流和订阅句柄 |
-| close | 关闭策略 | 会话关闭结果 |
+| invokeOperation | resource_id、参数；按需提供 request_token | 同步结果；仅异步 Operation 返回 Operation Handle |
+| subscribeEvent | resource_id | 基础 BEST_EFFORT 事件流；序号/恢复选项仅对声明相应扩展的资源开放 |
+| disconnect | 设备引用 | 断开底层连接并释放会话资源；基础 Profile 不要求独立 SESSION_CLOSE |
 
 具体语言 API 可以使用 Future/Promise、async/await、Flow、AsyncSequence 或回调，但必须遵守相同语义。
 
 ## 18.4 连接与就绪状态
 
-SDK 至少暴露 SCANNING、CONNECTING、DISCOVERING_PROFILE、SUBSCRIBING、NEGOTIATING、READY、RECONNECTING、DISCONNECTED、FAILED 等状态。READY 只能在必需 GATT 特征可用、Data 订阅成功、会话握手完成后报告。
+SDK 至少暴露 SCANNING、CONNECTING、DISCOVERING_PROFILE、SUBSCRIBING、READY、RECONNECTING、DISCONNECTED、FAILED 等状态。只有 Profile 明确要求显式握手时才暴露 NEGOTIATING。READY 在必需 GATT 特征可用、Protocol Info 兼容性验证通过且 Data 订阅成功后报告；不要求所有设备完成 SESSION_HELLO。
 
 应用不得通过 BLE Connected 事件推断 UDAS Ready。会话断开后 SDK 必须使旧 Session 失效，并将未决非幂等操作报告为结果未知或提供状态查询句柄。
 
 ## 18.5 并发与线程安全
 
-- SDK 必须声明每设备最大并发请求数，并遵循会话协商值。
+- SDK 必须遵循 Protocol Info、Profile 或设备模型声明的并发/资源限制；未协商的可选流控不构成基础要求。
 - Transaction ID 分配和事务表必须线程安全。
 - 同一设备的 GATT 操作队列必须适配平台串行/并发约束，不得让平台回调顺序成为协议语义。
 - 事件回调不得阻塞 BLE 接收线程；SDK 应提供有界缓冲和背压策略。
-- 应用取消 Future/Task 不等于设备 Operation 已取消；必须调用明确的 Operation Cancel 语义并等待结果。
+- 应用取消 Future/Task 不等于设备 Operation 已取消。只有资源明确声明 cancellable 且协议扩展定义取消交互时，SDK 才提供设备端取消操作。
 
 ## 18.6 Property API 语义
 
-readProperty 返回值必须携带资源 Schema 版本、单位和状态版本。writeProperty 必须区分请求被接收、设备接受执行和状态已应用。若属性为只读、权限不足或 Schema 校验失败，应返回明确的 SDK/UDAS 错误，不得静默忽略。
+readProperty 按设备模型中的 Schema 解码并返回值；单位等元数据来自资源 Schema，状态版本仅在资源声明时返回。writeProperty 必须区分请求被接收、设备接受执行和状态已应用。若属性为只读、权限不足或 Schema 校验失败，应返回明确的 SDK/UDAS 错误，不得静默忽略。
 
 ## 18.7 Operation API 语义
 
-invokeOperation 必须使用资源 Schema 验证参数，并按资源定义处理幂等性、超时、取消和 request_token。异步操作返回 Operation Handle；应用取消本地等待不得自动中止设备动作。SDK 必须提供查询操作状态的能力。
+invokeOperation 必须使用资源 Schema 验证参数，并按资源定义处理幂等性和 timeout_ms。Request Token、取消和异步状态查询仅对明确声明相应能力的 Operation 提供。异步操作返回 Operation Handle；应用取消本地等待不得自动中止设备动作。
 
 ## 18.8 Event API 语义
 
-事件 API 必须暴露 event_epoch 和 sequence，允许上层检测缺口。REPLAYABLE 事件应支持从最后连续处理序号恢复；BEST_EFFORT 事件丢失后应提供重新读取相关 Property 的建议。SDK 必须定义事件回调缓冲上限及溢出通知。
+事件 API 对基础 BEST_EFFORT Event 暴露资源标识和载荷；事件丢失后可重新读取相关 Property。仅对声明 SEQUENCED/REPLAYABLE 扩展的事件暴露序号、epoch 和恢复能力。SDK 必须定义事件回调缓冲上限及溢出通知。
 
 ## 18.9 错误映射
 
