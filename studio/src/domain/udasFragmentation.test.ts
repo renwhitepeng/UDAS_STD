@@ -46,17 +46,17 @@ describe("UDAS BLE reassembly", () => {
 
   it("reassembles the shared vector out of order", () => {
     const receiver = new UdasBleReassembler(4096);
-    expect(receiver.feed(vectorFragments[2], 10).complete).toBe(false);
-    expect(receiver.feed(vectorFragments[0], 20).complete).toBe(false);
+    expect(receiver.feed(vectorFragments[2], 10)).toMatchObject({ ok: true, complete: false });
+    expect(receiver.feed(vectorFragments[0], 20)).toMatchObject({ ok: true, complete: false });
     const result = receiver.feed(vectorFragments[1], 30);
     expect(result).toEqual({ ok: true, complete: true, message: logical });
   });
 
   it("ignores identical duplicate fragments without double-counting bytes", () => {
     const receiver = new UdasBleReassembler(4096);
-    expect(receiver.feed(vectorFragments[0], 10).complete).toBe(false);
-    expect(receiver.feed(vectorFragments[0], 15).complete).toBe(false);
-    expect(receiver.feed(vectorFragments[1], 20).complete).toBe(false);
+    expect(receiver.feed(vectorFragments[0], 10)).toMatchObject({ ok: true, complete: false });
+    expect(receiver.feed(vectorFragments[0], 15)).toMatchObject({ ok: true, complete: false });
+    expect(receiver.feed(vectorFragments[1], 20)).toMatchObject({ ok: true, complete: false });
     expect(receiver.feed(vectorFragments[2], 30)).toEqual({ ok: true, complete: true, message: logical });
   });
 
