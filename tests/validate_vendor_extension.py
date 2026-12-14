@@ -44,10 +44,14 @@ def validate_package(package):
     if len(resource_ids) != len(set(resource_ids)):
         errors.append("$.device_model.resources: duplicate resource_id")
     for i, resource in enumerate(resources):
-        rid = resource["resource_id"]
-        owners = [cid for cid in cap_ids if rid.startswith(cid + ".")]
-        if len(owners) != 1:
-            errors.append(f"$.device_model.resources[{i}].resource_id: must be prefixed by exactly one declared capability_id")
+        refs = resource.get("capability_refs", [])
+        if not refs:
+            errors.append(f"$.device_model.resources[{i}].capability_refs: at least one capability reference is required")
+        if len(refs) != len(set(refs)):
+            errors.append(f"$.device_model.resources[{i}].capability_refs: duplicate capability reference")
+        for j, capability_ref in enumerate(refs):
+            if capability_ref not in cap_ids:
+                errors.append(f"$.device_model.resources[{i}].capability_refs[{j}]: unknown capability reference {capability_ref!r}")
         for key in ("value_schema", "input_schema", "result_schema", "progress_schema", "payload_schema"):
             if key in resource:
                 try:
