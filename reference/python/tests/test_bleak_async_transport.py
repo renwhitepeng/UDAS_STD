@@ -153,6 +153,7 @@ class BleakAsyncTransportTests(unittest.IsolatedAsyncioTestCase):
         await adapter.connect("sensor")
         self.clients[0].drop()
         await asyncio.sleep(0)
+        await asyncio.sleep(0)
         self.assertEqual(len(disconnected), 1)
         with self.assertRaises(AsyncTransportError):
             await adapter.write(b"\x01")
