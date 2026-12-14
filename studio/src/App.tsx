@@ -25,7 +25,23 @@ function App() {
     setEvents((old) => [{ time: new Date().toLocaleTimeString(), level, message }, ...old].slice(0, 100));
   };
 
-  const compareWithNative = async () => {\n    if (!parsed.ok) { setNativeError("请先输入合法 HEX。"); return; }\n    setNativeError(null);\n    setNativeResult(null);\n    try {\n      const result = await invoke<NativeDecode>("decode_message_native", { bytes: parsed.bytes });\n      setNativeResult(result);\n      const local = decodeHexResult(parsed);\n      const same = local?.ok === result.ok && (local?.ok ? result.message?.message_type === local.message.messageType && result.message?.transaction_id === local.message.transactionId && JSON.stringify(result.message?.fields.map(x => [x.field_id, x.critical, x.length, x.value_hex, x.payload_offset])) === JSON.stringify(local.message.fields.map(x => [x.fieldId, x.critical, x.length, x.valueHex, x.offset])) : local?.code === result.status);\n      addEvent(same ? "C 参考 Codec 与 Studio 本地解析结果一致" : "C 参考 Codec 与 Studio 本地解析结果不一致", same ? "INFO" : "ERROR");\n    } catch (error) {\n      setNativeError(error instanceof Error ? error.message : String(error));\n      addEvent("Native C Codec 调用失败：请确认正在运行 Tauri 桌面宿主", "WARN");\n    }\n  };\n\n  const inspect = () => {
+  const compareWithNative = async () => {
+    if (!parsed.ok) { setNativeError("请先输入合法 HEX。"); return; }
+    setNativeError(null);
+    setNativeResult(null);
+    try {
+      const result = await invoke<NativeDecode>("decode_message_native", { bytes: parsed.bytes });
+      setNativeResult(result);
+      const local = decodeHexResult(parsed);
+      const same = local?.ok === result.ok && (local?.ok ? result.message?.message_type === local.message.messageType && result.message?.transaction_id === local.message.transactionId && JSON.stringify(result.message?.fields.map(x => [x.field_id, x.critical, x.length, x.value_hex, x.payload_offset])) === JSON.stringify(local.message.fields.map(x => [x.fieldId, x.critical, x.length, x.valueHex, x.offset])) : local?.code === result.status);
+      addEvent(same ? "C 参考 Codec 与 Studio 本地解析结果一致" : "C 参考 Codec 与 Studio 本地解析结果不一致", same ? "INFO" : "ERROR");
+    } catch (error) {
+      setNativeError(error instanceof Error ? error.message : String(error));
+      addEvent("Native C Codec 调用失败：请确认正在运行 Tauri 桌面宿主", "WARN");
+    }
+  };
+
+  const inspect = () => {
     if (!parsed.ok) { addEvent(parsed.error, "ERROR"); return; }
     const result = decodeHexResult(parsed);
     addEvent(result?.ok ? `UDAS ${result.message.messageType} 解码成功；${result.message.fields.length} 个 TLV 字段` : `协议解析失败：${result && !result.ok ? result.error : "未知错误"}`, result?.ok ? "INFO" : "WARN");
@@ -65,7 +81,7 @@ function App() {
             <section className="panel summary-panel">
               <div className="panel-head"><div><strong>Decode Summary</strong><small>UDAS v1 wire-format validation</small></div><span className="tag">LOCAL DECODER</span></div>
               <div className="metric-row"><div><small>INPUT LENGTH</small><strong>{parsed.ok ? bytes.length : "—"}</strong><em>bytes</em></div><div><small>VALIDATION</small><strong className={parsed.ok ? "good" : "bad"}>{parsed.ok ? "VALID HEX" : "INVALID"}</strong><em>local check</em></div></div>
-              <div className="notice"><span>ⓘ</span><p>当前为 Studio TypeScript 离线解析器，按 C 参考解码器的字段规则实现；尚未通过 Rust FFI 直接调用 C Codec。</p></div>
+              <div className="notice"><span>ⓘ</span><p>前端解析器用于即时展示；点击对照时由 Tauri Rust Host 直接调用 C 参考 Codec，比较两套结果。</p></div>
             </section>
           </div>
           <section className="panel bytes-panel">
@@ -78,7 +94,11 @@ function App() {
               })}
             </div> : <div className="empty-state">输入有效 HEX 后将在此显示字节视图。</div>}
           </section>
-          <section className="panel native-panel">\n            <div className="panel-head"><div><strong>Native C Reference</strong><small>Rust Host → reference/c/src/udas_codec.c</small></div><span className={`tag ${nativeResult?.ok ? "good" : nativeError || nativeResult ? "warning" : ""}`}>{nativeResult ? nativeResult.status : nativeError ? "UNAVAILABLE" : "NOT RUN"}</span></div>\n            {nativeError ? <div className="inline-error">{nativeError}</div> : nativeResult?.ok && nativeResult.message ? <div className="native-result"><span>{nativeResult.message.message_type} · Transaction ID {nativeResult.message.transaction_id}</span><span>{nativeResult.message.fields.length} TLV fields · C status {nativeResult.status}</span><small>引擎：{nativeResult.engine}</small></div> : nativeResult ? <div className="inline-error">{nativeResult.status} · {nativeResult.error}</div> : <div className="empty-state">点击“与 C 参考 Codec 对照”，由桌面 Rust Host 调用仓库内的 C 参考实现。</div>}\n          </section>\n          <section className="panel tree-panel">
+          <section className="panel native-panel">
+            <div className="panel-head"><div><strong>Native C Reference</strong><small>Rust Host → reference/c/src/udas_codec.c</small></div><span className={`tag ${nativeResult?.ok ? "good" : nativeError || nativeResult ? "warning" : ""}`}>{nativeResult ? nativeResult.status : nativeError ? "UNAVAILABLE" : "NOT RUN"}</span></div>
+            {nativeError ? <div className="inline-error">{nativeError}</div> : nativeResult?.ok && nativeResult.message ? <div className="native-result"><span>{nativeResult.message.message_type} · Transaction ID {nativeResult.message.transaction_id}</span><span>{nativeResult.message.fields.length} TLV fields · C status {nativeResult.status}</span><small>引擎：{nativeResult.engine}</small></div> : nativeResult ? <div className="inline-error">{nativeResult.status} · {nativeResult.error}</div> : <div className="empty-state">点击“与 C 参考 Codec 对照”，由桌面 Rust Host 调用仓库内的 C 参考实现。</div>}
+          </section>
+          <section className="panel tree-panel">
             <div className="panel-head"><div><strong>Protocol Tree</strong><small>UDAS v1 固定消息头与 TLV 结构解析</small></div><span className={`tag ${decoded?.ok ? "good" : "warning"}`}>{decoded?.ok ? "DECODED" : parsed.ok ? "INVALID FRAME" : "WAITING"}</span></div>
             {!parsed.ok ? <div className="empty-state tree-empty">输入有效 HEX 后开始解析 UDAS 消息。</div> : !decoded ? <div className="empty-state tree-empty">无法解析输入。</div> : !decoded.ok ? <div className="inline-error"><strong>{decoded.code}</strong> · {decoded.error}</div> : <div className="protocol-tree">
               <div className="protocol-node root-node"><strong>UDAS Message</strong><span>{decoded.message.messageType}</span></div>
