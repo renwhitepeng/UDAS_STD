@@ -33,11 +33,11 @@ UDAS 不应先分配一段 CMD 数值，再把设备能力塞入编号区间。�
 
 ### Property
 
-必须定义标识、数据类型、单位、读取/写入/订阅权限、取值范围、默认值、更新触发条件、缓存有效性和版本行为。
+必须定义 `value_schema`、单位/量纲、逻辑范围、线上编码、精度/分辨率、默认值语义、readable/writable/observable、更新模式、缓存有效期、状态版本和写入语义（state/configuration/setpoint）。
 
 ### Operation
 
-必须定义标识、输入 Schema、结果 Schema、前置条件、执行状态、超时、取消语义、幂等性及错误码。
+必须定义 `input_schema`、`result_schema`、可选 `progress_schema`、执行模式（同步/异步）、前置条件、影响资源/副作用、幂等性、request_token 规则、最大并发、速率限制、超时、取消能力、结果保留期、安全授权和错误码。非幂等操作必须定义重复请求去重策略。
 
 ### Event
 
