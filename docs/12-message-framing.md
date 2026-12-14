@@ -110,7 +110,7 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 
 ## 12.6 资源值与嵌套 Schema 编码
 
-ARGUMENTS、RESULT 和 EVENT_PAYLOAD 的 Value 均为嵌套 TLV 序列，其成员编码遵循第 20 章的 Schema-to-Wire Mapping。嵌套成员 Field ID 由对应资源 Schema 定义并限定在该 Schema 对象内，不属于顶层全局 Field ID 注册表；标量根值使用该 Schema 上下文保留的本地 Field ID=1。对象成员使用 `x-udas-field-id`，数组按单一字段的数组编码规则传输。未知非关键成员可跳过，未知关键成员必须拒绝；重复成员默认拒绝。
+ARGUMENTS、RESULT 和 EVENT_PAYLOAD 的 Value 均为嵌套 TLV 序列，其成员编码遵循第 20 章的 Schema-to-Wire Mapping。嵌套成员 Field ID 由对应资源 Schema 定义并限定在该 Schema 对象内，不属于顶层全局 Field ID 注册表；标量根值使用该 Schema 上下文保留的本地 Field ID=1。对象成员使用 `x-udas-member-id`，数组按单一字段的数组编码规则传输。未知非关键成员可跳过，未知关键成员必须拒绝；重复成员默认拒绝。
 
 顶层 Field ID 只负责识别通用消息结构，嵌套成员 ID 只负责解释当前资源 Schema 的值。解析器必须先根据 Transaction ID/RESOURCE_ID 找到资源 Schema，再解释嵌套 TLV，不得脱离 Schema 将嵌套 Field ID 当作全局协议字段。
 
