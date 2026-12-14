@@ -15,7 +15,7 @@ describe("UDAS message decoder — shared C parity vectors", () => {
     if (vector.valid && result.ok) {
       expect(result.message.messageType).toBe(vector.message_type);
       expect(result.message.transactionId).toBe(vector.transaction_id);
-      if ("field_count" in vector) {
+      if (vector.field_count !== undefined) {
         expect(result.message.fields).toHaveLength(vector.field_count);
       }
     } else if (!vector.valid && !result.ok) {
