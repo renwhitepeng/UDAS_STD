@@ -215,7 +215,7 @@ class BleGattTransportAdapter(TransportAdapter):
                 raise TransportError("BLE GATT transport is not READY")
             if len(message) > self._device_max_message or len(message) > self.max_logical_message:
                 raise TransportError("logical message exceeds negotiated/configured device limit")
-            if self._tx_transfer_id >= 0xFFFE:
+            if self._tx_transfer_id >= 0xFFFF:
                 raise TransportError("BLE Transfer ID exhausted; reconnect before next message")
             self._tx_transfer_id += 1
             transfer_id = self._tx_transfer_id
