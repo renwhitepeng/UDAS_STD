@@ -56,6 +56,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [UDAS Studio 低保真线框与交互规范（提案）](docs/29-udas-studio-wireframes.md)
 - [UDAS Studio 页面交互契约（提案）](docs/30-udas-studio-interaction-contract.md)
 - [UDAS Studio MVP 实施记录与验收边界](docs/40-udas-studio-mvp-implementation.md)
+- [UDAS Studio Protocol Inspector 解码器里程碑](docs/41-udas-studio-protocol-inspector.md)
 - [UDAS Studio 桌面应用工程](studio/README.md)
 - [UDAS Integration Package 规范（提案）](docs/31-udas-integration-package-specification.md)
 - [DeviceRuntime、TransportAdapter 与多设备接入管理](docs/32-udas-device-runtime-and-transport-adapter.md)
@@ -89,7 +90,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 
 ## UDAS Studio 开发状态
 
-UDAS Studio 已启动独立桌面应用工程（Tauri 2 + React + TypeScript），当前为离线 MVP 骨架：包含工作区导航、HEX 输入校验、字节/ASCII 视图和本地活动日志。BLE 传输、官方协议 Codec、设备资源交互、测试执行与报告尚未接入。请以 [Studio 实施记录](docs/40-udas-studio-mvp-implementation.md) 为准，不将界面骨架视为完整调试客户端。
+UDAS Studio 已启动独立桌面应用工程（Tauri 2 + React + TypeScript）。当前离线 Inspector 已支持 HEX 输入、字节/ASCII 视图、UDAS v1 固定消息头/TLV 结构检查、Protocol Tree 和本地活动日志。Studio TypeScript 解码器按 C 参考 Codec 当前规则实现，但尚未通过 Rust FFI/WASM 直接复用 C 二进制实现；跨语言黄金向量对照仍需补齐。BLE 真实设备 I/O、设备资源交互、测试执行与报告尚未接入。请以 [Studio 实施记录](docs/40-udas-studio-mvp-implementation.md) 和 [Protocol Inspector 解码器里程碑](docs/41-udas-studio-protocol-inspector.md) 为准，不将离线解析器视为完整调试客户端。
 
 ## 规范成熟度
 
