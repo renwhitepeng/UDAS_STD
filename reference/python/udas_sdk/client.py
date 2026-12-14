@@ -135,6 +135,10 @@ class ResourceClient:
                 if 5 in message.fields else None
             )
             state_version = message.fields.get(15)
+            if resource.get("state_versioned", False) and state_version is None:
+                raise ProtocolError("state_versioned Property response requires STATE_VERSION")
+            if not resource.get("state_versioned", False) and state_version is not None:
+                raise ProtocolError("STATE_VERSION is not valid for a non-versioned Property")
             return ResourceResponse(transaction_id, status, result=result,
                                     state_version=struct.unpack("<I", state_version.value)[0] if state_version else None)
 
@@ -143,6 +147,8 @@ class ResourceClient:
                 raise ProtocolError("Operation response action must be invoke")
             execution = resource["execution"]
             instance = message.fields.get(10)
+            if 15 in message.fields:
+                raise ProtocolError("STATE_VERSION is only defined for state_versioned Property resources")
             if instance is not None and execution != "asynchronous":
                 raise ProtocolError("synchronous Operation must not return OPERATION_INSTANCE_ID")
             if status == ResultStatus.COMPLETED:
