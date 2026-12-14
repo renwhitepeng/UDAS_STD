@@ -313,10 +313,10 @@ The conformance suite MUST cover:
 - valid and invalid frame headers;
 - TLV boundaries, unknown critical/non-critical fields and duplicate fields;
 - Transaction ID allocation and response correlation;
-- session establishment and reconnect;
+- Protocol Info compatibility and reconnect; optional session handshake only for Profiles that require it;
 - capability/model parsing and schema validation;
 - value type, range, unit, precision and encoding boundaries;
-- Operation lifecycle, timeout, retry and idempotency;
+- baseline synchronous Operation behavior and declared asynchronous Operation behavior; REQUEST_TOKEN/idempotency tests only where required by the resource;
 - baseline best-effort Event delivery, plus sequencing/replay tests only for implementations declaring those optional profiles;
 - authorization failures;
 - fragmentation, malformed fragments and resource exhaustion boundaries;
@@ -341,20 +341,20 @@ A production implementation:
 
 ## 18. Open issues before final 1.0 publication
 
-This document is an integrated public review draft, not a declaration that all repository proposals are frozen. The following items require resolution and evidence before a final 1.0 release:
+This document is an integrated public review draft, not a declaration that all repository proposals are frozen. The Base Profile architecture and reference path are now defined; the following items require final review, allocation or external evidence before a final 1.0 release:
 
-1. Allocate and publish the official 128-bit Service and Characteristic UUIDs.
-2. Freeze the message header, Message Type values, Flags and CONTROL correlation semantics.
-3. Freeze TLV Field ID allocation, criticality behavior and registry governance.
-4. Align Operation response status values and state transitions across framing, resource and error chapters.
-5. Define Event sequence width, epoch/scope, wraparound, acknowledgement, replay and retention precisely.
-6. Freeze BLE fragmentation parameters and maximum logical message/resource limits using MCU, Android and iOS measurements.
-7. Define Protocol Info's exact byte layout and version negotiation behavior.
-8. Complete the security-level mapping and authorization test vectors.
-9. Complete a cross-implementation interoperability test report.
-10. Publish normative machine-readable schemas and golden vectors for every frozen wire structure.
+1. Allocate and publish the official 128-bit Service and Characteristic UUIDs through an authorized project/organization process.
+2. Complete public review and freeze the 12-octet header, Message Type values, TLV Field ID allocation, criticality rules and registry governance. The current wire proposal is defined in the framing and registry chapters.
+3. Confirm the optional CONTROL opcode schemas and per-opcode correlation rules for any Profile that elects to use them. The Base Profile does not require a business CONTROL opcode or a session handshake.
+4. Complete a final cross-document review of Operation result statuses and asynchronous lifecycle behavior. The Base Profile requires no universal progress, cancellation or status-polling state machine.
+5. Validate optional SEQUENCED/REPLAYABLE Event behavior, including sequence scope, epoch/reset and retention, with independent implementations. BEST_EFFORT remains the baseline and does not require ACK/replay.
+6. Freeze the proposed 4096-octet logical-message capability, 5000 ms initial reassembly timeout and related buffer limits only after MCU, Android and iOS measurements.
+7. Validate the 8-octet Protocol Info v1 record on real GATT implementations and finalize future version/profile evolution policy.
+8. Complete security-level mapping, application authorization policy and authorization test vectors.
+9. Complete a cross-implementation interoperability report using independent Controller and Device implementations.
+10. Publish and validate the complete machine-readable schemas and golden vectors for every wire structure included in the frozen Base Profile; run shared value vectors against a second independent schema-aware implementation.
 
-Until these items are resolved, implementers MUST treat any explicitly marked Proposal field or parameter as provisional and MUST NOT claim final UDAS Core Protocol 1.0 certification.
+Until these items are resolved, implementers MUST treat explicitly marked Proposal fields and parameters as provisional and MUST NOT claim final UDAS Core Protocol 1.0 certification.
 
 ## 19. Relationship to UDAS-VES
 
@@ -375,13 +375,12 @@ The division is:
 
 If a manufacturer extension conflicts with a core protocol requirement, the core protocol requirement takes precedence. A business extension MUST NOT require a Controller to violate the core protocol.
 
-## 20. Change history
-
-- **1.0.0-draft.1:** Initial consolidated public review draft. Establishes the UDAS technical protocol boundary and consolidates the existing architecture, BLE profile, framing, resource model, value semantics, security, fragmentation and conformance proposals. Does not freeze unresolved proposal parameters.
-
-
-## Architecture decision — generic access and minimum profile
+## 21. Architecture decision — generic access and minimum profile
 
 The binding design direction for cross-category device integration is documented in [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md). UDAS Core standardizes reusable transport, framing, data types, model structures and generic resource interactions. Product-specific business semantics remain in UDAS-VES. A small number of optional cross-category conventions, currently including logical Power, may be defined without requiring every device to implement them.
 
 The minimum integration path is connection/profile validation, model discovery, generic Property/Operation/Event interaction and common error handling. Advanced reliability, pagination, replay, flow control and asynchronous-operation recovery are optional and must not be silently treated as baseline requirements. Existing proposal sections must be interpreted consistently with this decision; where wording conflicts, the decision document governs the intended architecture pending coordinated normative revision and wire-level validation.
+
+## 22. Change history
+
+- **1.0.0-draft.1:** Initial consolidated public review draft. Establishes the UDAS technical protocol boundary and consolidates the existing architecture, BLE profile, framing, resource model, value semantics, security, fragmentation and conformance proposals. Does not freeze unresolved proposal parameters.
