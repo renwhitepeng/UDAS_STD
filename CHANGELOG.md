@@ -1,5 +1,14 @@
 ## Unreleased
 
+### UDAS Studio Windows BLE Discovery MVP
+
+- 新增 Windows 专用 btleplug BLE 扫描适配器，枚举系统 BLE Adapter，执行限时扫描并读取系统发现的广播设备属性。
+- Devices 页面新增真实扫描入口、扫描中/错误状态、设备名称、地址、RSSI、TX Power 和广播 Service UUID 展示。
+- 扫描结果明确标记为 DISCOVERED；不表示设备已连接、GATT 已发现或 UDAS 握手成功。
+- 新增 Windows GitHub Actions job 编译并测试 Tauri Native Host，以覆盖 Windows 专属 BLE 代码。
+- 当前只选择系统枚举的第一个 BLE Adapter；尚未实现适配器选择、设备连接、GATT 服务/特征发现、Notify、Read、Write、权限引导或真机互操作测试。
+
+
 ### UDAS Studio 原生 SQLite 会话持久化
 
 - Tauri Rust Host 新增 SQLite 会话存储命令，使用应用数据目录中的 udas-studio.sqlite3，启用 WAL，并创建版本化会话表。
