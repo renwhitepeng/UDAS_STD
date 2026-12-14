@@ -12,6 +12,7 @@ on:
   pull_request:
     paths:
       - 'reference/c/**'
+      - 'docs/**'
       - 'schemas/**'
       - 'examples/**'
       - 'tests/**'
