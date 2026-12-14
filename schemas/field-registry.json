@@ -386,6 +386,37 @@
     "All assignments are proposals and are not frozen.",
     "CONTROL_OPCODE is the U16 value of Field ID 0x0001; it is not the Field ID itself.",
     "Product business functions are represented by manufacturer-defined Property, Operation and Event resources, not by CONTROL_OPCODE values.",
-    "Complete payload layouts and transaction correlation rules for several control operations remain open; see docs/17-field-and-control-registry.md."
-  ]
+    "Complete payload layouts and transaction correlation rules for several control operations remain open; see docs/17-field-and-control-registry.md.",
+    "Minimum-profile disposition and optional core Power convention are described in docs/24-generic-access-architecture-decision.md."
+  ],
+  "minimum_profile_disposition": {
+    "baseline_control_opcodes": [
+      "SESSION_HELLO",
+      "SESSION_ACCEPT",
+      "SESSION_REJECT"
+    ],
+    "handshake": "optional only when Protocol Info is insufficient to establish compatibility",
+    "model_discovery": "generic REQUEST/RESPONSE to the well-known model Property; CAPABILITY_READ/CAPABILITY_DATA are not baseline",
+    "optional_extensions": [
+      "EVENT_ACK",
+      "EVENT_REPLAY",
+      "OPERATION_STATUS",
+      "FLOW_CONTROL",
+      "SESSION_CLOSE"
+    ],
+    "advanced_fields": {
+      "REQUEST_TOKEN": "only for declared cross-retry deduplication",
+      "OPERATION_INSTANCE_ID": "only for asynchronous operations",
+      "EVENT_EPOCH": "only for sequenced/replayable events",
+      "EVENT_SEQUENCE": "only for sequenced/replayable events"
+    },
+    "note": "Existing opcode numbers remain unfrozen proposals; this metadata describes minimum-profile disposition, not final allocation or mandatory implementation."
+  },
+  "core_resource_conventions": {
+    "power_capability_id": "org.udas.core.power",
+    "power_resource_id": "org.udas.core.power.state",
+    "power_value": "Boolean encoded as U8: 0=false, 1=true",
+    "required": false,
+    "interaction": "generic Property Read/Write"
+  }
 }
