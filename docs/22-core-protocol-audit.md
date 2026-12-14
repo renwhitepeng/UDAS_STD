@@ -235,12 +235,12 @@ This checkpoint records a repository-wide review of the current minimum-profile 
 1. Validate the Protocol Info v1 8-octet record on real GATT Read implementations and verify Android/iOS parsing parity.
 2. Validate the 4000-octet model document and 4096-octet logical-message limits against representative MCU memory, ATT_MTU and mobile BLE stacks; revise only from measured evidence.
 3. Complete schema-aware SDK parsing for object members, arrays, nested TLV, required fields and unknown Critical/non-critical members. The C reference codec intentionally remains a structural framing decoder.
-4. Finish the BLE fragmentation receiver contract with measured timeout, per-connection/global buffer limits, concurrency and low-MTU behavior. The wire header exists, but resource budgets remain provisional.
+4. Measure the BLE fragmentation receiver's provisional timeout and buffer budget on representative MCU/Android/iOS stacks, and validate low-MTU behavior. The bounded C receiver and vectors now exist; platform transport behavior remains unverified.
 5. Add independent Controller/Device implementations and cross-vendor tests; no document-only or CI-only result substitutes for real hardware interoperability.
 
 ### 10.4 Verification boundary
 
-The changes in this checkpoint define a much more complete minimum-profile contract, but they are not proof of cross-vendor hardware interoperability. Automated tests now cover BEST_EFFORT Event without sequence metadata, optional advanced Operation metadata, schema-local member IDs, bounded arrays, generic message layouts, the failed-response envelope, EVENT_PAYLOAD and Protocol Info v1. The C reference codec covers structural messages and Protocol Info decoding; it does not yet parse resource values against a loaded device model. Android/iOS and physical-device interoperability remain unverified until independently executed and recorded.
+The changes in this checkpoint define a much more complete minimum-profile contract, but they are not proof of cross-vendor hardware interoperability. Automated tests now cover BEST_EFFORT Event without sequence metadata, optional advanced Operation metadata, schema-local member IDs, bounded arrays, generic message layouts, the failed-response envelope, EVENT_PAYLOAD and Protocol Info v1. The C reference implementation covers structural messages, Protocol Info decoding and bounded BLE fragment reassembly; it does not yet parse resource values against a loaded device model. Android/iOS and physical-device interoperability remain unverified until independently executed and recorded.
 
 ### 10.5 Minimum-profile implementation checkpoint
 
@@ -249,4 +249,5 @@ The changes in this checkpoint define a much more complete minimum-profile contr
 - The baseline Operation contract is synchronous/asynchronous execution, input/result Schema, idempotency and timeout. Cross-retry Token, instance tracking, cancellation and retained status are conditional.
 - Device-model discovery is one generic Property Read of org.udas.core.device_model, with UTF8_JSON as the current wire proposal. The bootstrap Property is profile-reserved and is not repeated inside the model it returns.
 - Schema-local member identifiers use x-udas-member-id and are scoped to the parent object Schema; they are not global Field IDs and do not require central allocation.
+- Fragment reassembly uses caller-owned buffers, one active transfer per direction, a coverage bitmap, monotonic non-reused Transfer IDs and timeout cleanup; no dynamic allocation or mandatory ACK/replay was introduced.
 
