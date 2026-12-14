@@ -380,8 +380,9 @@ class ReferenceParityTest {
     @Test
     fun kotlinVersionedPropertyUsesAtomicHandlerSnapshotAndExpectedVersion() {
         val modelSchema = readJson("schemas/device-model.schema.json")
-        val document = mapper.readTree(mapper.writeValueAsString(readJson("examples/device-model-sensor.json")))
-        val resourceId = "org.udas.property.temperature"
+        val packageDoc = readJson("examples/vendor-extension-climate.json")
+        val document = mapper.readTree(mapper.writeValueAsString(packageDoc["device_model"]))
+        val resourceId = "com.acme.climate_control.target_temperature"
         val resourceNode = document.path("resources").first { it.path("resource_id").asText() == resourceId }
         (resourceNode as com.fasterxml.jackson.databind.node.ObjectNode).put("state_versioned", true)
         val model = DeviceModel.fromJson(mapper.writeValueAsString(document), modelSchema)
@@ -398,7 +399,7 @@ class ReferenceParityTest {
                     PropertyWriteResult(value, version)
                 }
             )),
-            securityContextProvider = { SecurityContext(linkEncrypted = true) }
+            securityContextProvider = { SecurityContext(linkEncrypted = true, principalId = "test-principal") }
         )
         val client = ResourceClient(model)
         val readFrame = client.buildPropertyRead(resourceId, 81)
