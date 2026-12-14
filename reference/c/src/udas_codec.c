@@ -239,8 +239,8 @@ udas_status_t udas_reassembly_feed(udas_reassembly_t *ctx, const uint8_t *fragme
         ctx->sequence_initialized = 1u;
         ctx->expected_transfer_id = transfer_id == 0xFFFFu ? 0u : (uint16_t)(transfer_id + 1u);
     } else if (transfer_id != ctx->active_transfer_id) {
-        /* A new sequential transfer supersedes an incomplete one; stale/jumped IDs are rejected. */
-        if (ctx->sequence_initialized == 0u || ctx->expected_transfer_id == 0u || transfer_id != ctx->expected_transfer_id)
+        /* A newer transfer supersedes an incomplete one; stale or decreasing IDs are rejected. */
+        if (ctx->sequence_initialized == 0u || ctx->expected_transfer_id == 0u || transfer_id < ctx->expected_transfer_id)
             return UDAS_ERR_FRAGMENT;
         reassembly_clear_active(ctx);
         ctx->active = 1u;
