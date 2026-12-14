@@ -29,7 +29,14 @@
 - 新增第 17 章及机器可读注册表，提出标准 TLV Field ID、Resource Kind、Result Status 和 Session/Capability/Event 控制操作编号。
 - 明确 TLV Critical 位与 Field ID 的线上编码关系，并建立标准/厂商扩展编号空间提案。
 
-### 会话与一致性测试\n\n- 新增第 15 章会话生命周期，定义握手、状态机、事务、请求去重、事件恢复及断连重连行为。\n- 新增第 16 章一致性测试计划，覆盖帧、会话、BLE、分片、安全和性能测试。\n- 增加 GitHub Actions，自动编译 C 参考解析器、运行 C 测试、校验 Python golden vectors 并校验 JSON 工件。\n- C 解码器增强为校验完整 TLV 边界，并测试 Critical 位、畸形 TLV、非法事务号和截断消息。\n\n### 设备模型、错误体系与参考实现
+### 会话与一致性测试
+
+- 新增第 15 章会话生命周期，定义握手、状态机、事务、请求去重、事件恢复及断连重连行为。
+- 新增第 16 章一致性测试计划，覆盖帧、会话、BLE、分片、安全和性能测试。
+- 增加 GitHub Actions，自动编译 C 参考解析器、运行 C 测试、校验 Python golden vectors、执行设备模型 JSON Schema 验证。
+- C 解码器增强为校验完整 TLV 边界，并测试 Critical 位、畸形 TLV、非法事务号和截断消息。
+
+### 设备模型、错误体系与参考实现
 
 - 新增第 13 章设备资源模型，定义 Property、Operation、Event、Capability、请求去重和事件序号语义。
 - 新增第 14 章错误注册表，建立通用、帧、会话、资源、安全和设备错误域。
