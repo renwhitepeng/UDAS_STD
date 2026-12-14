@@ -64,7 +64,7 @@ class DeviceDescriptor:
             data["capabilities"] = tuple(data["capabilities"])
         return cls(**data)
 
-    def compatibility_facts(self, sdk_version):
+    def compatibility_facts(self, sdk_version, sdk_capabilities=None):
         return {
             "sdk_version": sdk_version,
             "profile_id": self.profile_id,
@@ -73,7 +73,7 @@ class DeviceDescriptor:
             "platform": self.platform,
             "transport": self.transport,
             "firmware_version": self.firmware_version,
-            "capabilities": list(self.capabilities) if self.capabilities is not None else None,
+            "capabilities": list(sdk_capabilities) if sdk_capabilities is not None else None,
         }
 
 
@@ -117,9 +117,10 @@ class PackageResolver:
     are treated as ambiguous rather than guessed.
     """
 
-    def __init__(self, registry, *, sdk_version):
+    def __init__(self, registry, *, sdk_version, sdk_capabilities=None):
         self.registry = registry
         self.sdk_version = sdk_version
+        self.sdk_capabilities = tuple(sdk_capabilities) if sdk_capabilities is not None else None
 
     def resolve(self, descriptor: DeviceDescriptor):
         descriptor = DeviceDescriptor.from_mapping(descriptor)
@@ -154,7 +155,7 @@ class PackageResolver:
 
         if active not in matches:
             raise ProtocolError("active UIP version does not declare this device model")
-        result = evaluate_package_compatibility(active, descriptor.compatibility_facts(self.sdk_version))
+        result = evaluate_package_compatibility(active, descriptor.compatibility_facts(self.sdk_version, self.sdk_capabilities))
         if result["status"] != "COMPATIBLE":
             raise ProtocolError(
                 f"active UIP package is not compatible ({result['status']}): {result['checks']}"
@@ -174,13 +175,14 @@ class RuntimeManager:
         sdk_version,
         runtime_factory=DeviceRuntime,
         trace=None,
+        sdk_capabilities=None,
     ):
         if not callable(transport_factory) or not callable(runtime_factory):
             raise ProtocolError("transport_factory and runtime_factory must be callable")
         if not isinstance(sdk_version, str) or not sdk_version:
             raise ProtocolError("sdk_version must be a non-empty string")
         self.registry = registry
-        self.resolver = PackageResolver(registry, sdk_version=sdk_version)
+        self.resolver = PackageResolver(registry, sdk_version=sdk_version, sdk_capabilities=sdk_capabilities)
         self.transport_factory = transport_factory
         self.runtime_factory = runtime_factory
         self.model_schema = model_schema
