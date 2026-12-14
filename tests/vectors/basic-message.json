@@ -121,6 +121,11 @@
       "name": "reserved_top_level_field_id_7fff",
       "valid": false,
       "wire_hex": "0101000c0400010000000000ff7f0000"
+    },
+    {
+      "name": "handshake_control_nonzero_transaction_id",
+      "valid": false,
+      "wire_hex": "0104000c0600010000000000018002000100"
     }
   ]
 }
