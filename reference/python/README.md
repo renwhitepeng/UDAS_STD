@@ -293,7 +293,7 @@ The platform scanner and transport factory remain host responsibilities. Native 
 The SDK exports `fragment_message` and `FragmentReassembler` for the 7-octet BLE fragment format. The sender derives the payload size from negotiated ATT MTU; the receiver is bounded, per-direction, timeout-aware and connection-scoped. Create one receiver per connection/direction and call `reset()` on disconnect. See `docs/33-udas-ble-fragmentation-python-reference.md`. This is not a native BLE GATT adapter and does not claim hardware interoperability.
 
 
-### Python BLE GATT Transport reference
+### Asynchronous native transport contract\n\nThe SDK also exports `AsyncTransportAdapter` and `AsyncTransportError` for event-driven native APIs. This interface does not make the synchronous `DeviceRuntime` asynchronous; native adapters must not block OS/UI callback threads. See `docs/35-udas-async-transport-contract.md`.\n\n### Python BLE GATT Transport reference
 
 The SDK exports `BleGattProfile` and `BleGattTransportAdapter`. The adapter composes a host-provided synchronous native GATT backend with Protocol Info validation, actual ATT MTU handling, Notify subscription, Control Point Write Request fragmentation and Data notification reassembly. It delivers only complete logical UDAS messages to `DeviceRuntime`.
 
