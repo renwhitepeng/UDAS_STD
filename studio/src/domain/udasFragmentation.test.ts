@@ -6,7 +6,7 @@ import {
 } from "./udasFragmentation";
 
 function bytes(hex: string): number[] {
-  return hex.trim().split(/\\s+/).map((value) => Number.parseInt(value, 16));
+  return hex.trim().split(/\s+/).map((value) => Number.parseInt(value, 16));
 }
 
 function compactBytes(hex: string): number[] {
