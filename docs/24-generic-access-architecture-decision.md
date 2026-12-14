@@ -116,6 +116,17 @@ CONTROL 只承载无法用通用资源模型表达的协议自身生命周期行
 
 可选能力必须有明确启用声明、边界、未实现时的行为和对应测试。未声明即视为不支持；控制端不得假定设备实现了可选机制。
 
+### 6.1 Model defaults for advanced lifecycle metadata
+
+The machine-readable Device Model Schema MUST NOT force every resource to carry advanced reliability metadata:
+
+- Omitted `request_token_required` means cross-retry deduplication is not required.
+- Omitted `cancellable` means the Operation is not cancellable.
+- BEST_EFFORT Events do not carry a sequence scope; SEQUENCED and REPLAYABLE Events declare one.
+- Operation Instance IDs are only relevant to asynchronous Operations that expose an ongoing lifecycle.
+
+These defaults are part of the minimum-model goal: ordinary devices should not need to declare or implement mechanisms they do not use.
+
 ## 7. SDK 的复用目标
 
 通用 SDK 应提供稳定的通用职责，而不要求特定包拆分：
@@ -141,7 +152,18 @@ SDK 不应内置按摩眼仪、按摩椅、护颈、云肩等产品型号分支�
 
 验收重点不是承诺零代码，而是检查是否出现可避免的设备型号专用解析分支、重复资源交互代码或专用业务命令。
 
-## 9. 设计审查门槛
+## 9. 当前参考实现
+
+当前仓库已包含可执行的通用参考实现：
+
+- C：12-octet 消息头/TLV 结构解码、Protocol Info v1 解析、调用方提供缓冲区的 BLE 分片重组。
+- Python：Protocol Info 解析、Device Model JSON/Schema 加载、Capability/Resource 索引、Schema 驱动的标量/对象/数组/嵌套 TLV 编解码、通用 Property/Operation/Event Resource Client。
+- Device Model bootstrap：Python SDK 可从普通 Property Read 的 RESPONSE RESULT 中解析 UTF8_JSON 设备模型，并执行 4000-octet 文档与 4096-octet 逻辑消息上限检查。
+- 自动化验证已使用传感器模型和空调厂商扩展模型通过同一 Resource Client；不包含品类专用解析分支。
+
+上述参考实现不包含 Android/iOS BLE API 适配，也不等于独立厂商硬件互操作完成。平台适配器应负责 GATT 连接、Protocol Info 读取、ATT MTU、Write/Notify/Indicate 和把完整逻辑消息交给通用 SDK。
+
+## 10. 设计审查门槛
 
 每个拟新增的核心字段、命令、状态、资源或机制必须回答：
 
@@ -153,31 +175,19 @@ SDK 不应内置按摩眼仪、按摩椅、护颈、云肩等产品型号分支�
 
 不能证明普遍必要性的设计，不进入基础核心标准。
 
-## 10. 实施状态与冻结边界
+## 11. 实施状态与冻结边界
 
 本决策确定架构方向和基础/可选分类，但不宣称以下项目已经冻结或完成硬件互操作：
 
 - BLE Service/Characteristic UUID 的正式分配；
 - Protocol Info v1 的 8-octet 字节布局已形成提案；仍需 C/Android/iOS 解析一致性和真实 GATT Read 验证；
 - UTF8_JSON 设备模型 Property 的 4000/4096 octets 工程上限仍需 MCU/Android/iOS 实测；
-- 所有消息的完整必需字段与错误响应 Schema；
+- Python 参考 SDK 的跨语言字节级一致性，以及 C/Android/iOS 平台集成验证；
 - 分片参数的目标 MCU/手机实测；
 - 两种独立控制端和设备端的真实互操作验证。
 
 任何线缆格式更改必须同步规范、注册表、Schema、参考实现、Golden Vectors 和 CI。CI 通过只证明自动化检查通过，不等于真实设备互操作完成。
 
-## 11. 变更记录
+## 12. 变更记录
 
 - 0.1.0-draft.1：确立以减少重复接入开发为目标的核心/扩展边界、可选 Power 语义、最小互操作路径、CONTROL 最小化和高级机制可选化。
-
-
-### 6.1 Model defaults for advanced lifecycle metadata
-
-The machine-readable Device Model Schema MUST NOT force every resource to carry advanced reliability metadata:
-
-- Omitted `request_token_required` means cross-retry deduplication is not required.
-- Omitted `cancellable` means the Operation is not cancellable.
-- BEST_EFFORT Events do not carry a sequence scope; SEQUENCED and REPLAYABLE Events declare one.
-- Operation Instance IDs are only relevant to asynchronous Operations that expose an ongoing lifecycle.
-
-These defaults are part of the minimum-model goal: ordinary devices should not need to declare or implement mechanisms they do not use.
