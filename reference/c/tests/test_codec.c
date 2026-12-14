@@ -135,6 +135,7 @@ int main(void) {
     assert(udas_reassembly_feed(&reassembly, fragment_capacity_exceeded, sizeof(fragment_capacity_exceeded), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
     assert(udas_reassembly_feed(&reassembly, fragment_wrong_end, sizeof(fragment_wrong_end), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
     assert(udas_reassembly_feed(&reassembly, fragment_no_data, sizeof(fragment_no_data), 600u, &fragment_complete) == UDAS_ERR_FRAGMENT);
+    assert(udas_reassembly_feed(&reassembly, fragment_start_1, sizeof(fragment_start_1), 605u, &fragment_complete) == UDAS_OK);
     assert(udas_reassembly_feed(&reassembly, fragment_jump_id, sizeof(fragment_jump_id), 600u, &fragment_complete) == UDAS_OK && fragment_complete == 0);
     assert(udas_reassembly_feed(&reassembly, fragment_end_3, sizeof(fragment_end_3), 610u, &fragment_complete) == UDAS_OK && fragment_complete == 1);
     assert(udas_reassembly_feed(&reassembly, fragment_start_1, sizeof(fragment_start_1), 620u, &fragment_complete) == UDAS_ERR_FRAGMENT);
