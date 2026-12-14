@@ -42,4 +42,4 @@ CI tests validate Swift source behavior on macOS; they do not establish real iOS
 
 CoreBluetooth does not expose negotiated ATT MTU. Use `maximumWriteValueLengthWithResponse` as the write payload limit; do not treat it as an ATT MTU. UDAS fragmentation/reassembly and Protocol Info validation remain the responsibility of the Swift protocol/session layer.
 
-The transport does not scan, request permissions, reconnect automatically, infer security facts or establish Bonding. See [UDAS Native iOS CoreBluetooth GATT Adapter](../../docs/38-udas-native-ios-corebluetooth-gatt-adapter.md). Real-device interoperability is not yet verified.
+The transport exposes callback and Swift Concurrency (`async throws`) APIs over one serialized implementation. Task cancellation does not yet cancel an in-flight CoreBluetooth procedure; explicitly disconnect to terminate it. The transport does not scan, request permissions, reconnect automatically, infer security facts or establish Bonding. See [UDAS Native iOS CoreBluetooth GATT Adapter](../../docs/38-udas-native-ios-corebluetooth-gatt-adapter.md). Real-device interoperability is not yet verified.
