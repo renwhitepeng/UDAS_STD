@@ -1,6 +1,6 @@
 # UDAS Core Protocol Audit
 
-> Version: 0.4.0-draft.2  
+> Version: 0.4.0-draft.3  
 > Status: Active engineering audit — not a protocol freeze  
 > Last reviewed: 2026-12-14
 
@@ -202,3 +202,21 @@ The final cross-reference pass aligned the integrated core overview, architectur
 - The data-type chapter's literal newline escapes were corrected, and the conformance plan scopes optional token/replay tests to resources that declare those features.
 
 GitHub Actions Run #406 is the current code/spec validation baseline and passed all 44 Python SDK tests plus C smoke, schema, VES, vector, registry and JSON checks. The audit remains open for real BLE hardware validation, independent Android/iOS implementations, official UUID allocation and measured size/timeout limits.
+
+
+## 12. CONTROL opcode scope reduction — 2026-12-14
+
+A further cross-document review found that the machine-readable registry still listed seven advanced CONTROL operations that the minimum architecture had already made unnecessary or optional. Their presence as numbered proposals could be mistaken for an implementation roadmap and encourage product-specific control paths.
+
+Disposition:
+
+- Retain only SESSION_HELLO / SESSION_ACCEPT / SESSION_REJECT as optional handshake candidates. The Base Profile still requires no CONTROL opcode.
+- Withdraw CAPABILITY_READ / CAPABILITY_DATA; model discovery is the generic read of `org.udas.core.device_model`.
+- Withdraw EVENT_ACK / EVENT_REPLAY; BEST_EFFORT is the baseline, and reliability extensions must be separately specified before allocating control messages.
+- Withdraw OPERATION_STATUS; operation recovery, if needed, is expressed by a declared resource or a separately specified extension.
+- Withdraw FLOW_CONTROL; no independent control-plane flow-control mechanism is required by the Base Profile.
+- Withdraw SESSION_CLOSE; disconnect or bounded inactivity timeout terminates the baseline session.
+- The former candidate values 0x0004–0x000A are unassigned, not reserved for those former meanings. Future allocation requires a demonstrated cross-vendor use case and a complete wire definition.
+- Scope CONTROL fields 0x0010–0x0016 to a future explicit-handshake Profile and 0x0017 to a future Event ACK extension. They are not Base Profile fields.
+
+The JSON registry, human-readable registry, registry validator and CHANGELOG now reflect this reduced allocation. This closes the unnecessary CONTROL-catalogue finding for the minimum Profile; it does not freeze the optional handshake format.
