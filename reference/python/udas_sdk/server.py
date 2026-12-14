@@ -50,6 +50,13 @@ class ResourceServer:
         self.max_logical_message = max_logical_message
 
     @staticmethod
+    def _pack_unsigned(value, bits, label):
+        maximum = (1 << bits) - 1
+        if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= maximum:
+            raise ProtocolError(f"{label} must fit U{bits}")
+        return struct.pack("<I" if bits == 32 else "<Q", value)
+
+    @staticmethod
     def _error_response(transaction_id, resource_id, error):
         fields = [
             TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
@@ -81,7 +88,7 @@ class ResourceServer:
         if len(frame) > self.max_logical_message:
             return self._error_response(transaction_id, resource_id, ResourceError(0x01, 0x0106, "MESSAGE_TOO_LARGE"))
         if resource_id == BOOTSTRAP_RESOURCE_ID:
-            if kind != ResourceKind.PROPERTY or 4 in message.fields or 15 in message.fields:
+            if kind != ResourceKind.PROPERTY or 4 in message.fields or 15 in message.fields or 9 in message.fields:
                 return self._error_response(transaction_id, resource_id, ResourceError(0x03, 0x0303, "invalid bootstrap Property request"))
             try:
                 document_bytes = json.dumps(
@@ -151,7 +158,7 @@ class ResourceServer:
                 if result_value is not None:
                     fields.append(TLVField(FieldID.RESULT, encode_value(resource["value_schema"], result_value)))
                 if state_version is not None:
-                    fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", state_version)))
+                    fields.append(TLVField(FieldID.STATE_VERSION, self._pack_unsigned(state_version, 32, "STATE_VERSION")))
                 return self._success_response(message.transaction_id, resource_id, fields)
 
             if not resource.get("readable", False) or binding.read is None:
@@ -165,8 +172,8 @@ class ResourceServer:
             if state_versioned:
                 if binding.get_state_version is None:
                     raise ResourceError(0x05, 0x0501, "state version unavailable")
-                fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", binding.get_state_version())))
-            return encode_message(MessageType.RESPONSE, message.transaction_id, fields)
+                fields.append(TLVField(FieldID.STATE_VERSION, self._pack_unsigned(binding.get_state_version(), 32, "STATE_VERSION")))
+            return self._success_response(message.transaction_id, resource_id, fields)
         except ResourceError as error:
             return self._error_response(message.transaction_id, resource_id, error)
         except ProtocolError as error:
@@ -221,13 +228,13 @@ class ResourceServer:
         if event_id is not None:
             fields.append(TLVField(FieldID.EVENT_ID, event_id.encode("utf-8")))
         if epoch is not None:
-            fields.append(TLVField(FieldID.EVENT_EPOCH, struct.pack("<I", epoch)))
+            fields.append(TLVField(FieldID.EVENT_EPOCH, self._pack_unsigned(epoch, 32, "EVENT_EPOCH")))
         if sequence is not None:
-            fields.append(TLVField(FieldID.EVENT_SEQUENCE, struct.pack("<I", sequence)))
+            fields.append(TLVField(FieldID.EVENT_SEQUENCE, self._pack_unsigned(sequence, 32, "EVENT_SEQUENCE")))
         if timestamp_utc_ms is not None:
-            fields.append(TLVField(FieldID.TIMESTAMP_UTC_MS, struct.pack("<Q", timestamp_utc_ms)))
+            fields.append(TLVField(FieldID.TIMESTAMP_UTC_MS, self._pack_unsigned(timestamp_utc_ms, 64, "TIMESTAMP_UTC_MS")))
         if state_version is not None:
-            fields.append(TLVField(FieldID.STATE_VERSION, struct.pack("<I", state_version)))
+            fields.append(TLVField(FieldID.STATE_VERSION, self._pack_unsigned(state_version, 32, "STATE_VERSION")))
         frame = encode_message(MessageType.EVENT, 0, fields)
         if len(frame) > self.max_logical_message:
             raise ProtocolError("EVENT exceeds max_logical_message")
