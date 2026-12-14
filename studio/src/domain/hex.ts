@@ -3,7 +3,7 @@ export type HexParseResult =
   | { ok: false; error: string };
 
 export function parseHex(input: string): HexParseResult {
-  const compact = input.replace(/[\\s,:-]/g, "");
+  const compact = input.replace(/[\s,:-]/g, "");
   if (!compact) return { ok: false, error: "请输入十六进制字节。" };
   if (!/^[0-9a-fA-F]+$/.test(compact)) {
     return { ok: false, error: "包含非法字符；仅允许 0-9、A-F 和空格、逗号、冒号、连字符。" };
