@@ -189,3 +189,14 @@ A P1 label in the original audit does not automatically mean every proposed adva
 ### 8.4 Non-decisions
 
 This reassessment does not yet delete or reassign any registered proposal value, define the final model-bootstrap resource, freeze the Power resource identifier, or change the wire format. Those changes require coordinated updates to the core specification, registry, schemas, reference codec, examples and golden vectors. Until then, all affected entries remain proposals and must not be presented as frozen requirements.
+
+
+## 9. Architecture decision checkpoint — 2026-12-14
+
+The design decisions from the minimality reassessment have been consolidated in [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
+
+This checkpoint changes the remediation criterion: an audit finding is not automatically resolved by implementing every previously proposed mechanism. The owner may close a finding by defining a smaller interoperable baseline and explicitly classifying advanced behavior as optional or deferred, provided the baseline has deterministic wire semantics and test coverage.
+
+The next technical gate is to align Protocol Info/model bootstrap, message schemas and the generic SDK path. The Power convention is an optional standard Property, not a new command. The ten CONTROL opcode values remain proposals; only the minimal handshake candidates may be used by the baseline, while other operations are deferred or optional as described in the decision record.
+
+The earlier finding list remains historically useful. Items concerning replay, pagination, flow control, asynchronous operation recovery and advanced fragmentation must be reassessed against the minimum-profile requirement before being treated as P1 implementation blockers. This checkpoint does not claim that all findings are closed or that device interoperability has been demonstrated.
