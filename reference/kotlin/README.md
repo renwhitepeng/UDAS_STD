@@ -31,3 +31,10 @@ The parity suite reads the repository's shared files under `tests/vectors/`, `sc
 ## Design boundary
 
 The Kotlin implementation must remain device-category agnostic. New device categories are described by Device Model / VES schemas and must not add product-specific parsing branches to this module.
+
+## Handler obligations
+
+- For a `state_versioned` Property, `read` must return `PropertyReadResult(value, stateVersion)` from one atomic snapshot. `write` receives the optional expected version and must atomically compare-and-apply; return `PropertyWriteResult(value, newStateVersion)` from that same commit.
+- If an Operation declares `request_token_required`, the handler receives the 128-bit token. Deduplication and parameter-consistency behavior are implemented by the Operation handler according to its declared idempotency contract; the generic dispatcher does not invent global deduplication semantics.
+- Async Operation handlers return `OperationAccepted(instanceId)`; later progress/completion is emitted as Event/Property data associated with that instance. Property handlers remain synchronous at the protocol resource layer.
+- Security context must come from the platform adapter/trusted application session. Missing required context is denied; the SDK does not manufacture BLE or principal trust.
