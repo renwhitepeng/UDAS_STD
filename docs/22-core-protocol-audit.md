@@ -272,9 +272,10 @@ A platform-neutral Kotlin/JVM reference core has been added under `reference/kot
 - schema-driven scalar, nested-object, array, BYTES and bootstrap UTF8_JSON value encoding;
 - JSON Schema 2020-12 Device Model validation and explicit Capability/Resource reference checks;
 - bootstrap RESPONSE parsing;
+- generic model-driven Property Read/Write, Operation Invoke and Event decoding in a Kotlin Resource Client;
 - parity tests that consume the repository's shared message, Protocol Info and value vectors rather than maintaining duplicate copies.
 
-The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #521 passes all 6 Kotlin parity tests against the shared message, Protocol Info and value-encoding vectors, and validates the example Device Model. This is a second language implementation for the wire/value/model core, not yet a complete Android BLE adapter, iOS implementation or generic Kotlin Resource Client/Server.
+The GitHub Actions workflow compiles and tests this implementation on JDK 17. Run #521 passes all 6 Kotlin parity tests against the shared message, Protocol Info and value-encoding vectors, and validates the example Device Model. This is a second language implementation for the wire/value/model core with a generic Resource Client. A Kotlin Resource Server, Android BLE adapter and iOS implementation remain open.
 
 ### Resource security interface
 
