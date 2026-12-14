@@ -69,8 +69,6 @@ udas_status_t udas_decode_message(const uint8_t *buf, size_t len, udas_message_v
         while (offset < payload_len) {
             st = udas_tlv_next(out->payload, payload_len, &offset, &tlv);
             if (st != UDAS_OK) return st;
-            /* 0x7FFF is reserved in the top-level Field ID registry. */
-            if (tlv.field_id == 0x7FFFu) return UDAS_ERR_TLV;
             if (field_is_known(tlv.field_id)) {
                 uint32_t bit = (uint32_t)1u << (tlv.field_id - 1u);
                 if ((seen_fields & bit) != 0u) return UDAS_ERR_DUPLICATE_FIELD;
@@ -103,7 +101,8 @@ udas_status_t udas_tlv_next(const uint8_t *payload, size_t payload_len, size_t *
     if (pos > payload_len || payload_len - pos < UDAS_TLV_HEADER_SIZE) return UDAS_ERR_TLV;
     raw_type = rd16(&payload[pos]);
     value_len = rd16(&payload[pos + 2u]);
-    if ((raw_type & UDAS_TLV_FIELD_MASK) == 0u) return UDAS_ERR_TLV;
+    if ((raw_type & UDAS_TLV_FIELD_MASK) == 0u ||
+        (raw_type & UDAS_TLV_FIELD_MASK) == 0x7FFFu) return UDAS_ERR_TLV;
     pos += UDAS_TLV_HEADER_SIZE;
     if ((size_t)value_len > payload_len - pos) return UDAS_ERR_TLV;
     out->field_id = (uint16_t)(raw_type & UDAS_TLV_FIELD_MASK);
