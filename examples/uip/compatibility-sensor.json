@@ -1,0 +1,12 @@
+{
+  "platforms": [
+    "windows"
+  ],
+  "transports": [
+    "ble"
+  ],
+  "firmware_compatibility": ">=1.0.0",
+  "known_limitations": [
+    "Example metadata only; no hardware interoperability claim."
+  ]
+}
