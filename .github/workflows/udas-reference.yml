@@ -22,6 +22,7 @@ on:
       - 'reference/python/**'
       - 'reference/kotlin/**'
       - 'reference/android/**'
+      - 'reference/ios/**'
       - 'docs/**'
       - 'schemas/**'
       - 'examples/**'
