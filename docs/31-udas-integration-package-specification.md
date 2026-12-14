@@ -423,6 +423,13 @@ DeviceRuntime
 - 可选 VES Schema 与现有 VES 语义校验；
 - 基础正向/负向自动化测试。
 
+CLI 打包示例：
+
+```bash
+python tools/build_integration_package.py --device-model examples/device-model-sensor.json --protocol-profile examples/uip/protocol-profile-ble.json --defaults examples/uip/integration-defaults.json --compatibility examples/uip/compatibility-sensor.json --vendor-name "Example Vendor" --product-name "Environment Sensor" --model-number ENV-01 --output dist/environment-sensor.uip
+python tools/validate_integration_package.py dist/environment-sensor.uip
+```
+
 当前限制：
 - 参考验证器不执行数字签名密码学验证；出现签名文件只会给出未验证警告；
 - Profile/GATT mapping 目前仅执行 JSON 对象级基础检查，尚无独立 Schema 和语义校验；
