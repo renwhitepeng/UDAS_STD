@@ -57,6 +57,15 @@ class ResourceClient:
             fields.append(TLVField(FieldID.REQUEST_TOKEN, token))
         return fields
 
+    @staticmethod
+    def build_model_read(transaction_id):
+        """Read the reserved bootstrap Property before a Device Model is loaded."""
+        return encode_message(
+            MessageType.REQUEST,
+            transaction_id,
+            ResourceClient._request_fields(ResourceKind.PROPERTY, "org.udas.core.device_model"),
+        )
+
     def build_property_read(self, resource_id, transaction_id):
         resource = self.model.get_resource(resource_id, "property")
         if not resource.get("readable", False):
