@@ -158,6 +158,8 @@ def decode_tlv_sequence(raw, *, message_name=None, top_level=False):
         if field_id in fields:
             raise ProtocolError(f"duplicate Field ID {field_id}")
         if top_level:
+            if field_id == 0x7FFF:
+                raise ProtocolError("Field ID 0x7FFF is reserved")
             allowed = FIELD_ALLOWED.get(field_id)
             if allowed is None:
                 if critical:
