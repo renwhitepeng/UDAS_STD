@@ -38,3 +38,5 @@ The Kotlin implementation must remain device-category agnostic. New device categ
 - If an Operation declares `request_token_required`, the handler receives the 128-bit token. Deduplication and parameter-consistency behavior are implemented by the Operation handler according to its declared idempotency contract; the generic dispatcher does not invent global deduplication semantics.
 - Async Operation handlers return `OperationAccepted(instanceId)`; later progress/completion is emitted as Event/Property data associated with that instance. Property handlers remain synchronous at the protocol resource layer.
 - Security context must come from the platform adapter/trusted application session. Missing required context is denied; the SDK does not manufacture BLE or principal trust.
+
+The GATT host must call `UdasGattSession.tick()` periodically so idle partial transfers are expired even when no later notification arrives, and must call `close()` on disconnect.
