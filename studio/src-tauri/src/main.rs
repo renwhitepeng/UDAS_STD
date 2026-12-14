@@ -186,7 +186,7 @@ fn decode_message_native(bytes: Vec<u8>) -> NativeDecode {
 }
 
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use rusqlite::OptionalExtension;
 
 fn session_db_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
@@ -314,6 +314,8 @@ struct BleHostState {
     adapter: tokio::sync::Mutex<Option<btleplug::platform::Adapter>>,
     discovered: tokio::sync::Mutex<std::collections::HashMap<String, btleplug::platform::Peripheral>>,
     connections: tokio::sync::Mutex<std::collections::HashMap<String, btleplug::platform::Peripheral>>,
+    notification_tasks: tokio::sync::Mutex<std::collections::HashMap<String, tokio::task::JoinHandle<()>>>,
+    subscriptions: tokio::sync::Mutex<std::collections::HashMap<String, std::collections::HashSet<String>>>,
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -449,6 +451,10 @@ async fn ble_disconnect(
     #[cfg(target_os = "windows")]
     {
         use btleplug::api::Peripheral as _;
+        if let Some(task) = state.notification_tasks.lock().await.remove(&device_id) {
+            task.abort();
+        }
+        state.subscriptions.lock().await.remove(&device_id);
         let peripheral = state.connections.lock().await.remove(&device_id)
             .ok_or("device has no active UDAS Studio BLE connection")?;
         match peripheral.disconnect().await {
@@ -467,10 +473,120 @@ async fn ble_disconnect(
     }
 }
 
+#[derive(Serialize, Clone)]
+struct BleNotificationEvent {
+    device_id: String,
+    characteristic_uuid: String,
+    value: Vec<u8>,
+    received_at: String,
+}
+
+#[tauri::command]
+async fn ble_gatt_read(state: tauri::State<'_, BleHostState>, device_id: String, characteristic_uuid: String) -> Result<Vec<u8>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use btleplug::api::Peripheral as _;
+        let peripheral = state.connections.lock().await.get(&device_id).cloned().ok_or("device is not connected")?;
+        let characteristic = peripheral.characteristics().into_iter().find(|c| c.uuid.to_string().eq_ignore_ascii_case(&characteristic_uuid)).ok_or("GATT characteristic not found")?;
+        if !characteristic.properties.read { return Err("GATT characteristic does not support Read".into()); }
+        tokio::time::timeout(std::time::Duration::from_secs(10), peripheral.read(&characteristic)).await
+            .map_err(|_| "GATT Read timed out after 10 seconds".to_string())?
+            .map_err(|e| format!("GATT Read failed: {e}"))
+    }
+    #[cfg(not(target_os = "windows"))]
+    { let _ = (state, device_id, characteristic_uuid); Err("native GATT Read is currently implemented for Windows only".into()) }
+}
+
+#[tauri::command]
+async fn ble_gatt_write(state: tauri::State<'_, BleHostState>, device_id: String, characteristic_uuid: String, value: Vec<u8>) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use btleplug::api::{Peripheral as _, WriteType};
+        let peripheral = state.connections.lock().await.get(&device_id).cloned().ok_or("device is not connected")?;
+        let characteristic = peripheral.characteristics().into_iter().find(|c| c.uuid.to_string().eq_ignore_ascii_case(&characteristic_uuid)).ok_or("GATT characteristic not found")?;
+        if !characteristic.properties.write { return Err("GATT characteristic does not support Write Request".into()); }
+        let mtu = peripheral.mtu().await.map_err(|e| format!("read negotiated ATT MTU: {e}"))?;
+        let max_payload = mtu.saturating_sub(3) as usize;
+        if value.len() > max_payload {
+            return Err(format!("payload is {} bytes; negotiated ATT MTU {} permits at most {} bytes for Write Request. Raw GATT writes are not fragmented automatically.", value.len(), mtu, max_payload));
+        }
+        tokio::time::timeout(std::time::Duration::from_secs(10), peripheral.write(&characteristic, &value, WriteType::WithResponse)).await
+            .map_err(|_| "GATT Write Request timed out after 10 seconds".to_string())?
+            .map_err(|e| format!("GATT Write Request failed: {e}"))
+    }
+    #[cfg(not(target_os = "windows"))]
+    { let _ = (state, device_id, characteristic_uuid, value); Err("native GATT Write is currently implemented for Windows only".into()) }
+}
+
+#[tauri::command]
+async fn ble_gatt_subscribe(app: AppHandle, state: tauri::State<'_, BleHostState>, device_id: String, characteristic_uuid: String) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use btleplug::api::Peripheral as _;
+        let peripheral = state.connections.lock().await.get(&device_id).cloned().ok_or("device is not connected")?;
+        let characteristic = peripheral.characteristics().into_iter().find(|c| c.uuid.to_string().eq_ignore_ascii_case(&characteristic_uuid)).ok_or("GATT characteristic not found")?;
+        if !(characteristic.properties.notify || characteristic.properties.indicate) {
+            return Err("GATT characteristic supports neither Notify nor Indicate".into());
+        }
+        let mut stream = if state.notification_tasks.lock().await.contains_key(&device_id) {
+            None
+        } else {
+            Some(peripheral.notifications().await.map_err(|e| format!("open GATT notification stream: {e}"))?)
+        };
+        peripheral.subscribe(&characteristic).await.map_err(|e| format!("subscribe to GATT characteristic: {e}"))?;
+        state.subscriptions.lock().await.entry(device_id.clone()).or_default().insert(characteristic_uuid.to_ascii_lowercase());
+        if let Some(mut notifications) = stream.take() {
+            use futures_util::StreamExt;
+            let event_app = app.clone();
+            let event_device_id = device_id.clone();
+            let task = tokio::spawn(async move {
+                while let Some(notification) = notifications.next().await {
+                    let _ = event_app.emit("udas://ble-notification", BleNotificationEvent {
+                        device_id: event_device_id.clone(),
+                        characteristic_uuid: notification.uuid.to_string(),
+                        value: notification.value,
+                        received_at: chrono_free_timestamp(),
+                    });
+                }
+            });
+            state.notification_tasks.lock().await.insert(device_id, task);
+        }
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    { let _ = (app, state, device_id, characteristic_uuid); Err("native GATT notifications are currently implemented for Windows only".into()) }
+}
+
+#[tauri::command]
+async fn ble_gatt_unsubscribe(state: tauri::State<'_, BleHostState>, device_id: String, characteristic_uuid: String) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use btleplug::api::Peripheral as _;
+        let peripheral = state.connections.lock().await.get(&device_id).cloned().ok_or("device is not connected")?;
+        let characteristic = peripheral.characteristics().into_iter().find(|c| c.uuid.to_string().eq_ignore_ascii_case(&characteristic_uuid)).ok_or("GATT characteristic not found")?;
+        peripheral.unsubscribe(&characteristic).await.map_err(|e| format!("unsubscribe from GATT characteristic: {e}"))?;
+        let mut subscriptions = state.subscriptions.lock().await;
+        if let Some(active) = subscriptions.get_mut(&device_id) {
+            active.remove(&characteristic_uuid.to_ascii_lowercase());
+            if active.is_empty() {
+                subscriptions.remove(&device_id);
+                if let Some(task) = state.notification_tasks.lock().await.remove(&device_id) { task.abort(); }
+            }
+        }
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    { let _ = (state, device_id, characteristic_uuid); Err("native GATT notifications are currently implemented for Windows only".into()) }
+}
+
+fn chrono_free_timestamp() -> String {
+    format!("unix-ms:{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(BleHostState::default())
-        .invoke_handler(tauri::generate_handler![decode_message_native, session_save, session_load, ble_scan, ble_connect, ble_disconnect])
+        .invoke_handler(tauri::generate_handler![decode_message_native, session_save, session_load, ble_scan, ble_connect, ble_disconnect, ble_gatt_read, ble_gatt_write, ble_gatt_subscribe, ble_gatt_unsubscribe])
         .run(tauri::generate_context!())
         .expect("error while running UDAS Studio");
 }
