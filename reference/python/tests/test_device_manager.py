@@ -182,6 +182,7 @@ class DiagnosticTraceTests(unittest.TestCase):
         trace.record("RUNTIME", "READY")
         trace.record("RUNTIME", "CLOSED")
         self.assertEqual(len(trace.snapshot()), 2)
+        self.assertEqual(trace.snapshot(limit=0), [])
 
     def test_tracing_transport_records_complete_logical_frame(self):
         class Adapter:
