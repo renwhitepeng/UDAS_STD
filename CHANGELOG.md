@@ -6,6 +6,13 @@
 
 - UDAS 1.x C 基础解码器与 Python Golden Vector 验证器均拒绝非 Protocol Major 1 的逻辑消息，并报告版本不兼容；新增 C 负向测试和跨实现消息向量，避免将未知主版本误按 1.x 结构解析；Python Host Parser 不再对所有 CONTROL opcode 擅自假设 Transaction ID 必须为 0，控制关联规则按具体 Opcode/Profile 定义。
 
+
+### 规范一致性与注册表校验
+
+- 修正核心总规范中 Event 序号与 BEST_EFFORT 基线冲突的描述，明确 Event 使用 Transaction ID=0，序号仅用于声明 SEQUENCED/REPLAYABLE 的可选扩展。
+- 同步 CONTROL 注册表对 `org.udas.core.device_model` / `UTF8_JSON` 引导 Property 的描述，并明确仍属待互操作验证的提案。
+- 新增 C 解码器 Field ID / Message Type 掩码与机器可读注册表的一致性检查，防止手写 C switch 与 JSON 注册表漂移。
+
 ### 通用资源值编码与最小互操作规则收敛
 
 - 将 BEST_EFFORT Event、同步 Operation、无握手基础会话及可选高级生命周期机制统一到核心规范、VES、SDK 契约和一致性测试要求。
