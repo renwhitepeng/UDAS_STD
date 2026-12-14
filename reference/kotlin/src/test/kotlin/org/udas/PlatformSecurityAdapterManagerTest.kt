@@ -121,4 +121,30 @@ class PlatformSecurityAdapterManagerTest {
         assertFalse(result.get())
         assertNull(store.snapshot())
     }
+    @Test
+    fun credentialRevocationWinsAgainstInFlightSnapshotBeforePrincipalIsBound() {
+        val enteredSource = CountDownLatch(1)
+        val releaseSource = CountDownLatch(1)
+        val manager = PlatformSecurityAdapterManager(
+            PlatformSecuritySource {
+                enteredSource.countDown()
+                check(releaseSource.await(2, TimeUnit.SECONDS))
+                SecurityContext(linkEncrypted = true, principalId = "revoked-principal")
+            }
+        )
+        val store = manager.onConnectionEstablished("revocation-race")
+        val result = AtomicReference<Boolean>()
+        val worker = Thread { result.set(manager.refresh("revocation-race")) }
+        worker.start()
+        assertTrue(enteredSource.await(2, TimeUnit.SECONDS))
+
+        // No principal is bound yet, but revocation must still invalidate the pending snapshot.
+        assertEquals(0, manager.onCredentialRevoked("revoked-principal"))
+        releaseSource.countDown()
+        worker.join(2000)
+
+        assertFalse(result.get())
+        assertNull(store.snapshot())
+    }
+
 }
