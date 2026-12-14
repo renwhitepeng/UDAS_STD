@@ -445,7 +445,7 @@ class ResourceServerTests(unittest.TestCase):
         stale_generation = store.generation
         reconnect_generation = store.invalidate()
         denied = decode_message(server.handle_request(request))
-        self.assertEqual(denied.fields[7].value[0], ResultStatus.FAILED)
+        self.assertEqual(denied.fields[6].value[0], ResultStatus.FAILED)
         self.assertEqual(int.from_bytes(denied.fields[8].value, "little"), 0x0403)
         self.assertEqual(len(called), 1)
 
@@ -467,7 +467,7 @@ class ResourceServerTests(unittest.TestCase):
         self.assertEqual(decode_message(server.handle_request(request)).fields[FieldID.RESULT_STATUS].value[0], ResultStatus.COMPLETED)
         self.assertTrue(store.revoke_principal("test-principal"))
         denied = decode_message(server.handle_request(request))
-        self.assertEqual(denied.fields[7].value[0], ResultStatus.FAILED)
+        self.assertEqual(denied.fields[6].value[0], ResultStatus.FAILED)
         self.assertEqual(int.from_bytes(denied.fields[8].value, "little"), 0x0403)
         self.assertFalse(store.revoke_principal("some-other-principal"))
 
