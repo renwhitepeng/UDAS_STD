@@ -239,30 +239,28 @@ fn open_session_db(app: &AppHandle) -> Result<rusqlite::Connection, String> {
     Ok(conn)
 }
 
-#[tauri::command]
-fn session_save(app: AppHandle, payload: String) -> Result<(), String> {
+fn validate_session_payload(payload: &str) -> Result<String, String> {
     if payload.len() > 2_000_000 { return Err("session payload exceeds 2 MB".into()); }
-    let value: serde_json::Value = serde_json::from_str(&payload).map_err(|e| format!("invalid session JSON: {e}"))?;
+    let value: serde_json::Value = serde_json::from_str(payload).map_err(|e| format!("invalid session JSON: {e}"))?;
     if value.get("schemaVersion").and_then(|v| v.as_u64()) != Some(1) {
         return Err("unsupported session schema version".into());
     }
     let saved_at = value.get("savedAt").and_then(|v| v.as_str())
         .filter(|v| !v.is_empty() && v.len() <= 64).ok_or("missing or invalid savedAt")?;
-    let hex_input = value.get("hexInput").and_then(|v| v.as_str())
-        .ok_or("missing hexInput")?;
-    if hex_input.len() > 1_000_000 {
-        return Err("hexInput exceeds 1 MB".into());
-    }
+    let hex_input = value.get("hexInput").and_then(|v| v.as_str()).ok_or("missing hexInput")?;
+    if hex_input.len() > 1_000_000 { return Err("hexInput exceeds 1 MB".into()); }
     let interactions = value.get("interactions").and_then(|v| v.as_array())
         .ok_or("interactions must be an array")?;
-    if interactions.len() > 200 {
-        return Err("too many interaction records".into());
-    }
+    if interactions.len() > 200 { return Err("too many interaction records".into()); }
     let events = value.get("events").and_then(|v| v.as_array())
         .ok_or("events must be an array")?;
-    if events.len() > 500 {
-        return Err("too many diagnostic log records".into());
-    }
+    if events.len() > 500 { return Err("too many diagnostic log records".into()); }
+    Ok(saved_at.to_string())
+}
+
+#[tauri::command]
+fn session_save(app: AppHandle, payload: String) -> Result<(), String> {
+    let saved_at = validate_session_payload(&payload)?;
     let conn = open_session_db(&app)?;
     conn.execute(
         "INSERT INTO studio_sessions(session_id, schema_version, saved_at, payload_json, updated_at)
@@ -297,17 +295,37 @@ mod tests {
     use super::*;
 
     #[test]
-    fn session_payload_validation_rejects_missing_and_oversized_fields() {
-        let missing = serde_json::json!({"schemaVersion":1,"savedAt":"2026-12-14T00:00:00Z"});
-        assert!(missing.get("hexInput").and_then(|v| v.as_str()).is_none());
+    fn session_payload_validation_accepts_valid_snapshot() {
+        let payload = serde_json::json!({
+            "schemaVersion": 1,
+            "savedAt": "2026-12-14T00:00:00Z",
+            "hexInput": "010203",
+            "interactions": [],
+            "events": []
+        }).to_string();
+        assert_eq!(validate_session_payload(&payload).unwrap(), "2026-12-14T00:00:00Z");
+    }
+
+    #[test]
+    fn session_payload_validation_rejects_missing_fields_and_limits() {
+        let missing = serde_json::json!({"schemaVersion":1,"savedAt":"2026-12-14T00:00:00Z"}).to_string();
+        assert!(validate_session_payload(&missing).unwrap_err().contains("hexInput"));
+        let oversized = serde_json::json!({
+            "schemaVersion": 1,
+            "savedAt": "2026-12-14T00:00:00Z",
+            "hexInput": "x".repeat(1_000_001),
+            "interactions": [],
+            "events": []
+        }).to_string();
+        assert!(validate_session_payload(&oversized).unwrap_err().contains("hexInput exceeds"));
         let too_many = serde_json::json!({
-            "schemaVersion":1,
-            "savedAt":"2026-12-14T00:00:00Z",
-            "hexInput":"",
-            "interactions":[],
-            "events":vec![serde_json::json!({}); 501]
-        });
-        assert!(too_many["events"].as_array().unwrap().len() > 500);
+            "schemaVersion": 1,
+            "savedAt": "2026-12-14T00:00:00Z",
+            "hexInput": "",
+            "interactions": [],
+            "events": vec![serde_json::json!({}); 501]
+        }).to_string();
+        assert!(validate_session_payload(&too_many).unwrap_err().contains("too many diagnostic"));
     }
 
     #[test]
