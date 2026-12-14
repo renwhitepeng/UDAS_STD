@@ -144,13 +144,15 @@ UDAS 机器可读资源模型使用 JSON Schema Draft 2020-12 描述逻辑值约
 
 | 关键字 | 含义 |
 |---|---|
-| `x-udas-wire-type` | 固定线上编码类型，如 U16、I16、U32、F32、UTF8、BYTES、NESTED_TLV |
+| `x-udas-wire-type` | 固定线上编码类型，如 U16、I16、U32、F32、UTF8、BYTES、NESTED_TLV、ARRAY、UTF8_JSON |
 | `x-udas-scale` | 定点数十进制 scale；解码逻辑值 = raw × 10^(-scale) |
 | `x-udas-quantity-kind` | UDAS 注册的物理量语义，如 temperature、relative_humidity、pressure |
 | `x-udas-unit` | UCUM 大小写敏感单位代码，如 Cel、%、Pa、m/s |
 | `x-udas-resolution` | 逻辑单位下的最小可表达变化量 |
 | `x-udas-rounding` | 量化策略；缺省为 reject，不得隐式舍入 |
 | `x-udas-max-bytes` | UTF-8 字符串或字节串线上最大长度 |
+| `x-udas-field-id` | 对象成员在当前父 Schema 内的本地 TLV Field ID，取值 1–0x7FFF，同一对象内唯一 |
+| `x-udas-critical` | 对象成员的 Critical 标志；缺省为 true，未知关键成员拒绝、未知非关键成员跳过 |
 
 这些关键字不是 JSON Schema 核心关键字；实现必须按 UDAS 规范解释，不能因为通用 JSON Schema Validator 忽略未知注解就认为协议约束已被验证。CI 应同时验证 JSON Schema 结构和 UDAS 扩展关键字的合法性。
 
