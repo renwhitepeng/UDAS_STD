@@ -165,3 +165,9 @@ export function decodeMessage(bytes: number[]): ProtocolDecodeResult {
 export function decodeHexResult(parsed: HexParseResult): ProtocolDecodeResult | null {
   return parsed.ok ? decodeMessage(parsed.bytes) : null;
 }
+
+
+/** Absolute byte range occupied by a TLV field, including its 4-byte TLV header. */
+export function fieldByteRange(field: Pick<ProtocolField, "offset" | "length">): { start: number; endExclusive: number } {
+  return { start: field.offset, endExclusive: field.offset + 4 + field.length };
+}
