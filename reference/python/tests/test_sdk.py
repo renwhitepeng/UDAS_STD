@@ -262,6 +262,11 @@ class ResourceClientTests(unittest.TestCase):
             self.sensor_client.build_operation_invoke(
                 resource_id, {"reference_temperature": 22.5}, 10
             )
+        with self.assertRaises(ProtocolError):
+            self.climate_client.build_operation_invoke(
+                "com.acme.climate_control.set_operating_mode", {"mode": "cool"}, 11,
+                request_token=token,
+            )
 
     def test_property_read_response_decodes_by_resource_schema(self):
         resource_id = "org.udas.property.temperature"
@@ -360,6 +365,42 @@ class ResourceServerTests(unittest.TestCase):
         self.assertEqual(response.fields[7].value[0], 0x01)
         self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0106)
 
+
+
+    def test_property_read_rejects_operation_only_fields(self):
+        resource_id = "org.udas.property.temperature"
+        server = ResourceServer(SENSOR, properties={resource_id: PropertyBinding(read=lambda: 22.5)})
+        for extra in (
+            TLVField(FieldID.REQUEST_TOKEN, b"t" * 16),
+            TLVField(FieldID.STATE_VERSION, b"\\x01\\x00\\x00\\x00"),
+        ):
+            request = encode_message(MessageType.REQUEST, 120, [
+                TLVField(FieldID.RESOURCE_KIND, bytes((ResourceKind.PROPERTY,))),
+                TLVField(FieldID.RESOURCE_ID, resource_id.encode()),
+                extra,
+            ])
+            response = decode_message(server.handle_request(request))
+            self.assertEqual(response.fields[6].value[0], ResultStatus.FAILED)
+            self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0303)
+
+    def test_operation_rejects_undeclared_token_and_state_version(self):
+        resource_id = "com.acme.climate_control.set_operating_mode"
+        schema = CLIMATE.schema_for(resource_id, "input")
+        arguments = encode_value(schema, {"mode": "cool"})
+        server = ResourceServer(CLIMATE, operations={resource_id: lambda args, token: {"applied": True}})
+        for extra in (
+            TLVField(FieldID.REQUEST_TOKEN, b"t" * 16),
+            TLVField(FieldID.STATE_VERSION, b"\\x01\\x00\\x00\\x00"),
+        ):
+            request = encode_message(MessageType.REQUEST, 121, [
+                TLVField(FieldID.RESOURCE_KIND, bytes((ResourceKind.OPERATION,))),
+                TLVField(FieldID.RESOURCE_ID, resource_id.encode()),
+                TLVField(FieldID.ARGUMENTS, arguments),
+                extra,
+            ])
+            response = decode_message(server.handle_request(request))
+            self.assertEqual(response.fields[6].value[0], ResultStatus.FAILED)
+            self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0303)
 
     def test_property_read_request_response_round_trip(self):
         resource_id = "org.udas.property.temperature"
