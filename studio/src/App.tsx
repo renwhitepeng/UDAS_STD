@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { parseHex, toHexByte } from "./domain/hex";
 import { decodeHexResult } from "./domain/protocol";
+
+type NativeDecode = { ok: boolean; engine: string; status_code: number; status: string; error: string | null; message: null | { protocol_major: number; message_type: string; message_type_code: number; flags: number; header_length: number; payload_length: number; transaction_id: number; fields: Array<{ field_id: number; critical: boolean; length: number; value_hex: string; payload_offset: number }> } };
 
 type Page = "Devices" | "Inspector" | "Interactions" | "Resources" | "Tests" | "Logs" | "Reports";
 const pages: Page[] = ["Devices", "Inspector", "Interactions", "Resources", "Tests", "Logs", "Reports"];
@@ -9,6 +12,8 @@ function App() {
   const [page, setPage] = useState<Page>("Inspector");
   const [hexInput, setHexInput] = useState("01 02 03 04");
   const [filter, setFilter] = useState("");
+  const [nativeResult, setNativeResult] = useState<NativeDecode | null>(null);
+  const [nativeError, setNativeError] = useState<string | null>(null);
   const [events, setEvents] = useState([
     { time: "刚刚", level: "INFO", message: "Studio 已启动：离线工作区就绪" },
     { time: "刚刚", level: "WARN", message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
@@ -20,7 +25,7 @@ function App() {
     setEvents((old) => [{ time: new Date().toLocaleTimeString(), level, message }, ...old].slice(0, 100));
   };
 
-  const inspect = () => {
+  const compareWithNative = async () => {\n    if (!parsed.ok) { setNativeError("请先输入合法 HEX。"); return; }\n    setNativeError(null);\n    setNativeResult(null);\n    try {\n      const result = await invoke<NativeDecode>("decode_message_native", { bytes: parsed.bytes });\n      setNativeResult(result);\n      const local = decodeHexResult(parsed);\n      const same = local?.ok === result.ok && (local?.ok ? result.message?.message_type === local.message.messageType && result.message?.transaction_id === local.message.transactionId && JSON.stringify(result.message?.fields.map(x => [x.field_id, x.critical, x.length, x.value_hex, x.payload_offset])) === JSON.stringify(local.message.fields.map(x => [x.fieldId, x.critical, x.length, x.valueHex, x.offset])) : local?.code === result.status);\n      addEvent(same ? "C 参考 Codec 与 Studio 本地解析结果一致" : "C 参考 Codec 与 Studio 本地解析结果不一致", same ? "INFO" : "ERROR");\n    } catch (error) {\n      setNativeError(error instanceof Error ? error.message : String(error));\n      addEvent("Native C Codec 调用失败：请确认正在运行 Tauri 桌面宿主", "WARN");\n    }\n  };\n\n  const inspect = () => {
     if (!parsed.ok) { addEvent(parsed.error, "ERROR"); return; }
     const result = decodeHexResult(parsed);
     addEvent(result?.ok ? `UDAS ${result.message.messageType} 解码成功；${result.message.fields.length} 个 TLV 字段` : `协议解析失败：${result && !result.ok ? result.error : "未知错误"}`, result?.ok ? "INFO" : "WARN");
@@ -49,7 +54,7 @@ function App() {
       <main className="main-area">
         <div className="breadcrumb"><span>UDAS Studio</span><b>/</b><strong>{page}</strong><span className="draft-pill">MVP PREVIEW</span></div>
         {page === "Inspector" ? <section className="page-content">
-          <div className="page-title-row"><div><h1>Protocol Inspector</h1><p>离线检查 UDAS v1 消息头与 TLV。HEX、协议树和字段视图来自同一份解析结果。</p></div><button className="button primary" onClick={inspect}>⌕ 分析输入</button></div>
+          <div className="page-title-row"><div><h1>Protocol Inspector</h1><p>离线检查 UDAS v1 消息头与 TLV。HEX、协议树和字段视图来自同一份解析结果。</p></div><div className="inspector-actions"><button className="button subtle" onClick={compareWithNative}>与 C 参考 Codec 对照</button><button className="button primary" onClick={inspect}>⌕ 分析输入</button></div></div>
           <div className="inspector-grid">
             <section className="panel input-panel">
               <div className="panel-head"><div><strong>Raw HEX Input</strong><small>手动输入 / 粘贴捕获字节</small></div><span className="tag">LOCAL</span></div>
@@ -73,7 +78,7 @@ function App() {
               })}
             </div> : <div className="empty-state">输入有效 HEX 后将在此显示字节视图。</div>}
           </section>
-          <section className="panel tree-panel">
+          <section className="panel native-panel">\n            <div className="panel-head"><div><strong>Native C Reference</strong><small>Rust Host → reference/c/src/udas_codec.c</small></div><span className={`tag ${nativeResult?.ok ? "good" : nativeError || nativeResult ? "warning" : ""}`}>{nativeResult ? nativeResult.status : nativeError ? "UNAVAILABLE" : "NOT RUN"}</span></div>\n            {nativeError ? <div className="inline-error">{nativeError}</div> : nativeResult?.ok && nativeResult.message ? <div className="native-result"><span>{nativeResult.message.message_type} · Transaction ID {nativeResult.message.transaction_id}</span><span>{nativeResult.message.fields.length} TLV fields · C status {nativeResult.status}</span><small>引擎：{nativeResult.engine}</small></div> : nativeResult ? <div className="inline-error">{nativeResult.status} · {nativeResult.error}</div> : <div className="empty-state">点击“与 C 参考 Codec 对照”，由桌面 Rust Host 调用仓库内的 C 参考实现。</div>}\n          </section>\n          <section className="panel tree-panel">
             <div className="panel-head"><div><strong>Protocol Tree</strong><small>UDAS v1 固定消息头与 TLV 结构解析</small></div><span className={`tag ${decoded?.ok ? "good" : "warning"}`}>{decoded?.ok ? "DECODED" : parsed.ok ? "INVALID FRAME" : "WAITING"}</span></div>
             {!parsed.ok ? <div className="empty-state tree-empty">输入有效 HEX 后开始解析 UDAS 消息。</div> : !decoded ? <div className="empty-state tree-empty">无法解析输入。</div> : !decoded.ok ? <div className="inline-error"><strong>{decoded.code}</strong> · {decoded.error}</div> : <div className="protocol-tree">
               <div className="protocol-node root-node"><strong>UDAS Message</strong><span>{decoded.message.messageType}</span></div>
