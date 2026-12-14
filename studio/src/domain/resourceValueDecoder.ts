@@ -205,7 +205,7 @@ export function decodeResourceResult(response: ResourceResponse, resource: Devic
     if (response.resultHex === undefined) return { ok: true, hasResult: false };
     const schema = resource.kind === "property" ? resource.value_schema : resource.result_schema;
     if (!schema) fail("RESOURCE_RESULT_SCHEMA_MISSING", "资源缺少 value_schema / result_schema。");
-    const bytes = response.resultHex.split(/\s+/).map((item) => Number.parseInt(item, 16));
+    const bytes = response.resultHex.trim() ? response.resultHex.split(/\s+/).map((item) => Number.parseInt(item, 16)) : [];
     return { ok: true, hasResult: true, value: decodeSchemaRootValue(bytes, schema as Record<string, unknown>) };
   } catch (error) {
     const value = error as Error & { code?: string };
