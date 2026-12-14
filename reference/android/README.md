@@ -4,7 +4,7 @@ This source set bridges a live Android GATT connection and the trusted applicati
 
 ## Integration
 
-- Register each active connection in an application-owned AndroidGattConnectionRegistry.
+- Register each active connection in InMemoryAndroidGattConnectionRegistry (or an application-owned AndroidGattConnectionRegistry implementation). Use an app-generated opaque connection ID. Register the BluetoothDevice when the GATT connection is established and unregister it before calling onDisconnected.
 - Supply AndroidTrustedPrincipalProvider from the authenticated application session and credential subsystem.
 - Supply AndroidTrustedLinkSecurityProvider only when the Android/firmware integration has trustworthy per-connection SMP encryption and authentication evidence.
 - Instantiate AndroidPlatformSecuritySource and pass it to PlatformSecurityAdapterManager from the Kotlin reference core.
