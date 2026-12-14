@@ -62,7 +62,7 @@ class BleGattTransportAdapter(TransportAdapter):
             raise ProtocolError("BLE GATT backend is required")
         if not isinstance(profile, BleGattProfile):
             raise ProtocolError("profile must be a BleGattProfile")
-        if isinstance(max_logical_message, bool) or not isinstance(max_logical_message, int) or max_logical_message < 1:
+        if isinstance(max_logical_message, bool) or not isinstance(max_logical_message, int) or not 1 <= max_logical_message <= 0xFFFF:
             raise ProtocolError("max_logical_message must be a positive integer")
         self.backend = backend
         self.profile = profile
@@ -132,7 +132,9 @@ class BleGattTransportAdapter(TransportAdapter):
             self._tx_transfer_id = 0
         self._record("CONNECT", outcome="STARTED")
         try:
-            self.backend.connect(device_id)
+            connected = self.backend.connect(device_id)
+            if connected is False:
+                raise TransportError("native backend rejected BLE connection")
             characteristics = self.backend.discover_characteristics(self.profile.service_uuid)
             if not isinstance(characteristics, dict):
                 raise TransportError("GATT discovery must return a characteristic mapping")
@@ -160,7 +162,7 @@ class BleGattTransportAdapter(TransportAdapter):
             else:
                 device_limit = info.max_logical_message
             mtu = self.backend.get_mtu()
-            if isinstance(mtu, bool) or not isinstance(mtu, int) or mtu < 23:
+            if isinstance(mtu, bool) or not isinstance(mtu, int) or not 23 <= mtu <= 0xFFFF:
                 raise TransportError("backend must report a valid negotiated ATT_MTU >= 23")
 
             self._mtu = mtu
@@ -169,7 +171,9 @@ class BleGattTransportAdapter(TransportAdapter):
                 max_logical_message=device_limit, timeout=self.reassembly_timeout
             )
             # Notify is enabled before the Runtime sends its bootstrap request.
-            self.backend.start_notify(self.profile.data_uuid, self._on_notification)
+            subscribed = self.backend.start_notify(self.profile.data_uuid, self._on_notification)
+            if subscribed is False:
+                raise TransportError("native backend failed to subscribe to Data notifications")
             with self._lock:
                 self._connected = True
                 self._subscribed = True
@@ -224,9 +228,11 @@ class BleGattTransportAdapter(TransportAdapter):
             packets = fragment_message(message, att_mtu=mtu, transfer_id=transfer_id)
             for packet in packets:
                 # ATT Write Request response confirms this fragment only.
-                self.backend.write_characteristic(
+                accepted = self.backend.write_characteristic(
                     self.profile.control_point_uuid, packet, response=True
                 )
+                if accepted is False:
+                    raise TransportError("native backend rejected a Control Point Write Request")
             self._record("TX_SUBMITTED", outcome="GATT_WRITES_ACCEPTED",
                          detail=f"transfer_id={transfer_id}; fragments={len(packets)}",
                          raw=message)
