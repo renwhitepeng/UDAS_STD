@@ -57,6 +57,9 @@ def validate_wire_schema(schema, path="$"):
     elif logical_type == "array":
         if wire_type != "ARRAY":
             errors.append(f"{path}: array requires x-udas-wire-type ARRAY")
+        max_items = schema.get("maxItems", schema.get("x-udas-max-items"))
+        if not isinstance(max_items, int) or isinstance(max_items, bool) or max_items < 0:
+            errors.append(f"{path}: array requires a finite non-negative maxItems")
         if not isinstance(schema.get("items"), dict):
             errors.append(f"{path}: array requires an items Schema")
         else:
@@ -65,8 +68,10 @@ def validate_wire_schema(schema, path="$"):
         if wire_type != "U8" or schema.get("x-udas-false") != 0 or schema.get("x-udas-true") != 1:
             errors.append(f"{path}: boolean requires U8 with x-udas-false=0 and x-udas-true=1")
     elif logical_type == "string":
-        if wire_type != "UTF8":
-            errors.append(f"{path}: string requires x-udas-wire-type UTF8")
+        is_bytes = schema.get("contentEncoding") == "base64"
+        expected_wire = "BYTES" if is_bytes else "UTF8"
+        if wire_type != expected_wire:
+            errors.append(f"{path}: string requires x-udas-wire-type {expected_wire}")
         max_bytes = schema.get("x-udas-max-bytes")
         if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes < 1:
             errors.append(f"{path}: string requires positive x-udas-max-bytes")
