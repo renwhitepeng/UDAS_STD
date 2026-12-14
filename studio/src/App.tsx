@@ -14,6 +14,7 @@ function App() {
   const [filter, setFilter] = useState("");
   const [nativeResult, setNativeResult] = useState<NativeDecode | null>(null);
   const [nativeError, setNativeError] = useState<string | null>(null);
+  const [selectedFieldOffset, setSelectedFieldOffset] = useState<number | null>(null);
   const [events, setEvents] = useState([
     { time: "刚刚", level: "INFO", message: "Studio 已启动：离线工作区就绪" },
     { time: "刚刚", level: "WARN", message: "尚未连接传输适配器；当前不执行真实设备 I/O" }
@@ -21,6 +22,10 @@ function App() {
   const parsed = useMemo(() => parseHex(hexInput), [hexInput]);
   const bytes = parsed.ok ? parsed.bytes : [];
   const decoded = useMemo(() => decodeHexResult(parsed), [parsed]);
+  const selectField = (offset: number, fieldId: number) => {
+    setSelectedFieldOffset(offset);
+    addEvent(`已选择字段 ${fieldName(fieldId)}（偏移 0x${offset.toString(16).toUpperCase()}），三视图同步定位`);
+  };
   const addEvent = (message: string, level = "INFO") => {
     setEvents((old) => [{ time: new Date().toLocaleTimeString(), level, message }, ...old].slice(0, 100));
   };
@@ -85,12 +90,12 @@ function App() {
             </section>
           </div>
           <section className="panel bytes-panel">
-            <div className="panel-head"><div><strong>Bytes View</strong><small>偏移量 · 十六进制 · ASCII</small></div><span className="tag">{parsed.ok ? bytes.length + " BYTES" : "—"}</span></div>
+            <div className="panel-head"><div><strong>Bytes View</strong><small>偏移量 · 十六进制 · ASCII · 点击协议树/语义字段可同步高亮</small></div><span className="tag">{parsed.ok ? bytes.length + " BYTES" : "—"}</span></div>
             {parsed.ok && bytes.length > 0 ? <div className="byte-table">
               <div className="byte-header"><span>OFFSET</span><span>HEX</span><span>ASCII</span></div>
               {Array.from({ length: Math.ceil(bytes.length / 16) }, (_, row) => {
                 const part = bytes.slice(row * 16, row * 16 + 16);
-                return <div className="byte-row" key={row}><span className="offset">{(row * 16).toString(16).padStart(4, "0").toUpperCase()}</span><span className="hex-cells">{part.map((b, i) => <i key={i}>{toHexByte(b)}</i>)}</span><span className="ascii">{part.map((b) => b >= 32 && b <= 126 ? String.fromCharCode(b) : "·").join("")}</span></div>;
+                return <div className="byte-row" key={row}><span className="offset">{(row * 16).toString(16).padStart(4, "0").toUpperCase()}</span><span className="hex-cells">{part.map((b, i) => { const absoluteOffset = row * 16 + i; const selected = decoded?.ok && decoded.message.fields.some((field) => field.offset <= absoluteOffset && absoluteOffset < field.offset + 4 + field.length && field.offset === selectedFieldOffset); return <i key={i} className={selected ? "byte-selected" : ""}>{toHexByte(b)}</i>; })}</span><span className="ascii">{part.map((b) => b >= 32 && b <= 126 ? String.fromCharCode(b) : "·").join("")}</span></div>;
               })}
             </div> : <div className="empty-state">输入有效 HEX 后将在此显示字节视图。</div>}
           </section>
@@ -99,15 +104,15 @@ function App() {
             {nativeError ? <div className="inline-error">{nativeError}</div> : nativeResult?.ok && nativeResult.message ? <div className="native-result"><span>{nativeResult.message.message_type} · Transaction ID {nativeResult.message.transaction_id}</span><span>{nativeResult.message.fields.length} TLV fields · C status {nativeResult.status}</span><small>引擎：{nativeResult.engine}</small></div> : nativeResult ? <div className="inline-error">{nativeResult.status} · {nativeResult.error}</div> : <div className="empty-state">点击“与 C 参考 Codec 对照”，由桌面 Rust Host 调用仓库内的 C 参考实现。</div>}
           </section>
           <section className="panel tree-panel">
-            <div className="panel-head"><div><strong>Protocol Tree</strong><small>UDAS v1 固定消息头与 TLV 结构解析</small></div><span className={`tag ${decoded?.ok ? "good" : "warning"}`}>{decoded?.ok ? "DECODED" : parsed.ok ? "INVALID FRAME" : "WAITING"}</span></div>
+            <div className="panel-head"><div><strong>Protocol Tree</strong><small>点击 TLV 字段，同步定位 Bytes 与 Semantic View</small></div><span className={`tag ${decoded?.ok ? "good" : "warning"}`}>{decoded?.ok ? "DECODED" : parsed.ok ? "INVALID FRAME" : "WAITING"}</span></div>
             {!parsed.ok ? <div className="empty-state tree-empty">输入有效 HEX 后开始解析 UDAS 消息。</div> : !decoded ? <div className="empty-state tree-empty">无法解析输入。</div> : !decoded.ok ? <div className="inline-error"><strong>{decoded.code}</strong> · {decoded.error}</div> : <div className="protocol-tree">
               <div className="protocol-node root-node"><strong>UDAS Message</strong><span>{decoded.message.messageType}</span></div>
               <div className="protocol-node"><strong>Header · {decoded.message.headerLength} bytes</strong><small>Protocol Major: {decoded.message.protocolMajor} · Flags: 0x{decoded.message.flags.toString(16).padStart(2, "0").toUpperCase()} · Payload Length: {decoded.message.payloadLength}</small><small>Transaction ID: {decoded.message.transactionId}</small></div>
-              <div className="protocol-node"><strong>Payload · {decoded.message.fields.length} TLV fields</strong>{decoded.message.fields.length === 0 ? <small>Empty payload</small> : decoded.message.fields.map((field, index) => <div className="field-row" key={index}><span>#{field.fieldId} {field.known ? "Known" : "Extension"}{field.critical ? " · Critical" : ""}</span><code>{field.valueHex || "(empty)"}</code><small>{field.length} bytes · offset 0x{field.offset.toString(16).toUpperCase()}</small></div>)}</div>
+              <div className="protocol-node"><strong>Payload · {decoded.message.fields.length} TLV fields</strong>{decoded.message.fields.length === 0 ? <small>Empty payload</small> : decoded.message.fields.map((field, index) => <button type="button" className={`field-row ${selectedFieldOffset === field.offset ? "selected" : ""}`} key={index} onClick={() => selectField(field.offset, field.fieldId)}><span>#{field.fieldId} {field.known ? "Known" : "Extension"}{field.critical ? " · Critical" : ""}</span><code>{field.valueHex || "(empty)"}</code><small>{field.length} bytes · offset 0x{field.offset.toString(16).toUpperCase()}</small></button>)}</div>
             </div>}
           </section>
           <section className="panel semantic-panel">
-            <div className="panel-head"><div><strong>Semantic View</strong><small>字段注册表映射 · 保留原始值 · 不猜测厂商语义</small></div><span className={`tag ${decoded?.ok ? "good" : "warning"}`}>{decoded?.ok ? "STRUCTURE MAPPED" : "WAITING"}</span></div>
+            <div className="panel-head"><div><strong>Semantic View</strong><small>点击字段，同步定位 Bytes 与 Protocol Tree · 保留原始值</small></div><span className={`tag ${decoded?.ok ? "good" : "warning"}`}>{decoded?.ok ? "STRUCTURE MAPPED" : "WAITING"}</span></div>
             {!decoded ? <div className="empty-state">等待有效的 UDAS 消息。</div> : !decoded.ok ? <div className="empty-state">结构解析失败，暂不生成语义映射。</div> : <div className="semantic-content">
               <div className="semantic-header">
                 <div><small>MESSAGE TYPE</small><strong>{decoded.message.messageType}</strong></div>
@@ -116,11 +121,11 @@ function App() {
                 <div><small>PAYLOAD</small><strong>{decoded.message.payloadLength} bytes</strong></div>
               </div>
               {decoded.message.fields.length === 0 ? <div className="empty-state">当前消息没有 TLV 字段。</div> : <div className="semantic-fields">
-                {decoded.message.fields.map((field, index) => <div className="semantic-field" key={`${field.fieldId}-${index}`}>
+                {decoded.message.fields.map((field, index) => <button type="button" className={`semantic-field ${selectedFieldOffset === field.offset ? "selected" : ""}`} key={`${field.fieldId}-${index}`} onClick={() => selectField(field.offset, field.fieldId)}>
                   <div className="semantic-field-title"><strong>{fieldName(field.fieldId)}</strong><span>Field ID {field.fieldId}</span><span>{field.known ? "标准字段" : "扩展字段"}</span>{field.critical && <span className="critical-label">CRITICAL</span>}</div>
                   <code>{field.valueHex || "(empty value)"}</code>
                   <small>{field.length} bytes · frame offset 0x{field.offset.toString(16).toUpperCase()}</small>
-                </div>)}
+                </button>)}
               </div>}
               <p className="semantic-footnote">当前只将 Field ID 映射到已登记的字段名称。字段值仍按原始 HEX 展示；待接入消息 Schema、Device Model 和 VES 后，再进行类型化语义解析。</p>
             </div>}
