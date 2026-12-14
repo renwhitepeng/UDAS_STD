@@ -21,12 +21,12 @@
 ## 15.3 握手流程
 
 1. Controller 完成 GATT 服务发现、Protocol Info 读取和 Data CCCD 订阅。
-2. Controller 根据 Protocol Info 验证协议主版本、Profile 版本及必要的传输限制。
+2. Controller 根据 Protocol Info 的 protocol_major、profile_major 和 max_logical_message 验证基础兼容性；同主版本次版本差异按第 09 章处理。
 3. 只有 Protocol Info 不足以确定兼容性且所选 Profile 要求显式握手时，Controller 才发送最小 SESSION_HELLO；Device 返回 SESSION_ACCEPT 或 SESSION_REJECT。
 4. 不启用显式握手时，兼容性验证成功即可进入可用状态；不得为交换非必要特性位图而强制增加握手。
 5. 设备模型通过通用模型 Property 的 REQUEST/RESPONSE 读取；不使用独立的必需 Capability CONTROL 事务。
 
-SESSION_HELLO 与 SESSION_ACCEPT 必须使用 CONTROL 消息，Transaction ID 为 0。Control Opcode 和字段 ID 的候选值见 [第 17 章注册表](17-field-and-control-registry.md)。
+SESSION_HELLO、SESSION_ACCEPT 和 SESSION_REJECT 仅属于显式握手 Profile 的候选控制消息，使用 CONTROL 消息和 Transaction ID=0。它们不是基础 Profile 必需流程；完整线缆 Schema 在对应 Profile 采用握手前必须另行冻结。Control Opcode 候选值见 [第 17 章注册表](17-field-and-control-registry.md)。
 
 ## 15.4 协商参数
 
