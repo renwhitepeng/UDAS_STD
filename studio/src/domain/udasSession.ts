@@ -51,8 +51,8 @@ export function decodeUdasProtocolInfo(bytes: number[]): ProtocolInfoResult {
     return { ok: false, code: "PROTOCOL_INFO_VERSION", error: "Protocol Major 和 Profile Major 不得为 0。" };
   }
   const maxLogicalMessage = readU16LE(bytes, 6);
-  if (maxLogicalMessage < 4096) {
-    return { ok: false, code: "PROTOCOL_INFO_LIMIT", error: "基础 BLE Profile 的最大逻辑消息能力不得低于 4096 字节。" };
+  if (maxLogicalMessage === 0) {
+    return { ok: false, code: "PROTOCOL_INFO_LIMIT", error: "最大逻辑消息长度不得为 0。" };
   }
   return {
     ok: true,
