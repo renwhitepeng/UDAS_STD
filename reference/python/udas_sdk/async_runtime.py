@@ -145,6 +145,15 @@ class AsyncDeviceRuntime:
                 self._fail_connection(exc, generation)
                 raise
 
+    async def connect_registered_package(
+        self, device_id, registry, package_id, package_version, *, timeout=10.0
+    ):
+        """Connect using a specific package version already admitted by Registry."""
+        package = registry.get(package_id, package_version)
+        return await self.connect(
+            device_id, timeout=timeout, integration_package=package
+        )
+
     async def _exchange(self, frame, transaction_id, timeout):
         if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or timeout <= 0:
             raise ProtocolError("timeout must be a positive number")
