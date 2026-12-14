@@ -1,3 +1,10 @@
+## 2026-12-14 — Android BLE 安全适配器专项测试
+
+- 增加 Android 本地单元测试，覆盖连接注册表隔离/注销、空连接 ID、未知连接、Bonding 映射、未知 SMP 状态 fail-closed、可信主体和链路事实、角色集合快照隔离、Provider 异常及生命周期撤销/断连。
+- Android Bonding 状态读取遇到权限或状态异常时按未 Bonded 处理；链路安全和主体 Provider 异常时按不可用处理，拒绝受保护访问。
+- Android CI 从单纯编译升级为 `testDebugUnitTest assembleDebug`。
+- 测试使用模拟 Android Framework 对象，不代表真实 BLE 控制器/SMP 状态或 OEM 真机互操作已验证。
+
 # 变更记录
 
 ## Unreleased
