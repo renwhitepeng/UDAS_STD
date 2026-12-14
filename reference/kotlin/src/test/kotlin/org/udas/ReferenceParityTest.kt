@@ -302,6 +302,7 @@ class ReferenceParityTest {
             val writes = mutableListOf<Pair<ByteArray, Boolean>>()
             var notificationListener: ((ByteArray) -> Unit)? = null
             var disconnected = false
+            val cccdAcknowledgement = CompletableFuture<Void>()
             override fun connectAndDiscover(): CompletableFuture<Void> = CompletableFuture<Void>().also { it.complete(null) }
             override fun negotiatedMtu(): Int = 23
             override fun readProtocolInfo(): CompletableFuture<ByteArray> =
@@ -313,6 +314,7 @@ class ReferenceParityTest {
             override fun setDataNotificationListener(listener: ((ByteArray) -> Unit)?) {
                 notificationListener = listener
             }
+            override fun enableDataNotifications(): CompletableFuture<Void> = cccdAcknowledgement
             override fun disconnect(): CompletableFuture<Void> {
                 disconnected = true
                 return CompletableFuture<Void>().also { it.complete(null) }
@@ -324,7 +326,11 @@ class ReferenceParityTest {
         val session = UdasGattSession(transport)
         var received: UdasMessage? = null
         session.setMessageListener { message, _ -> received = message }
-        val info = session.initialize().join()
+        val initialization = session.initialize()
+        assertEquals(UdasSessionState.INITIALIZING, session.state)
+        assertFalse(initialization.isDone)
+        transport.cccdAcknowledgement.complete(null)
+        val info = initialization.join()
         assertEquals(1, info.protocolMajor)
         assertEquals(UdasSessionState.READY, session.state)
 
