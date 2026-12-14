@@ -1,9 +1,9 @@
 # UDAS Core Protocol Audit
 
 **Document:** UDAS-CPA  
-**Version:** 0.1.0-draft.2  
+**Version:** 0.1.0-draft.3  
 **Status:** Engineering Audit — Open Findings  
-**Baseline:** main @ af63b972f7ba7868a8314029555aec832727000a  
+**Baseline:** main @ d34488dd008223270c241b178ce6c7eaa914603a (2026-12-14 consistency review)  
 **Audit date:** 2026-12-14
 
 ## 1. Purpose and scope
@@ -252,3 +252,44 @@ The changes in this checkpoint define a much more complete minimum-profile contr
 - Fragment reassembly uses caller-owned buffers, one active transfer per direction, a coverage bitmap, monotonic non-reused Transfer IDs and timeout cleanup; no dynamic allocation or mandatory ACK/replay was introduced.
 - The Python reference SDK implements model-driven Property/Operation/Event handling. It contains no device-category-specific branches; sensor and climate models pass through the same Resource Client and Value Codec.
 
+
+
+## 9. Consistency review checkpoint — 2026-12-14
+
+This checkpoint re-reads the current core overview, message framing, resource model, session lifecycle, field/control registry, fragmentation proposal, VES, machine-readable registries and C reference tests. It supersedes earlier priority statements above where they imply that optional protocol mechanisms must be implemented for the minimum profile.
+
+### 9.1 Findings corrected in this review
+
+- **Core Event correlation wording:** the integrated core overview previously said that an Event uses an Event sequence. This contradicted the framing chapter and minimum profile. It now states that every baseline Event uses Transaction ID = 0, BEST_EFFORT Events do not require a sequence, and EVENT_EPOCH/EVENT_SEQUENCE apply only to explicitly declared SEQUENCED/REPLAYABLE extensions.
+- **Event reliability scope:** the core overview now explicitly classifies acknowledgement, replay, deduplication and recovery as optional extensions; BEST_EFFORT remains the baseline.
+- **Model bootstrap registry wording:** the CONTROL registry previously said that the well-known model Property identifier and encoding were still pending definition. It now points to the current proposal, `org.udas.core.device_model` with `UTF8_JSON`, and to the resource convention registry. These values remain proposals pending interoperability validation; this wording change does not freeze them.
+- **Compatibility terminology:** the integrated core overview now describes protocol/Profile compatibility validation and an optional handshake where required, rather than implying that all devices must run a general version-negotiation procedure.
+
+### 9.2 Current minimum-profile disposition
+
+| Finding | Current disposition | Minimum-profile impact |
+|---|---|---|
+| CPA-001 CONTROL correlation / handshake schema | Optional handshake schema remains conditional and open. Advanced CONTROL proposals are not baseline operations. | Does not block a profile whose Protocol Info is sufficient; blocks any Profile that mandates the handshake until its wire schema and vectors are complete. |
+| CPA-002 message-specific validation | C decoder is structural; Python schema-aware reference path and generic resource interactions have additional coverage. Cross-language parity and independent implementations remain. | Partially open; generic controller/device implementations must validate message-specific fields before acting. |
+| CPA-003 Event stream / ACK / replay | Optional reliability extension only. | Not a baseline blocker for BEST_EFFORT Events. |
+| CPA-004 model pagination / snapshot | One bounded generic Property Read is the baseline; pagination is size-driven optional work. | Not a baseline blocker while the complete model fits the declared bound. |
+| CPA-005 fragmentation | Bounded format and C reassembly implementation/tests exist, but platform behavior and final limits are not validated on MCU, Android and iOS. | Remains a BLE Profile release blocker for fragmented transfers and before Profile freeze. |
+| CPA-006 error mapping | Baseline RESPONSE envelope and error registry mapping are specified; cross-implementation error behavior still needs parity tests. | Not a reason to add retryability fields or a new control exchange to the baseline. |
+| CPA-007 capability/resource association | Explicit `capability_refs` and referential validation are implemented. | Closed for the current schema/validator contract. |
+| CPA-008 version/header compatibility | Protocol Info v1 and strict 12-octet base-header behavior are implemented in reference code and vectors; real GATT and cross-platform validation remain. | Partially open; no undefined header extension is accepted by the base decoder. |
+| CPA-009 CONTROL opcode schemas | Complete schemas are needed only for optional opcodes that are actually standardized; handshake schema is conditional. | Advanced opcode schemas are not a baseline blocker. |
+
+### 9.3 Verification boundary and next work
+
+The C test suite exercises structural message decoding, Protocol Info parsing and bounded fragment reassembly, including duplicate fragments, conflicting overlaps, out-of-order delivery, skipped Transfer IDs, timeout cleanup and Transfer ID exhaustion. This is useful reference evidence, not proof of mobile/MCU transport interoperability.
+
+The next implementation work is therefore deliberately narrow:
+
+1. Keep the baseline message and resource schemas authoritative, and add cross-language golden vectors for message-specific REQUEST/RESPONSE/EVENT semantics.
+2. Verify fragmentation at ATT_MTU=23 and larger negotiated MTUs on representative MCU, Android and iOS implementations; only measured results may change the provisional limits.
+3. Validate the 4000-octet model document and 4096-octet logical-message bounds against actual encoded response overhead and platform/device memory.
+4. Add at least one independent implementation pair and a second device model family without changing the generic parser.
+
+Do not implement EVENT_ACK, EVENT_REPLAY, OPERATION_STATUS, FLOW_CONTROL, SESSION_CLOSE, pagination, or cross-session operation recovery merely to close historical audit rows. They remain optional or deferred unless a concrete interoperability requirement justifies a separately specified extension.
+
+This checkpoint does not declare UDAS 1.0 frozen. UUID allocation, final profile parameters, physical-device interoperability, Android/iOS behavior and independent implementation parity remain open.
