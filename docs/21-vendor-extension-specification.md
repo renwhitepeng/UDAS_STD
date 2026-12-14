@@ -48,7 +48,7 @@ A function does not become a UDAS-standard function merely because multiple prod
 
 ### 2.3 Separation rule
 
-A manufacturer MUST NOT alter, replace or reinterpret a UDAS core message, field, resource kind, status, error-domain rule, security rule or wire encoding to express a business feature. Business definitions MUST be carried as manufacturer extension metadata and resources using the core-defined mechanisms.
+A manufacturer MUST NOT alter, replace or reinterpret a UDAS core message, field, resource kind, status, error-domain rule, security rule or wire encoding to express a business feature. Business definitions MUST be carried by manufacturer-defined Capability/Resource schemas and accompanying vendor documentation using the core-defined mechanisms; this does not create a free-form metadata field in the on-device Device Model.
 
 ## 3. Conformance
 
