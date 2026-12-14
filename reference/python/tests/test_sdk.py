@@ -300,6 +300,16 @@ class ResourceClientTests(unittest.TestCase):
         self.assertEqual(response.result, 22.5)
         self.assertEqual(response.state_version, 7)
 
+    def test_response_resource_id_must_match_request_when_present(self):
+        resource_id = "org.udas.property.temperature"
+        frame = encode_message(MessageType.RESPONSE, 7, [
+            TLVField(FieldID.RESOURCE_ID, b"org.udas.property.other"),
+            TLVField(FieldID.RESULT_STATUS, b"\\x03"),
+            TLVField(FieldID.RESULT, encode_value(SENSOR.schema_for(resource_id, "value"), 22.5)),
+        ])
+        with self.assertRaises(ProtocolError):
+            self.sensor_client.decode_response(frame, resource_id, 7, "read")
+
     def test_received_status_is_exposed_as_nonterminal(self):
         resource_id = "org.udas.property.temperature"
         frame = encode_message(MessageType.RESPONSE, 7, [
