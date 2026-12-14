@@ -1,0 +1,69 @@
+# 19 BLE 分片与重组格式提案
+
+**状态：Fragmentation Proposal（提案，尚未冻结）**
+
+## 19.1 设计选择
+
+基础 BLE Profile 使用 UDAS 应用层分片，不依赖平台特定的 GATT Long Write 行为。分片格式只负责将一条完整逻辑消息承载到多个 GATT 特征值传输单元；完整 UDAS Header 只存在于重组后的逻辑消息开头。
+
+## 19.2 分片头
+
+建议每个分片使用 7-octet 固定头：
+
+| 偏移 | 字段 | 长度 | 说明 |
+|---:|---|---:|---|
+| 0 | Flags | U8 | bit 0=START，bit 1=END，bit 2–7 保留且发送端置 0 |
+| 1–2 | Transfer ID | U16 | 当前方向、当前 GATT 会话内唯一的分片传输标识 |
+| 3–4 | Total Length | U16 | 完整逻辑消息总字节数 |
+| 5–6 | Offset | U16 | 本分片数据在逻辑消息中的起始偏移 |
+
+分片数据紧随头部，其长度由当前特征值长度减去 7 得出，不另设 Data Length 字段。所有多字节字段小端序。Transfer ID=0 保留。Total Length 必须大于 0 且不得超过会话协商的最大逻辑消息长度。
+
+## 19.3 标志与边界规则
+
+- START 必须且只能出现在 Offset=0 的分片。
+- END 必须且只能出现在 Offset + Fragment Data Length = Total Length 的分片。
+- 非 START 分片可先于 START 到达；接收端可暂存，但不得在收到完整且无缺口的数据前交付逻辑消息。
+- 任一分片的 Offset + Data Length 不得超过 Total Length；必须使用防溢出计算。
+- 不允许零长度分片。
+- 保留 Flags 位非零时拒绝该分片。
+- 同一 Transfer ID 下，Total Length 必须一致。
+- 完全相同的重复分片可忽略；重叠但字节不一致的分片必须终止该传输并清理缓存。
+- 所有字节范围必须恰好覆盖 [0, Total Length)，不得有缺口或冲突。
+- 完整重组后必须再执行第 12 章逻辑消息头和 TLV 校验。
+
+## 19.4 长度计算
+
+对普通 GATT Write Request/Command 和 Handle Value Notification/Indication，单次特征值 Value 的常见上限为 ATT_MTU - 3。分片数据最大长度为 ATT_MTU - 3 - 7，即 ATT_MTU - 10。若结果小于或等于 0，该 ATT_MTU 无法承载 UDAS 分片。
+
+ATT_MTU=23 时，特征值 Value 上限为 20 octets，分片头占 7 octets，单片数据最多 13 octets。实现必须根据实际协商 MTU 计算，不得硬编码 13 或 20。
+
+## 19.5 资源限制候选值
+
+| 参数 | 初始候选值 | 说明 |
+|---|---:|---|
+| 最大逻辑消息 | 4096 octets | 会话协商上限可更小 |
+| 最大并发重组 | 2 条/方向 | MCU 可声明更低值 |
+| 最大重组总缓存 | 8192 octets | 包含所有活动传输 |
+| 重组超时 | 5000 ms | 超时释放缓存并报告诊断 |
+| Transfer ID | U16 | 活动传输期间不得复用 |
+
+这些值为 Profile 工程起点，不是最终硬性要求。Device 必须在能力/会话协商中声明实际可支持上限；Controller 发送数据不得超过 Device 接收上限。
+
+## 19.6 可靠性与重传
+
+Controller→Device 基础路径使用 GATT Write Request，每个分片的 ATT Write Response 只确认该次属性写入，不代表完整逻辑消息已通过 UDAS 校验。Device 必须在完整重组和帧校验后才处理 Request。
+
+Device→Controller 基础路径使用 Notification。Notification 不提供 ATT 层确认，因此不能假设完整消息一定被应用接收。Request Response 超时后，Controller 应按事务/Operation 状态恢复规则查询；REPLAYABLE Event 使用事件序号补取。不得仅因分片未观察到就重放非幂等 Operation。
+
+本 Profile 暂不定义通用分片级 ACK/重传窗口。若未来产品需要高可靠大块传输，应定义独立可协商的可靠传输扩展，明确 ACK、窗口、重试次数和拥塞控制。
+
+## 19.7 断连与安全
+
+GATT 断连立即终止该会话所有活动 Transfer ID 并释放重组缓存。新连接不得接受旧会话分片。重组必须具备每连接和全设备资源上限，避免恶意 Transfer ID 洪泛导致内存耗尽。
+
+分片本身不提供认证、机密性或完整性；安全性来自 BLE 链路保护及 UDAS 会话/应用授权。对畸形、重复冲突和资源耗尽分片，接收端必须拒绝且不得崩溃。
+
+## 19.8 待验证事项
+
+需在 ATT_MTU=23、较大协商 MTU、不同 Android/iOS GATT 队列行为及 MCU RAM 条件下测试吞吐、延迟、重组内存、重复分片和断连清理。只有测试数据支持后才能冻结最大长度、并发重组数和超时。
