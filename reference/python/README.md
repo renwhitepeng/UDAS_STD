@@ -185,3 +185,27 @@ Security and maturity boundaries:
 - Signature files are not cryptographically verified. Packages containing a signature or declaring signature_required are rejected by this MVP.
 - PackageRegistry is process-memory only; persistence, upgrade/rollback transactions, revocation, and runtime transport binding are not implemented.
 - A package loading successfully is not evidence of hardware interoperability or certification.
+
+### Persistent package registry and compatibility evaluation
+
+Use the SQLite-backed PersistentPackageRegistry for durable local storage. Package versions coexist; installing a new version does not switch the active version.
+
+    from udas_sdk import IntegrationPackage, PersistentPackageRegistry, evaluate_package_compatibility
+    package = IntegrationPackage.from_file("environment-sensor.uip", allow_unsigned=True)
+    registry = PersistentPackageRegistry("./udas-package-store", allow_unsigned=True)
+    registry.install(package)
+    runtime = {
+        "sdk_version": "0.1.0", "profile_id": "org.udas.ble",
+        "profile_version": "1.0", "protocol_version": "1.0",
+        "platform": "windows", "transport": "ble", "firmware_version": "1.2.0",
+    }
+    result = evaluate_package_compatibility(package, runtime)
+    if result["status"] == "COMPATIBLE":
+        registry.activate(package.package_id, package.package_version)
+    registry.rollback(package.package_id, "1.0.0")
+
+Compatibility outcomes are COMPATIBLE, INCOMPATIBLE, or INDETERMINATE. Missing runtime facts are not treated as a pass. The MVP checks SDK SemVer bounds, exact UDAS profile/protocol versions, declared platform/transport support, required capabilities, and constrained firmware SemVer ranges.
+
+The registry verifies stored archive hashes and revalidates packages on startup. Uninstalling the active version is blocked; activate another installed version first. Orphan archive cleanup and advanced multi-process coordination are not yet provided.
+
+Unsigned package support remains a development-only opt-in. This does not add cryptographic signatures, publisher trust roots, revocation, runtime BLE binding, or hardware interoperability claims.
