@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define UDAS_PROTOCOL_MAJOR 1u
 #define UDAS_HEADER_SIZE 12u
 #define UDAS_TLV_HEADER_SIZE 4u
 #define UDAS_TLV_CRITICAL 0x8000u
