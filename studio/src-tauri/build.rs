@@ -82,6 +82,7 @@ fn ensure_windows_resource_icon() {
 }
 
 fn main() {
+    ensure_linux_context_icon();
     ensure_windows_resource_icon();
 
     cc::Build::new()
