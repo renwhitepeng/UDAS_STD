@@ -31,7 +31,7 @@ static bool read_generation(void *u, uint16_t h, uint32_t *g) {
 }
 static bool authorize(void *u, const char *id, uint16_t h, uint32_t g, uint8_t action) {
     fixture_t *f=(fixture_t*)u; (void)h; (void)g; (void)action;
-    f->authorize_calls++; return id != NULL && f->allow;
+    f->authorize_calls++; return id != NULL && f->allow && g == f->generation;
 }
 static udas_platform_security_source_t source_for(fixture_t *f) {
     udas_platform_security_source_t s={read_encrypted,read_authenticated,read_bonded,
@@ -63,6 +63,8 @@ int main(void) {
     snapshot.bonded=true; snapshot.credential_valid=false;
     assert(udas_platform_security_authorize(&snapshot,&policy,&authorizer,3U,2U)==UDAS_SECURITY_CREDENTIAL_EXPIRED);
     snapshot.credential_valid=true; f.allow=false;
+    assert(udas_platform_security_authorize(&snapshot,&policy,&authorizer,3U,2U)==UDAS_SECURITY_AUTHORIZATION_DENIED);
+    f.allow=true; f.generation++;
     assert(udas_platform_security_authorize(&snapshot,&policy,&authorizer,3U,2U)==UDAS_SECURITY_AUTHORIZATION_DENIED);
 
     f.fail_read=true;
