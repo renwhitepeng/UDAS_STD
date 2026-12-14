@@ -390,7 +390,10 @@ class ResourceServerTests(unittest.TestCase):
             max_logical_message=100,
         )
         request = client.build_operation_invoke(resource_id, {"mode": "cool"}, 106)
-        response = decode_message(server.handle_request(request))
+        self.assertLess(len(request), 100)
+        response_frame = server.handle_request(request)
+        self.assertLessEqual(len(response_frame), 100)
+        response = decode_message(response_frame)
         self.assertEqual(response.fields[6].value[0], ResultStatus.FAILED)
         self.assertEqual(response.fields[7].value[0], 0x01)
         self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0106)
