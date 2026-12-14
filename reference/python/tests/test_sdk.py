@@ -5,7 +5,7 @@ import unittest
 
 from udas_sdk import (
     DeviceModel, FieldID, MessageType, OperationAccepted, PropertyBinding, ResourceKind,
-    PropertyReadResult, PropertyWriteResult, ProtocolError, ResourceClient, ResourceError, ResourceServer,
+    PropertyReadResult, PropertyWriteResult, ProtocolError, ResourceClient, ResourceError, ResourceKind, ResourceServer,
     ResultStatus, TLVField, decode_message, decode_value, encode_message,
     encode_value, parse_protocol_info,
 )
