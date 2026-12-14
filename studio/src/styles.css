@@ -94,3 +94,18 @@
 .ble-error { display: grid; gap: 5px; padding: 12px 15px; color: #f0b0a7; background: #38272a; border-bottom: 1px solid #654047; font-size: 11px; }
 .ble-error span { overflow-wrap: anywhere; }
 @media (max-width: 850px) { .device-card { grid-template-columns: 1fr; gap: 10px; } .device-card > .tag { justify-self: start; } .device-scan-summary { flex-wrap: wrap; } }
+
+
+.device-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+.tag.connected { color: #8be0b0; background: #203b32; border-color: #37634f; }
+.gatt-discovery { grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px; border: 1px solid #304650; border-radius: 5px; background: #14232b; }
+.gatt-discovery > strong { color: #83cfc7; font-size: 10px; letter-spacing: .5px; text-transform: uppercase; }
+.gatt-discovery > small { color: #91a5ae; font-size: 10px; }
+.gatt-service { display: grid; gap: 8px; padding: 10px; border-left: 2px solid #5c9d96; background: #192b33; }
+.gatt-service > div:first-child { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.gatt-service code, .gatt-characteristic code { color: #a5c8ce; font: 10px Consolas, monospace; overflow-wrap: anywhere; }
+.gatt-service small { color: #78949d; font-size: 9px; }
+.gatt-characteristic { display: grid; grid-template-columns: minmax(150px, .8fr) minmax(160px, 1fr); gap: 5px 12px; padding: 7px 9px; border-top: 1px solid #2b404a; }
+.gatt-characteristic span { color: #b3c2c8; font: 10px Consolas, monospace; overflow-wrap: anywhere; }
+.gatt-characteristic small { grid-column: 1 / -1; }
+@media (max-width: 850px) { .device-actions { align-items: flex-start; } .gatt-characteristic { grid-template-columns: 1fr; } }
