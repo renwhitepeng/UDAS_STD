@@ -222,4 +222,31 @@ mod tests {
         assert!(field.critical);
         assert_eq!(field.value_hex, "61");
     }
+
+    #[test]
+    fn c_reference_matches_shared_structural_vectors() {
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../../tests/vectors/studio-structural-parity.json"))
+                .expect("shared structural parity fixture must be valid JSON");
+        for vector in fixture["vectors"].as_array().expect("vectors array") {
+            let hex = vector["wire_hex"].as_str().expect("wire_hex");
+            let bytes = hex.as_bytes().chunks_exact(2).map(|pair| {
+                let text = std::str::from_utf8(pair).expect("hex is ASCII");
+                u8::from_str_radix(text, 16).expect("wire_hex contains valid hex")
+            }).collect::<Vec<_>>();
+            let result = decode_message_native(bytes);
+            let expected_valid = vector["valid"].as_bool().expect("valid boolean");
+            assert_eq!(result.ok, expected_valid, "vector {}", vector["name"]);
+            if expected_valid {
+                assert_eq!(
+                    result.message.as_ref().unwrap().message_type,
+                    vector["message_type"].as_str().unwrap(),
+                    "vector {} message type",
+                    vector["name"]
+                );
+            } else if let Some(expected_status) = vector["status"].as_str() {
+                assert_eq!(result.status, expected_status, "vector {}", vector["name"]);
+            }
+        }
+    }
 }
