@@ -202,11 +202,14 @@ class RuntimeManager:
             if self.trace is not None:
                 transport = TracingTransportAdapter(transport, self.trace, device_id=descriptor.device_id)
             runtime = self.runtime_factory(transport, model_schema=self.model_schema, trace=self.trace)
-            runtime.connect(
+            model = runtime.connect(
                 descriptor.device_id,
                 timeout=timeout,
                 integration_package=resolution.package,
             )
+            identity = model.document.get("identity", {})
+            if identity.get("vendor_id") != descriptor.vendor_id or identity.get("model_id") != descriptor.model_id:
+                raise ProtocolError("bootstrapped device identity does not match discovery descriptor")
             with self._lock:
                 self._runtimes[descriptor.device_id] = runtime
             if self.trace is not None:
