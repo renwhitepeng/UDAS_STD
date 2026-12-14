@@ -102,7 +102,7 @@ TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type
 
 ### EVENT
 
-基础 EVENT 必须包含 RESOURCE_ID 和 EVENT_PAYLOAD；EVENT_PAYLOAD 按对应 Event 的 payload_schema 编码。EVENT_ID 仅在资源定义了独立事件子类型时使用。EVENT_EPOCH、EVENT_SEQUENCE 和 TIMESTAMP_UTC_MS 均为条件字段；基础 BEST_EFFORT Event 不要求序号、epoch、确认或补取。
+基础 EVENT 必须包含 RESOURCE_ID 和 EVENT_PAYLOAD；EVENT_PAYLOAD 按对应 Event 的 payload_schema 编码。EVENT_ID 仅在资源定义了独立事件子类型时使用。EVENT_EPOCH、EVENT_SEQUENCE 和 TIMESTAMP_UTC_MS 均为条件字段；基础 BEST_EFFORT Event 不得携带 EVENT_EPOCH/EVENT_SEQUENCE，也不要求确认或补取；只有明确声明 SEQUENCED/REPLAYABLE 扩展时才允许使用对应序号字段。
 
 ### CONTROL
 
