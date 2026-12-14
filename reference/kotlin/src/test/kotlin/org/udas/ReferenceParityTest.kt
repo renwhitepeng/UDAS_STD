@@ -458,4 +458,58 @@ class ReferenceParityTest {
         assertFalse(reassembler.hasActiveTransfer())
     }
 
+    @Test
+    fun gattServerSessionReassemblesRequestsAndNotifiesResponsesAndEvents() {
+        class FakeGattServerIo : UdasGattServerIo {
+            val notifications = mutableListOf<ByteArray>()
+            override fun negotiatedMtu(connectionId: String): Int = 23
+            override fun notifyData(connectionId: String, value: ByteArray): CompletableFuture<Void> {
+                notifications += value.copyOf()
+                return CompletableFuture<Void>().also { it.complete(null) }
+            }
+        }
+
+        val modelSchema = readJson("schemas/device-model.schema.json")
+        val model = DeviceModel.fromJson(mapper.writeValueAsString(readJson("examples/device-model-sensor.json")), modelSchema)
+        val resourceId = "org.udas.property.temperature"
+        val resourceServer = ResourceServer(
+            model,
+            properties = mapOf(resourceId to PropertyBinding(read = { mapper.readTree("21.5") })),
+            securityContextProvider = { SecurityContext(linkEncrypted = true) }
+        )
+        val protocolInfo = "0108010001000010".chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val io = FakeGattServerIo()
+        val session = UdasGattServerSession("connection-1", io, resourceServer, protocolInfo, 4096)
+        assertArrayEquals(protocolInfo, session.readProtocolInfoValue())
+
+        val client = ResourceClient(model)
+        val request = client.buildPropertyRead(resourceId, 101)
+        val requestFragments = BleFragmenter(23).fragment(request)
+        requestFragments.forEach { session.onControlPointWrite(it).join() }
+        val responseReassembler = BleFragmentReassembler(4096)
+        var responseFrame: ByteArray? = null
+        io.notifications.forEach { responseReassembler.feed(it, 100)?.let { complete -> responseFrame = complete } }
+        val response = client.decodeResponse(responseFrame!!, resourceId, 101, "read")
+        assertEquals(21.5, response.result!!.doubleValue())
+
+        io.notifications.clear()
+        val eventFrame = session.emitEvent(
+            "org.udas.event.threshold_alarm",
+            mapper.readTree("""{"sensor":"temperature","value":24.5,"threshold":23.0}"""),
+            epoch = 1,
+            sequence = 4
+        ).join()
+        assertNotNull(eventFrame)
+        val eventReassembler = BleFragmentReassembler(4096)
+        var logicalEvent: ByteArray? = null
+        io.notifications.forEach { eventReassembler.feed(it, 200)?.let { complete -> logicalEvent = complete } }
+        val event = client.decodeEvent(logicalEvent!!)
+        assertEquals(4L, event.sequence)
+
+        session.close()
+        assertThrows(java.util.concurrent.CompletionException::class.java) {
+            session.onControlPointWrite(requestFragments.first()).join()
+        }
+    }
+
 }
