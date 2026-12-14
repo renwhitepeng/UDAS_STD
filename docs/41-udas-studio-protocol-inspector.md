@@ -11,7 +11,8 @@
 - The Tauri Rust Host compiles the repository's `reference/c/src/udas_codec.c` directly using the `cc` build dependency.
 - The Rust Host exposes `decode_message_native` through a Tauri command and returns the C decoder's status plus decoded header/TLV fields.
 - Inspector can invoke the native C implementation and compare its result with the TypeScript view, including message type, Transaction ID, TLV identifiers, critical flags, lengths, values and byte offsets.
-- Rust unit tests cover a valid EVENT, a REQUEST with a TLV field and rejection of an unknown critical field.
+- Shared structural parity vectors live in tests/vectors/studio-structural-parity.json; both Vitest and Rust/C bridge tests consume the same fixture.
+- Rust unit tests cover valid and invalid frame classes against the shared vectors.
 - CI now has a dedicated `studio-native` job that builds the frontend, compiles the Tauri host and runs Rust/C bridge tests.
 
 ## Architecture
