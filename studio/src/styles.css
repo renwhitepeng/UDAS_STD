@@ -18,3 +18,20 @@
 .native-result small { color: #7f929d; }
 .native-panel .empty-state { padding: 16px; }
 @media (max-width: 1100px) { .inspector-actions { flex-wrap: wrap; justify-content: flex-end; } }
+
+
+.semantic-content { padding: 14px 16px 16px; }
+.semantic-header { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding-bottom: 14px; border-bottom: 1px solid #2a3943; }
+.semantic-header > div { display: grid; gap: 5px; }
+.semantic-header small { color: #71858f; font-size: 9px; letter-spacing: .8px; }
+.semantic-header strong { color: #dce7ec; font-size: 12px; font-family: Consolas, monospace; }
+.semantic-fields { display: grid; gap: 0; }
+.semantic-field { display: grid; gap: 7px; padding: 12px 2px; border-bottom: 1px solid #263640; }
+.semantic-field-title { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.semantic-field-title strong { color: #83cfc7; font: 600 11px Consolas, monospace; }
+.semantic-field-title span { color: #81949e; font-size: 10px; }
+.semantic-field-title .critical-label { color: #e5ad70; background: #453528; border-radius: 3px; padding: 2px 5px; font-size: 9px; }
+.semantic-field code { color: #dce7ec; background: #111b23; border: 1px solid #2a3943; border-radius: 4px; padding: 8px 10px; font: 11px/1.5 Consolas, monospace; overflow-wrap: anywhere; }
+.semantic-field > small { color: #71858f; font-size: 10px; }
+.semantic-footnote { color: #82959e; font-size: 10px; line-height: 1.7; margin: 12px 0 0; padding: 9px 10px; border-left: 2px solid #497e7a; background: #1a2a31; }
+@media (max-width: 900px) { .semantic-header { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
