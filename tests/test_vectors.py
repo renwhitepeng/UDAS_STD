@@ -104,6 +104,8 @@ def parse_message(raw):
         opcode = int.from_bytes(fields[1], 'little')
         if opcode not in known_opcodes:
             raise ValueError('unknown CONTROL_OPCODE')
+        if opcode in (0x0001, 0x0002, 0x0003) and txid != 0:
+            raise ValueError('base Session handshake CONTROL requires Transaction ID zero')
 
     return {
         'major': major, 'message_type': msg_type, 'flags': flags,
