@@ -333,6 +333,10 @@ function App() {
       addEvent("UDAS Session 未就绪或尚未读取协商 ATT MTU", "WARN", "PROTOCOL", { code: "UDAS_SEND_NOT_READY" });
       return;
     }
+    if (resourceSendGuardRef.current) {
+      addEvent("另一条 UDAS 消息正在写入 GATT，当前发送已阻止。", "WARN", "INTERACTION", { code: "UDAS_SEND_BUSY" });
+      return;
+    }
     if (!udasControlUuid || txTransferIdRef.current === 0) {
       addEvent("Control Point 未映射，或本会话 Transfer ID 已耗尽；请重新连接设备", "ERROR", "PROTOCOL", { code: "UDAS_TRANSFER_ID_EXHAUSTED" });
       return;
@@ -341,6 +345,19 @@ function App() {
     if (!parsedMessage.ok) { addEvent(parsedMessage.error, "WARN", "PROTOCOL", { code: "UDAS_SEND_INVALID_HEX" }); return; }
     const decodedMessage = decodeMessage(parsedMessage.bytes);
     if (!decodedMessage.ok) { addEvent("UDAS 帧校验失败：" + decodedMessage.error, "ERROR", "PROTOCOL", { code: decodedMessage.code }); return; }
+    if (decodedMessage.message.messageType === "EVENT" || decodedMessage.message.messageType === "RESPONSE") {
+      addEvent("Controller 发送方向不允许发送 EVENT / RESPONSE。", "ERROR", "PROTOCOL", { code: "UDAS_DIRECTION_INVALID" });
+      return;
+    }
+    if (decodedMessage.message.messageType === "REQUEST" && interactionsRef.current.some((item) =>
+      item.sessionGeneration === sessionGenerationRef.current &&
+      item.liveRequest === true &&
+      item.messageType === "REQUEST" &&
+      (item.outcome === "REQUEST_PENDING" || item.outcome === "RESULT_UNKNOWN")
+    )) {
+      addEvent("当前已有未决 REQUEST；基础发送路径限制为单个未决事务。", "WARN", "INTERACTION", { code: "UDAS_INFLIGHT_LIMIT" });
+      return;
+    }
     if (parsedMessage.bytes.length > (udasSession.protocolInfo?.maxLogicalMessage ?? 0)) {
       addEvent("待发送消息超过设备 Protocol Info 声明的最大逻辑消息长度", "ERROR", "PROTOCOL", { code: "MESSAGE_LIMIT_EXCEEDED" });
       return;
@@ -353,7 +370,12 @@ function App() {
       addEvent("UDAS 分片失败：" + String(error), "ERROR", "PROTOCOL", { code: "FRAGMENT_ENCODE_FAILED" });
       return;
     }
+    if (interactionsRef.current.some((item) => item.sessionGeneration === sessionGenerationRef.current && item.transactionId === decodedMessage.message.transactionId)) {
+      addEvent("Transaction ID 已在当前 Session 使用；拒绝重复发送。", "ERROR", "INTERACTION", { transactionId: decodedMessage.message.transactionId, code: "TRANSACTION_ID_REUSED" });
+      return;
+    }
     txTransferIdRef.current = transferId === 0xffff ? 0 : transferId + 1;
+    resourceSendGuardRef.current = true;
     recordInteraction(decodedMessage.message.messageType, decodedMessage.message.transactionId, decodedMessage.message.fields.length, true);
     addEvent("发送 UDAS " + decodedMessage.message.messageType + "：" + parsedMessage.bytes.length + " bytes，拆分为 " + fragments.length + " 个分片，Transfer ID=" + transferId, "INFO", "PROTOCOL", { transactionId: decodedMessage.message.transactionId, code: "UDAS_TX_STARTED" });
     try {
@@ -365,6 +387,8 @@ function App() {
       addEvent("UDAS 分片发送完成：" + fragments.length + " 个 GATT Write Request 已获 ATT 响应；业务结果仍待 UDAS Response", "INFO", "INTERACTION", { transactionId: decodedMessage.message.transactionId, code: "UDAS_TX_ATT_CONFIRMED" });
     } catch (error) {
       addEvent("UDAS 分片发送中断（Transfer ID=" + transferId + "，不自动重试）：" + String(error) + "。设备业务执行状态不能据此确认。", "ERROR", "TRANSPORT", { transactionId: decodedMessage.message.transactionId, code: "UDAS_TX_PARTIAL_UNKNOWN" });
+    } finally {
+      resourceSendGuardRef.current = false;
     }
   };
 
