@@ -47,6 +47,7 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [BLE 分片与重组提案](docs/19-ble-fragmentation.md)
 - [值类型、范围、精度与单位语义](docs/20-value-semantics.md)
 - [厂商扩展规范 UDAS-VES 0.3.0-draft.4（独立对外规范）](docs/21-vendor-extension-specification.md)
+- [厂商接入实施指南（从设备实现到扩展包交付）](docs/25-vendor-integration-guide.md)
 - [核心协议工程审计与未关闭问题](docs/22-core-protocol-audit.md)
 - [通用接入与最小实现原则](docs/23-generic-integration-principles.md)
 - [通用接入架构决策（核心/扩展边界、最小 Profile、Power 约定）](docs/24-generic-access-architecture-decision.md)
