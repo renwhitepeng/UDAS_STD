@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from udas_sdk import DeviceRuntime, IntegrationPackage, ProtocolError, RuntimeState
 from udas_sdk.codec import FieldID, MessageType, TLVField, decode_message, encode_message
+from udas_sdk.integration_package import _VALIDATION_TOKEN
 
 
 class LoopbackTransport:
@@ -47,6 +48,12 @@ class RuntimePackageBindingTests(unittest.TestCase):
         self.package.device_model = self.device_model
         self.package.package_id = "com.example.sensor"
         self.package.package_version = "1.0.0"
+        self.package.manifest = {"package_id": self.package.package_id, "package_version": self.package.package_version}
+        self.package.artifacts = {}
+        self.package.trust_status = "UNSIGNED"
+        self.package._validated = True
+        self.package._validation_token = _VALIDATION_TOKEN
+        self.package._integrity_digest = self.package._calculate_integrity_digest()
 
     def test_connect_registered_package_binds_matching_model(self):
         transport = LoopbackTransport(self.device_model)
