@@ -179,7 +179,7 @@ class VendorExtensionPackageTests(unittest.TestCase):
             },
             "reliability": "best_effort"
         })
-        self.assertTrue(any("x-udas-field-id" in e for e in validate_package(package)))
+        self.assertTrue(any("x-udas-member-id" in e for e in validate_package(package)))
 
 
     def test_vendor_resource_cannot_use_reserved_utf8_json(self):
