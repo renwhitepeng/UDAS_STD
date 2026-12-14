@@ -38,6 +38,7 @@ def validate_wire_schema(schema, path="$"):
         if wire_type not in ("NESTED_TLV", "UTF8_JSON"):
             errors.append(f"{path}: object requires NESTED_TLV (UTF8_JSON is reserved for bootstrap model)")
         if wire_type == "UTF8_JSON":
+            errors.append(f"{path}: UTF8_JSON is reserved for the core device-model bootstrap Property")
             return errors
         properties = schema.get("properties", {})
         seen = set()
