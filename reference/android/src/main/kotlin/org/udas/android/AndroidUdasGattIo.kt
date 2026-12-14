@@ -222,16 +222,16 @@ class AndroidUdasGattIo(
         val accepted = try {
             next.start(currentGatt)
         } catch (error: Throwable) {
-            finishActive(null, error)
+            abortConnection(error)
             return
         }
         if (!accepted) {
-            finishActive(null, IllegalStateException("Android rejected GATT operation: ${next.name}"))
+            abortConnection(IllegalStateException("Android rejected GATT operation: ${next.name}"))
             return
         }
         val timeout = Runnable {
             if (activeOperation === next) {
-                finishActive(null, java.util.concurrent.TimeoutException("Timed out waiting for ${next.name} callback"))
+                abortConnection(java.util.concurrent.TimeoutException("Timed out waiting for ${next.name} callback"))
             }
         }
         next.timeout = timeout
@@ -239,12 +239,35 @@ class AndroidUdasGattIo(
     }
 
     private fun finishActive(value: Any?, error: Throwable?) {
+        if (error != null) {
+            abortConnection(error)
+            return
+        }
         val completed = activeOperation ?: return
         completed.timeout?.let(handler::removeCallbacks)
         activeOperation = null
-        if (error == null) completed.future.complete(value)
-        else completed.future.completeExceptionally(error)
+        completed.future.complete(value)
         startNext()
+    }
+
+    /** A timed-out/failed GATT procedure leaves controller state uncertain; never issue the next op. */
+    private fun abortConnection(error: Throwable) {
+        failAll(error)
+        notificationListener = null
+        val current = gatt
+        if (current == null) {
+            finishDisconnect(error)
+            return
+        }
+        try {
+            @Suppress("MissingPermission")
+            current.disconnect()
+            handler.postDelayed({
+                if (gatt === current) finishDisconnect(error)
+            }, 2_000)
+        } catch (_: Throwable) {
+            finishDisconnect(error)
+        }
     }
 
     private fun failAll(error: Throwable) {
@@ -315,10 +338,19 @@ class AndroidUdasGattIo(
                     failConnect(IllegalStateException("GATT service discovery failed: status=$status"))
                     return@post
                 }
-                val service = source.getService(profile.serviceUuid)
-                val cp = service?.getCharacteristic(profile.controlPointUuid)
-                val data = service?.getCharacteristic(profile.dataUuid)
-                val info = service?.getCharacteristic(profile.protocolInfoUuid)
+                val service: android.bluetooth.BluetoothGattService?
+                val cp: BluetoothGattCharacteristic?
+                val data: BluetoothGattCharacteristic?
+                val info: BluetoothGattCharacteristic?
+                try {
+                    service = source.getService(profile.serviceUuid)
+                    cp = service?.getCharacteristic(profile.controlPointUuid)
+                    data = service?.getCharacteristic(profile.dataUuid)
+                    info = service?.getCharacteristic(profile.protocolInfoUuid)
+                } catch (error: Throwable) {
+                    failConnect(error)
+                    return@post
+                }
                 if (cp == null || data == null || info == null ||
                     cp.properties and BluetoothGattCharacteristic.PROPERTY_WRITE == 0 ||
                     data.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY == 0 ||
@@ -455,7 +487,7 @@ class AndroidUdasGattIo(
     private fun failConnect(error: Throwable) {
         connectFuture?.let { if (!it.isDone) it.completeExceptionally(error) }
         connectFuture = null
-        finishDisconnect(error)
+        abortConnection(error)
     }
 
     private fun <T> failed(error: Throwable): CompletableFuture<T> {
