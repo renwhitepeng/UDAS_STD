@@ -170,7 +170,11 @@ class ResourceServer:
                 if result_value is not None:
                     fields.append(TLVField(FieldID.RESULT, self._encode_server_value(resource["value_schema"], result_value)))
                 if state_version is not None:
-                    fields.append(TLVField(FieldID.STATE_VERSION, self._pack_unsigned(state_version, 32, "STATE_VERSION")))
+                    try:
+                        version_bytes = self._pack_unsigned(state_version, 32, "STATE_VERSION")
+                    except ProtocolError as error:
+                        raise ResourceError(0x05, 0x0501, str(error)) from error
+                    fields.append(TLVField(FieldID.STATE_VERSION, version_bytes))
                 return self._success_response(message.transaction_id, resource_id, fields)
 
             if not resource.get("readable", False) or binding.read is None:
