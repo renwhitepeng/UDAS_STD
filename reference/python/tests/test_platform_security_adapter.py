@@ -1,10 +1,11 @@
 import json
 import pathlib
 import unittest
+import threading
 
 from udas_sdk import (
     DeviceModel, ResourceSecurityPolicy, SecurityContext, SecurityContextStore,
-    SecurityPolicyError,
+    SecurityPolicyError, PlatformSecurityAdapterManager,
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -100,6 +101,135 @@ class PlatformSecurityAdapterContractTests(unittest.TestCase):
                 SecurityContext(link_encrypted=True, link_authenticated=True, bonded=False),
             )
         self.assertEqual(raised.exception.code, 0x0406)
+
+
+
+class PlatformSecurityAdapterManagerTests(unittest.TestCase):
+    def test_new_connection_and_trusted_refresh(self):
+        manager = PlatformSecurityAdapterManager(
+            lambda connection_id: SecurityContext(
+                link_encrypted=True, principal_id=f"principal-{connection_id}"
+            )
+        )
+        store = manager.on_connection_established("conn-1")
+        provider = manager.provider_for("conn-1")
+        self.assertIs(provider, store)
+        self.assertIsNone(provider())
+        self.assertFalse(provider().link_encrypted)
+        self.assertTrue(manager.on_link_security_changed("conn-1"))
+        self.assertTrue(provider().link_encrypted)
+        self.assertEqual(provider().principal_id, "principal-conn-1")
+
+    def test_missing_or_throwing_source_fails_closed(self):
+        available = {"value": True}
+
+        def source(_):
+            if not available["value"]:
+                return None
+            return SecurityContext(link_encrypted=True)
+
+        manager = PlatformSecurityAdapterManager(source)
+        store = manager.on_connection_established("conn-1")
+        self.assertTrue(manager.refresh("conn-1"))
+        available["value"] = False
+        self.assertFalse(manager.on_principal_authenticated("conn-1"))
+        self.assertIsNone(store())
+        throwing = PlatformSecurityAdapterManager(
+            lambda _: (_ for _ in ()).throw(RuntimeError("platform unavailable"))
+        )
+        failed = throwing.on_connection_established("conn-2")
+        self.assertFalse(throwing.refresh("conn-2"))
+        self.assertIsNone(failed())
+
+    def test_disconnect_invalidates_old_provider_and_reconnect_isolated(self):
+        manager = PlatformSecurityAdapterManager(
+            lambda _: SecurityContext(link_encrypted=True)
+        )
+        old_store = manager.on_connection_established("conn-1")
+        self.assertTrue(manager.refresh("conn-1"))
+        old_provider = manager.provider_for("conn-1")
+        self.assertTrue(manager.on_disconnected("conn-1"))
+        self.assertFalse(old_provider().link_encrypted)
+        self.assertIsNone(manager.store_for("conn-1"))
+
+        new_store = manager.on_connection_established("conn-1")
+        self.assertIsNot(old_store, new_store)
+        self.assertIsNone(new_store())
+        self.assertEqual(manager.active_connection_count(), 1)
+
+    def test_principal_revocation_invalidates_matching_connections(self):
+        def source(connection_id):
+            principal = "principal-A" if connection_id in ("a", "b") else "principal-B"
+            return SecurityContext(link_encrypted=True, principal_id=principal)
+
+        manager = PlatformSecurityAdapterManager(source)
+        stores = {
+            key: manager.on_connection_established(key)
+            for key in ("a", "b", "c")
+        }
+        for key in stores:
+            self.assertTrue(manager.refresh(key))
+        self.assertEqual(manager.on_credential_revoked("principal-A"), 2)
+        self.assertIsNone(stores["a"]())
+        self.assertIsNone(stores["b"]())
+        self.assertIsNotNone(stores["c"]())
+
+    def test_ownership_change_and_factory_reset_invalidate_all(self):
+        manager = PlatformSecurityAdapterManager(
+            lambda _: SecurityContext(link_encrypted=True)
+        )
+        stores = [manager.on_connection_established(key) for key in ("a", "b")]
+        for key in ("a", "b"):
+            self.assertTrue(manager.refresh(key))
+        self.assertEqual(manager.on_ownership_changed(), 2)
+        self.assertTrue(all(store() is None for store in stores))
+        for key in ("a", "b"):
+            self.assertTrue(manager.refresh(key))
+        self.assertEqual(manager.on_factory_reset(), 2)
+        self.assertTrue(all(store() is None for store in stores))
+
+    def test_disconnect_wins_against_late_source_snapshot(self):
+        entered = threading.Event()
+        release = threading.Event()
+
+        def source(_):
+            entered.set()
+            self.assertTrue(release.wait(2))
+            return SecurityContext(link_encrypted=True, principal_id="stale")
+
+        manager = PlatformSecurityAdapterManager(source)
+        store = manager.on_connection_established("race")
+        result = []
+        worker = threading.Thread(target=lambda: result.append(manager.refresh("race")))
+        worker.start()
+        self.assertTrue(entered.wait(2))
+        self.assertTrue(manager.on_disconnected("race"))
+        release.set()
+        worker.join(2)
+        self.assertEqual(result, [False])
+        self.assertIsNone(store())
+
+    def test_revocation_wins_before_principal_snapshot_is_bound(self):
+        entered = threading.Event()
+        release = threading.Event()
+
+        def source(_):
+            entered.set()
+            self.assertTrue(release.wait(2))
+            return SecurityContext(link_encrypted=True, principal_id="revoked")
+
+        manager = PlatformSecurityAdapterManager(source)
+        store = manager.on_connection_established("revocation-race")
+        result = []
+        worker = threading.Thread(target=lambda: result.append(manager.refresh("revocation-race")))
+        worker.start()
+        self.assertTrue(entered.wait(2))
+        # The principal is not bound yet; the manager epoch must still cancel this bind.
+        self.assertEqual(manager.on_credential_revoked("revoked"), 0)
+        release.set()
+        worker.join(2)
+        self.assertEqual(result, [False])
+        self.assertIsNone(store())
 
 
 if __name__ == "__main__":
