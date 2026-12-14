@@ -53,6 +53,21 @@ describe("Device Model driven Event decoder", () => {
     expect(result).toEqual({ ok: true, hasResult: true, value: 25.3 });
   });
 
+  it("preserves an explicitly present empty-object Operation RESULT", () => {
+    const model = parseDeviceModel(sensorModel);
+    if (!model.ok) throw new Error(model.error);
+    const operation = model.model.resources.find((item) => item.kind === "operation");
+    if (!operation || operation.kind !== "operation") throw new Error("operation fixture missing");
+    const result = decodeResourceResult({
+      transactionId: 13,
+      resourceId: operation.resource_id,
+      status: "COMPLETED",
+      resultHex: "",
+      semantics: "completed"
+    }, operation);
+    expect(result).toEqual({ ok: true, hasResult: true, value: {} });
+  });
+
   it("decodes Event payload members by Schema-local Field ID", () => {
     const result = decodeDeviceEvent(message(payload()), eventResource());
     expect(result.ok).toBe(true);
