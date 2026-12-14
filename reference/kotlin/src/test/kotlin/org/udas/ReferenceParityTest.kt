@@ -377,4 +377,43 @@ class ReferenceParityTest {
         assertEquals(UdasSessionState.DISCONNECTED, session.state)
     }
 
+    @Test
+    fun kotlinVersionedPropertyUsesAtomicHandlerSnapshotAndExpectedVersion() {
+        val modelSchema = readJson("schemas/device-model.schema.json")
+        val document = mapper.readTree(mapper.writeValueAsString(readJson("examples/device-model-sensor.json")))
+        val resourceId = "org.udas.property.temperature"
+        val resourceNode = document.path("resources").first { it.path("resource_id").asText() == resourceId }
+        (resourceNode as com.fasterxml.jackson.databind.node.ObjectNode).put("state_versioned", true)
+        val model = DeviceModel.fromJson(mapper.writeValueAsString(document), modelSchema)
+        var value = mapper.readTree("22.0")
+        var version = 10L
+        val server = ResourceServer(
+            model,
+            properties = mapOf(resourceId to PropertyBinding(
+                read = { PropertyReadResult(value, version) },
+                write = { next, expected ->
+                    if (expected != null && expected != version) throw RemoteFailure(0x03, 0x0305, "STATE_CONFLICT")
+                    value = next
+                    version++
+                    PropertyWriteResult(value, version)
+                }
+            )),
+            securityContextProvider = { SecurityContext(linkEncrypted = true) }
+        )
+        val client = ResourceClient(model)
+        val readFrame = client.buildPropertyRead(resourceId, 81)
+        val readResponse = client.decodeResponse(server.handleRequest(readFrame), resourceId, 81, "read")
+        assertEquals(10L, readResponse.stateVersion)
+
+        val writeFrame = client.buildPropertyWrite(resourceId, mapper.readTree("23.0"), 82, expectedStateVersion = 10)
+        val writeResponse = client.decodeResponse(server.handleRequest(writeFrame), resourceId, 82, "write")
+        assertEquals(11L, writeResponse.stateVersion)
+        assertEquals(23.0, writeResponse.result!!.doubleValue())
+
+        val staleFrame = client.buildPropertyWrite(resourceId, mapper.readTree("24.0"), 83, expectedStateVersion = 10)
+        val staleResponse = client.decodeResponse(server.handleRequest(staleFrame), resourceId, 83, "write")
+        assertEquals(ResultStatus.FAILED, staleResponse.status)
+        assertEquals(0x0305, staleResponse.error!!.code)
+    }
+
 }
