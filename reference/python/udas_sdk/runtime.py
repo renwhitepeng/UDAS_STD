@@ -84,6 +84,8 @@ class DeviceRuntime:
                 continue
 
     def connect(self, device_id, *, timeout=10.0, integration_package=None):
+        if integration_package is not None and not isinstance(integration_package, IntegrationPackage):
+            raise ProtocolError("integration_package must be a validated IntegrationPackage")
         with self._lock:
             if self.state != RuntimeState.DISCONNECTED:
                 raise ProtocolError(f"connect is invalid in state {self.state.value}")
@@ -103,8 +105,6 @@ class DeviceRuntime:
                 max_logical_message=self.max_logical_message,
             )
             if integration_package is not None:
-                if not isinstance(integration_package, IntegrationPackage):
-                    raise ProtocolError("integration_package must be a validated IntegrationPackage")
                 packaged_model = integration_package.device_model
                 if packaged_model.document != model.document:
                     raise ProtocolError(
