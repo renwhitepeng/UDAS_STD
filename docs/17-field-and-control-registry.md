@@ -201,7 +201,7 @@ CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在
 3. Field ID 与 Opcode 的机器可读 Schema，及文档与 JSON 的自动一致性检查。
 4. 未知 Critical/non-critical 字段、未知 Opcode、重复字段、非法方向、非法状态和越界长度测试向量。
 5. C 参考实现与至少两种独立客户端实现的互操作验证。
-6. 事件 ACK/replay、能力分页、流控和断连恢复的端到端测试。
+6. 对实际纳入标准的可选扩展分别进行端到端测试（例如可靠 Event ACK/replay、模型分页或流控）；未纳入 Base Profile 的扩展不构成基础实现的冻结门槛。
 7. 厂商扩展编号分配与冲突治理规则。
 
 在以上条件完成前，本注册表保持 Public Review Proposal，不构成冻结的 UDAS 1.0 标识符分配。
