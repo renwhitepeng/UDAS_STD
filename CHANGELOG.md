@@ -128,3 +128,5 @@
 - BEST_EFFORT Event 不再强制携带 sequence_scope；仅 SEQUENCED/REPLAYABLE Event 必须声明序号作用域。
 - 移除异步 Operation 一律强制 Request Token 的语义验证，改为由资源实际幂等/重试需求决定。
 - 增加最小模型、标准 Power 能力、BEST_EFFORT Event 和序号字段条件约束测试。
+
+- 修正最小设备模型测试中的资源选择方式，按 Resource Kind 定位 Operation/Event，避免依赖数组顺序。
