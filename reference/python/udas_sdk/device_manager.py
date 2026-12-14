@@ -235,7 +235,10 @@ class RuntimeManager:
             transport = self.transport_factory(descriptor)
             if self.trace is not None:
                 transport = TracingTransportAdapter(transport, self.trace, device_id=descriptor.device_id)
-            runtime = self.runtime_factory(transport, model_schema=self.model_schema, trace=self.trace)
+            runtime_kwargs = {"model_schema": self.model_schema}
+            if self.trace is not None:
+                runtime_kwargs["trace"] = self.trace
+            runtime = self.runtime_factory(transport, **runtime_kwargs)
             model = runtime.connect(
                 descriptor.device_id,
                 timeout=timeout,
