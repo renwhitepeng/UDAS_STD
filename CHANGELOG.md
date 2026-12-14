@@ -283,3 +283,10 @@ Python 与 Kotlin 通用 Client/Server 均通过亮度 Property Write、场景 O
 - 所有权变更与恢复出厂设置现在先推进 manager-wide lifecycle epoch，再失效活动连接上下文；正在读取的旧快照无法通过 epoch 校验。
 - 三个平台新增确定性并发测试，分别覆盖 ownership-change 与 factory-reset 两种过渡。
 - 更新 PSA 契约，明确全局生命周期事件必须使在途快照失效；自动化通过不代表真实设备验证。
+
+
+### PSA 跨平台一致性证据矩阵
+
+- 新增 13 个 PSA 向量对 Python、Kotlin、Android、iOS 与 C firmware 五个目标的覆盖证据矩阵，逐项标注自动化行为测试、平台事实映射、共享核心测试、契约要求、平台限制及适配器范围外项目。
+- 新增证据索引完整性校验工具，并纳入 GitHub Actions；校验全部 65 个向量/平台条目及证据文件标记。
+- 明确证据索引校验不等于执行测试或完整平台一致性认证；C 生命周期管理与 iOS Bonding 能力仍有明确范围限制。
