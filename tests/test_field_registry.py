@@ -62,7 +62,7 @@ def main() -> None:
     if set(registry.get("identifier_spaces", {})) != required_spaces:
         fail("identifier_spaces must declare all and only the nine governed spaces")
 
-    if "product business functions" not in " ".join(registry.get("notes", [])):
+    if "product business functions" not in " ".join(registry.get("notes", [])).lower():
         fail("registry notes must state business functions are not CONTROL_OPCODEs")
     if "0x0001-0x3FFF" not in registry.get("control_opcode_range", {}).get("standard", ""):
         fail("standard CONTROL_OPCODE range missing")
