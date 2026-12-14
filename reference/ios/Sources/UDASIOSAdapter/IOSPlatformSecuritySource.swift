@@ -247,6 +247,8 @@ public final class IOSPlatformSecurityAdapterManager {
 
     private func invalidateAll() -> Int {
         lock.lock()
+        // Reject every source snapshot already in flight before invalidating stores.
+        revocationEpoch &+= 1
         let activeStores = Array(stores.values)
         lock.unlock()
         activeStores.forEach { $0.invalidate() }
