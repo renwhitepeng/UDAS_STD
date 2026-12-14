@@ -1,3 +1,10 @@
+## 2026-12-14 — Python SDK UIP Loader MVP
+
+- 新增 `reference/python/udas_sdk/integration_package.py`，提供 `IntegrationPackage.from_file()` 和进程内 `PackageRegistry`。
+- Loader 校验 ZIP 路径/大小/压缩比/重复文件、Manifest、artifact SHA-256、入口、Device Model 和可选 VES 的结构与交叉引用。
+- 未签名包默认拒绝；开发者必须显式设置 `allow_unsigned=True`，Registry 也必须显式允许 unsigned。含签名或声明 `signature_required` 的包因密码学验证尚未实现而拒绝加载。
+- 新增 SDK Loader/Registry 测试。当前 Registry 仅内存，不提供持久化安装、升级迁移或设备运行时 Transport 绑定。
+
 ## 2026-12-14 — Python PSA-010 测试 Schema 修正
 
 - 修正远端伪造安全声明回归测试中的输入 Schema：为测试注入的 `link_encrypted` 和 `roles` 字段补齐合法的 UDAS wire annotations 与 member IDs。测试目的仍是验证远端 payload 声明不能覆盖可信本地安全上下文。
