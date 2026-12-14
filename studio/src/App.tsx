@@ -140,6 +140,7 @@ function App() {
       setUdasProtocolInfoUuid("");
       setUdasSession({ state: "DISCONNECTED" });
       setAttMtu(null);
+      attMtuRef.current = null;
       txTransferIdRef.current = 1;
       reassemblerRef.current.reset();
       addEvent("BLE 设备已断开连接", "INFO", "TRANSPORT", { code: "BLE_DISCONNECTED" });
