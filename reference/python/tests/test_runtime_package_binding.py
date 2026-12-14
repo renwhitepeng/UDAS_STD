@@ -96,6 +96,7 @@ class RuntimePackageBindingTests(unittest.TestCase):
         runtime = DeviceRuntime(LoopbackTransport(self.device_model), model_schema="unused")
         with self.assertRaisesRegex(ProtocolError, "validated IntegrationPackage"):
             runtime.connect("sensor-03", integration_package=SimpleNamespace(device_model=self.device_model))
+        self.assertFalse(runtime.transport.connected)
 
 
 if __name__ == "__main__":
