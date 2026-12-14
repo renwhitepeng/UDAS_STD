@@ -45,6 +45,7 @@ typedef struct {
     uint8_t active;
     uint8_t saw_start;
     uint8_t saw_end;
+    uint8_t sequence_initialized;
 } udas_reassembly_t;
 
 udas_status_t udas_decode_message(const uint8_t *buf, size_t len, udas_message_view_t *out);
