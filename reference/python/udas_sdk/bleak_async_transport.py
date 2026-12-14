@@ -119,7 +119,7 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
         self._record("CONNECT", outcome="STARTED")
         try:
             self._client = self._make_client(device_id)
-            connected = await self._client.connect()
+            connected = await asyncio.wait_for(self._client.connect(), timeout=self.connect_timeout)
             if connected is False or not getattr(self._client, "is_connected", True):
                 raise AsyncTransportError("Bleak rejected the BLE connection")
 
@@ -145,7 +145,7 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
                         f"GATT characteristic {uuid} lacks required property {required_property}"
                     )
 
-            raw_info = await self._client.read_gatt_char(self.profile.protocol_info_uuid)
+            raw_info = await asyncio.wait_for(\n                self._client.read_gatt_char(self.profile.protocol_info_uuid),\n                timeout=self.connect_timeout,\n            )
             info = parse_protocol_info(bytes(raw_info))
             if info.protocol_major != self.profile.protocol_major or info.profile_major != self.profile.profile_major:
                 raise AsyncTransportError(
@@ -165,7 +165,7 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
             # Set the connected state before subscription because some backends can
             # deliver the first notification while start_notify is completing.
             self._connected = True
-            await self._client.start_notify(self.profile.data_uuid, self._notification_callback)
+            await asyncio.wait_for(\n                self._client.start_notify(self.profile.data_uuid, self._notification_callback),\n                timeout=self.connect_timeout,\n            )
             self._subscribed = True
             self._record(
                 "READY", outcome="SUBSCRIBED",
@@ -233,6 +233,8 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
         await self._close_client()
         self._reassembler = None
         self._client = None
+        self._mtu = None
+        self._device_max_message = None
         self._record("ERROR", outcome="ERROR", detail=str(error))
         if was_connected:
             self._notify_disconnect(error)
@@ -289,11 +291,11 @@ class BleakAsyncTransportAdapter(AsyncTransportAdapter):
         try:
             if was_subscribed:
                 try:
-                    await client.stop_notify(self.profile.data_uuid)
+                    await asyncio.wait_for(client.stop_notify(self.profile.data_uuid), timeout=2.0)
                 except Exception:
                     pass
             if getattr(client, "is_connected", False):
-                await client.disconnect()
+                await asyncio.wait_for(client.disconnect(), timeout=5.0)
         except Exception:
             pass
 
