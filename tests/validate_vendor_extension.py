@@ -43,11 +43,11 @@ def validate_wire_schema(schema, path="$"):
         properties = schema.get("properties", {})
         seen = set()
         for name, child in properties.items():
-            field_id = child.get("x-udas-field-id") if isinstance(child, dict) else None
+            field_id = child.get("x-udas-member-id") if isinstance(child, dict) else None
             if not isinstance(field_id, int) or isinstance(field_id, bool) or not 1 <= field_id <= 0x7FFF:
-                errors.append(f"{path}.properties.{name}: x-udas-field-id must be an integer in 1..0x7FFF")
+                errors.append(f"{path}.properties.{name}: x-udas-member-id must be an integer in 1..0x7FFF")
             elif field_id in seen:
-                errors.append(f"{path}.properties.{name}: duplicate x-udas-field-id {field_id} in object")
+                errors.append(f"{path}.properties.{name}: duplicate x-udas-member-id {field_id} in object")
             else:
                 seen.add(field_id)
             critical = child.get("x-udas-critical", True) if isinstance(child, dict) else True
