@@ -1,9 +1,9 @@
 # UDAS Core Protocol Audit
 
 **Document:** UDAS-CPA  
-**Version:** 0.1.0-draft.3  
+**Version:** 0.1.0-draft.4  
 **Status:** Engineering Audit — Open Findings  
-**Baseline:** main @ d34488dd008223270c241b178ce6c7eaa914603a (2026-12-14 consistency review)  
+**Baseline:** main @ 11517a8fd14087de266e6ddea0c20ebc8db7ec38 (2026-12-14 consistency and SDK review)  
 **Audit date:** 2026-12-14
 
 ## 1. Purpose and scope
@@ -299,6 +299,6 @@ This checkpoint does not declare UDAS 1.0 frozen. UUID allocation, final profile
 
 The consistency review also found that the C base decoder rejected Protocol Major = 0 but accepted any other non-zero major, even though this decoder implements the UDAS 1.x base framing and Protocol Info compatibility requires major version 1. The base codec now defines `UDAS_PROTOCOL_MAJOR = 1` and returns `UDAS_ERR_VERSION` for any other message-header major. The Python golden-vector parser applies the same rule; a Protocol Major = 2 negative vector is shared by the host vector suite, and a corresponding negative C test was added. Chapter 12 states the matching normative rule. This is a strict base-decoder rule, not a general version-negotiation mechanism.
 
-The repository changes are committed, but no GitHub Actions workflow run was returned for the reviewed commits. The new C and Python negative checks must therefore be treated as added but not yet CI-executed in this checkpoint. Do not report this change as test-passing until a build/test run is observed.
+The first SDK test attempt failed because the new test fixtures contained escaped byte literals of the wrong length; the fixture was corrected in the next commit. GitHub Actions run [49264119895](https://github.com/renwhitepeng/UDAS_STD/actions/runs/49264119895) then completed successfully on commit `11517a8fd14087de266e6ddea0c20ebc8db7ec38`. All workflow steps passed: C build and smoke tests, Device Model Schema, VES package/schema/semantic checks, protocol golden vectors, C/registry parity validation, Python SDK tests, and JSON artifact validation. This is automated reference evidence only; it does not establish hardware interoperability.
 
 A registry parity check was also added to `tests/test_field_registry.py`. It compares the C decoder's hand-written Field ID-to-Message Type masks against `schemas/field-registry.json`; a direct content comparison confirms the current 25 standard field entries match. This avoids code generation while making future drift fail the registry test.
