@@ -61,3 +61,13 @@
 .log-category { color: #7ea9aa; font-size: 9px; letter-spacing: .4px; }
 .log-transaction, .log-code { color: #a4b4bc; font: 9px Consolas, monospace; }
 @media (max-width: 1100px) { .interaction-row { grid-template-columns: 90px 85px 100px 45px minmax(110px,1fr); gap: 6px; } }
+
+
+.logs-page { overflow: hidden; }
+.logs-toolbar { display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid #293943; }
+.logs-toolbar input { flex: 1; min-width: 120px; background: #101a21; border: 1px solid #344651; border-radius: 4px; padding: 8px 10px; color: #dce5eb; font-size: 11px; }
+.logs-table { padding: 0 14px; overflow-x: auto; }
+.logs-row { display: grid; grid-template-columns: 95px 55px 100px 75px 120px minmax(180px,1fr); gap: 10px; align-items: center; min-height: 35px; border-bottom: 1px solid #293943; color: #b8c8ce; font-size: 10px; }
+.logs-head { color: #71858f; font-size: 9px; letter-spacing: .5px; }
+.logs-row time, .logs-row code { color: #91a5ae; font-family: Consolas, monospace; }
+.logs-page .semantic-footnote { margin: 12px 14px; }
