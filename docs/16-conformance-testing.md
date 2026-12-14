@@ -19,6 +19,8 @@
 
 ## 16.3 帧编码测试
 
+Schema 值编码黄金向量必须覆盖 Boolean、无符号/有符号整数、定点数、UTF-8、BYTES、嵌套对象、数组、空对象/空数组和 UTF8_JSON bootstrap。参考 SDK 的输出必须与 `tests/vectors/value-encoding.json` 字节级一致。
+
 - 正常最小消息、空负载和多 TLV 消息；
 - U16/U32 边界值和小端序；
 - 非法协议版本、未知消息类型、非法 Header Length；
