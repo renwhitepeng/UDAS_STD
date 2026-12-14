@@ -17,6 +17,60 @@ class SecurityContext:
     attributes: Mapping[str, object] = field(default_factory=dict)
 
 
+class SecurityContextStore:
+    """Thread-safe, connection-scoped holder for trusted security context.
+
+    Create one store per authenticated transport connection. Invalidate it on
+    disconnect, reconnect, logout, credential revocation or ownership change.
+    """
+    def __init__(self, context=None):
+        from threading import RLock
+        self._lock = RLock()
+        self._context = None
+        self._generation = 0
+        if context is not None:
+            self.bind(context)
+
+    @property
+    def generation(self):
+        with self._lock:
+            return self._generation
+
+    def bind(self, context, *, expected_generation=None):
+        if not isinstance(context, SecurityContext):
+            raise TypeError("context must be a trusted SecurityContext")
+        with self._lock:
+            if expected_generation is not None and expected_generation != self._generation:
+                raise RuntimeError("stale connection generation")
+            self._context = context
+            self._generation += 1
+            return self._generation
+
+    def invalidate(self):
+        """Invalidate the active connection/session and advance its generation."""
+        with self._lock:
+            self._context = None
+            self._generation += 1
+            return self._generation
+
+    def revoke_principal(self, principal_id):
+        """Invalidate the active session only when it belongs to this principal."""
+        with self._lock:
+            if self._context is None or self._context.principal_id != principal_id:
+                return False
+            self._context = None
+            self._generation += 1
+            return True
+
+    def invalidate_for_ownership_change(self):
+        """Invalidate all connection-scoped authority after an owner transfer."""
+        return self.invalidate()
+
+    def __call__(self):
+        with self._lock:
+            return self._context
+
+
 class SecurityPolicyError(Exception):
     def __init__(self, domain, code, detail):
         super().__init__(detail)
