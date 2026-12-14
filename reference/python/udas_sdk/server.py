@@ -17,7 +17,12 @@ BOOTSTRAP_VALUE_SCHEMA = {"type": "object", "x-udas-wire-type": "UTF8_JSON"}
 class PropertyBinding:
     read: object = None
     write: object = None
-    get_state_version: object = None
+
+
+@dataclass(frozen=True)
+class PropertyReadResult:
+    value: object
+    state_version: int
 
 
 @dataclass(frozen=True)
@@ -154,10 +159,10 @@ class ResourceServer:
                 else:
                     result_value = write_result
                     state_version = None
-                if state_versioned and state_version is None and binding.get_state_version is not None:
-                    state_version = binding.get_state_version()
                 if state_versioned and state_version is None:
-                    raise ResourceError(0x05, 0x0501, "state version unavailable after write")
+                    raise ResourceError(0x05, 0x0501, "versioned write handler must return an atomic state version")
+                if not state_versioned and state_version is not None:
+                    raise ResourceError(0x05, 0x0501, "non-versioned Property handler returned STATE_VERSION")
                 fields = [
                     TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
                     TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.COMPLETED,))),
@@ -170,16 +175,31 @@ class ResourceServer:
 
             if not resource.get("readable", False) or binding.read is None:
                 raise ResourceError(0x03, 0x0302, "Property is not readable")
-            value = binding.read()
+            read_result = binding.read()
+            if state_versioned:
+                if not isinstance(read_result, PropertyReadResult):
+                    raise ResourceError(0x05, 0x0501, "versioned read handler must return an atomic value/state-version snapshot")
+                value = read_result.value
+                state_version = read_result.state_version
+            elif isinstance(read_result, PropertyReadResult):
+                if read_result.state_version is not None:
+                    raise ResourceError(0x05, 0x0501, "non-versioned Property handler returned STATE_VERSION")
+                value = read_result.value
+                state_version = None
+            else:
+                value = read_result
+                state_version = None
             fields = [
                 TLVField(FieldID.RESOURCE_ID, resource_id.encode("utf-8")),
                 TLVField(FieldID.RESULT_STATUS, bytes((ResultStatus.COMPLETED,))),
                 TLVField(FieldID.RESULT, self._encode_server_value(resource["value_schema"], value)),
             ]
-            if state_versioned:
-                if binding.get_state_version is None:
-                    raise ResourceError(0x05, 0x0501, "state version unavailable")
-                fields.append(TLVField(FieldID.STATE_VERSION, self._pack_unsigned(binding.get_state_version(), 32, "STATE_VERSION")))
+            if state_version is not None:
+                try:
+                    version_bytes = self._pack_unsigned(state_version, 32, "STATE_VERSION")
+                except ProtocolError as error:
+                    raise ResourceError(0x05, 0x0501, str(error)) from error
+                fields.append(TLVField(FieldID.STATE_VERSION, version_bytes))
             return self._success_response(message.transaction_id, resource_id, fields)
         except ResourceError as error:
             return self._error_response(message.transaction_id, resource_id, error)
