@@ -49,7 +49,7 @@ The C reference layer provides structural message decoding, Protocol Info parsin
 ### CPA-003 — Event identity, ordering and acknowledgement
 
 - **Severity:** P2 — optional reliable-Event Profile.
-- Baseline Event identity is its Event Resource ID. An Event that declares `SEQUENCED` or `REPLAYABLE` reliability must declare its sequence scope and carry the required sequence metadata. BEST_EFFORT Events do not require sequence metadata.
+- Baseline Event identity is its Event Resource ID. An Event that declares `SEQUENCED` or `REPLAYABLE` reliability must declare its sequence scope and carry the required sequence metadata. BEST_EFFORT Events MUST NOT carry EVENT_SEQUENCE or EVENT_EPOCH.
 - A separate global EVENT_STREAM_ID is not required for the Base Profile. If a future device needs multiple independently acknowledged streams under one Event Resource, that Profile must define the additional identity and replay contract.
 - EVENT_ACK and EVENT_REPLAY remain optional; no application-level ACK/replay is required for baseline Event delivery.
 - **Status:** Baseline Event behavior implemented in the Python SDK; reliable delivery/replay deferred.
