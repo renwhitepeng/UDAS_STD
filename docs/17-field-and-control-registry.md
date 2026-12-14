@@ -104,7 +104,7 @@ Resource Kind 只表示资源类别，不表示具体业务功能。
 | 值 | 名称 | 语义 |
 |---:|---|---|
 | 0x01 | RECEIVED | 完成基础帧及 TLV 结构校验 |
-| 0x02 | ACCEPTED | 通过适用的 Schema、安全、前置条件和资源检查，已接受处理 |
+| 0x02 | ACCEPTED | 异步 Operation 已接受；本次 Request 事务终结，后续结果由 Operation Instance/Event/Property 表达 |
 | 0x03 | COMPLETED | 操作已按定义成功完成 |
 | 0x04 | FAILED | 操作以失败终结 |
 | 0x05 | UNKNOWN | 当前无法确定最终结果 |
