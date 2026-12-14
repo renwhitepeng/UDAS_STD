@@ -72,7 +72,7 @@
 为使未知字段的处理规则可由线上字节直接判断，TLV Type 的 bit 15 定义为 Critical 标志，bit 0–14 为 Field ID。Critical=0 表示未知字段可跳过；Critical=1 表示接收端不认识该字段时必须拒绝整条逻辑消息，并返回 UNKNOWN_REQUIRED_FIELD。Field ID=0 保留，不得分配。标准与厂商字段的 ID 分配范围由注册表管理。发送端不得仅在带外 JSON 中声明 critical，而必须在 Type 的最高位编码该语义。
 
 TLV Type 与 Length 均为 U16 little-endian。解码器先提取 Critical=(Type & 0x8000)!=0，再提取 Field ID=(Type & 0x7FFF)。
-## 12.5 消息类型语义
+标准 Field ID、Resource Kind、Result Status 和 Control Opcode 的候选分配见 [第 17 章注册表](17-field-and-control-registry.md)。在注册表冻结前，这些编号仍为提案。\n\n## 12.5 消息类型语义
 
 ### REQUEST
 
