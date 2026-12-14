@@ -271,8 +271,8 @@ class ResourceClientTests(unittest.TestCase):
             )
 
     def test_best_effort_event_rejects_sequence_fields(self):
-        resource_id = "org.udas.event.threshold_crossed"
-        payload = encode_value(SENSOR.schema_for(resource_id, "payload"), {"value": 22.5})
+        resource_id = "org.udas.event.threshold_alarm"
+        payload = encode_value(SENSOR.schema_for(resource_id, "payload"), {"sensor": "room", "value": 22.5, "threshold": 22.0})
         frame = encode_message(MessageType.EVENT, 0, [
             TLVField(FieldID.RESOURCE_ID, resource_id.encode()),
             TLVField(FieldID.EVENT_PAYLOAD, payload),
@@ -521,7 +521,7 @@ class ResourceServerTests(unittest.TestCase):
     def test_best_effort_event_emitter_rejects_sequence_fields(self):
         server = ResourceServer(SENSOR)
         with self.assertRaises(ProtocolError):
-            server.emit_event("org.udas.event.threshold_crossed", {"value": 22.5}, sequence=1)
+            server.emit_event("org.udas.event.threshold_alarm", {"sensor": "room", "value": 22.5, "threshold": 22.0}, sequence=1)
 
     def test_event_emission_round_trip(self):
         resource_id = "org.udas.event.threshold_alarm"
