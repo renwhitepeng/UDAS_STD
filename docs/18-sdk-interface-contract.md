@@ -46,7 +46,7 @@
 
 SDK 至少暴露 SCANNING、CONNECTING、DISCOVERING_PROFILE、SUBSCRIBING、READY、RECONNECTING、DISCONNECTED、FAILED 等状态。只有 Profile 明确要求显式握手时才暴露 NEGOTIATING。READY 在必需 GATT 特征可用、Protocol Info 兼容性验证通过且 Data 订阅成功后报告；不要求所有设备完成 SESSION_HELLO。
 
-应用不得通过 BLE Connected 事件推断 UDAS Ready。会话断开后 SDK 必须使旧 Session 失效，并将未决非幂等操作报告为结果未知或提供状态查询句柄。
+应用不得通过 BLE Connected 事件推断 UDAS Ready。会话断开后 SDK 必须使旧 Session 失效，并将未决非幂等操作报告为结果未知；只有对应 Operation 明确声明异步状态查询时，SDK 才提供状态查询句柄。
 
 ## 18.5 并发与线程安全
 
