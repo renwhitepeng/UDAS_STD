@@ -85,12 +85,15 @@ class DeviceRuntimeTests(unittest.TestCase):
         )
         runtime.connect("sensor-traced")
         runtime.property_read("org.udas.property.temperature")
+        with self.assertRaises(ProtocolError):
+            runtime.property_read("org.udas.property.missing")
         events = trace.snapshot(device_id="sensor-traced")
         categories = {item["category"] for item in events}
         self.assertTrue({"RUNTIME", "PROTOCOL", "RESOURCE"}.issubset(categories))
         self.assertTrue(any(item["event"] == "STATE" and item["outcome"] == "READY" for item in events))
         self.assertTrue(any(item["event"] == "RESPONSE_RECEIVED" for item in events))
         self.assertTrue(any(item["event"] == "PROPERTY_READ" and item["outcome"] == "COMPLETED" for item in events))
+        self.assertTrue(any(item["event"] == "PROPERTY_READ" and item["outcome"] == "ERROR" for item in events))
         self.assertTrue(all("raw_hex" not in item for item in events))
 
     def test_resource_calls_are_rejected_before_bootstrap(self):
