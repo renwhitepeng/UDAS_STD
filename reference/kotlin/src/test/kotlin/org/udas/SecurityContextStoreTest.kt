@@ -90,11 +90,11 @@ class SecurityContextStoreTest {
         val vectors = mapper.readTree(
             repositoryRoot().resolve("tests/vectors/platform-security-adapter.json").toFile()
         ).path("vectors")
-        assertEquals(12, vectors.size())
+        assertEquals(13, vectors.size())
         assertEquals("PSA-001", vectors[0].path("id").asText())
-        assertEquals("PSA-012", vectors[11].path("id").asText())
+        assertEquals("PSA-013", vectors[12].path("id").asText())
         assertEquals(
-            12,
+            13,
             vectors.map { it.path("id").asText() }.toSet().size,
             "vector identifiers must be unique"
         )
