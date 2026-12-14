@@ -194,3 +194,18 @@ The Kotlin reference core provides `PlatformSecuritySource` and `PlatformSecurit
 - The manager does not own BLE APIs, discover pairing state, authenticate users, or cancel in-flight Resource handlers. The host MUST update its trusted identity/credential source before requesting a refresh after ownership or credential changes.
 
 This Kotlin coordinator is platform-neutral reference code, not a concrete Android/iOS/firmware adapter. Platform-specific source implementations and representative hardware tests remain required.
+
+
+## 12. Python platform-neutral lifecycle coordinator
+
+The Python reference SDK provides `PlatformSecurityAdapterManager` with the same lifecycle semantics as the Kotlin implementation:
+
+- The source is a callable receiving a connection identifier and returning a trusted `SecurityContext` or `None`.
+- Each active connection receives a distinct `SecurityContextStore`; repeated connection establishment replaces and invalidates the previous store.
+- Link-security and principal-authentication refreshes invalidate first, obtain a new trusted snapshot and generation-guard the bind.
+- Disconnect invalidates the store before removing it. Previously retained providers remain fail-closed.
+- Credential revocation advances a manager-wide epoch, preventing any source read already in flight from binding after the revocation event; currently bound matching principals are invalidated.
+- Ownership change and factory reset invalidate every active connection store.
+- Source exceptions and unavailable snapshots remain fail-closed.
+
+The Python and Kotlin managers are platform-neutral reference implementations. A production platform adapter still must supply facts from its local BLE stack and trusted application identity subsystem, and must update that source before requesting a refresh after a credential or ownership change.
