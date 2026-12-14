@@ -100,7 +100,11 @@ class PlatformSecurityAdapterManager(
     fun activeConnectionCount(): Int = synchronized(lock) { stores.size }
 
     private fun invalidateAll(): Int {
-        val snapshot = synchronized(lock) { stores.values.toList() }
+        val snapshot = synchronized(lock) {
+            // Reject source snapshots already in flight across ownership/reset transitions.
+            revocationEpoch += 1
+            stores.values.toList()
+        }
         snapshot.forEach { it.invalidate() }
         return snapshot.size
     }
