@@ -248,14 +248,15 @@ This matches the existing Python Resource Client/Server behavior. The existing C
 
 ## 15. Resource security enforcement audit — 2026-12-14
 
-### CPA-010 — Device Model security declarations are not enforced by the Python Resource Server
+### CPA-010 — Device Model security declarations require trusted runtime enforcement
 
 - **Severity:** P1 — production safety and reference implementation gap.
 - The Device Model Schema requires four independent security dimensions on every ordinary Resource: `link_encryption`, `link_authentication`, `bonding` and `application_authorization`.
 - The Security Requirements document describes the dimensions, but inspection of `reference/python/udas_sdk/server.py` shows that `ResourceServer.handle_request()` dispatches to Property/Operation handlers without consuming trusted link-security state or evaluating the Resource `security` object.
-- The current server therefore demonstrates generic resource dispatch and wire behavior, not resource authorization enforcement. It must not be represented as a production security layer or used as the sole protection boundary.
+- The Python reference now includes a fail-closed `ResourceSecurityPolicy` hook. It evaluates the four Resource security dimensions before Property/Operation dispatch and Event delivery; the host supplies a per-connection trusted context provider. The SDK does not itself establish BLE security or authenticate the principal, so a misconfigured/untrusted provider remains a production boundary risk.
 - **Decision:** keep BLE link enforcement in the trusted platform/SMP adapter and application authorization in a separate device policy layer. The four dimensions are independent and must be checked for each applicable access. Never accept claimed security state from a remote request.
-- **Documentation:** added `docs/26-security-implementation-contract.md` and linked it from `docs/10-security.md`. The contract specifies per-request checks, deterministic error mapping, reconnect/revocation behavior, Event authorization, Request Token limitations and a positive/negative conformance matrix.
-- **Status:** Requirement and implementation gap documented. Runtime enforcement and negative tests are NOT implemented yet. This finding remains open until the reference policy interface is fail-closed and testable, and representative hardware/security review passes.
+- **Implementation:** `reference/python/udas_sdk/security.py` provides independent encryption, link-authentication, bonding and application-authorization checks. Property Read/Write, Operation Invoke and Event delivery call the policy before data exposure/side effects. Vendor-defined policy exceptions deny access. Bonding uses dedicated SECURITY error 0x0406.
+- **Tests:** negative tests assert distinct Bonding failure, vendor authorization callback exception handling, and no Property handler invocation on denial; existing tests cover missing context, link authentication, owner authorization, protected Event delivery and bootstrap access.
+- **Status:** SDK policy hook and unit-test coverage are implemented. CPA-010 remains open for trusted Android/iOS/firmware adapter integration, reconnect/revocation lifecycle verification, independent security review and representative hardware validation.
 
 The security review must not treat REQUEST_TOKEN, Event sequence numbers, encryption, authentication, Bonding and application authorization as interchangeable controls.
