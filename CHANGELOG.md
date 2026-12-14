@@ -460,3 +460,10 @@ Python 与 Kotlin 通用 Client/Server 均通过亮度 Property Write、场景 O
 - 新增 13 个 PSA 向量对 Python、Kotlin、Android、iOS 与 C firmware 五个目标的覆盖证据矩阵，逐项标注自动化行为测试、平台事实映射、共享核心测试、契约要求、平台限制及适配器范围外项目。
 - 新增证据索引完整性校验工具，并纳入 GitHub Actions；校验全部 65 个向量/平台条目及证据文件标记。
 - 明确证据索引校验不等于执行测试或完整平台一致性认证；C 生命周期管理与 iOS Bonding 能力仍有明确范围限制。
+
+
+## Unreleased
+
+- Added Windows native BLE GATT characteristic Read and Write Request with ATT MTU payload validation.
+- Added Notify/Indicate subscription lifecycle and live RX/TX HEX observation in UDAS Studio.
+- Added bounded notification stream cleanup on unsubscribe/disconnect and documented remaining hardware interoperability work.
