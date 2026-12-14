@@ -60,10 +60,6 @@ TLV Type 为 U16 little-endian：bit 15 为 Critical，bits 0–14 为 Field ID�
 | 0x000D | EVENT_SEQUENCE | EVENT | U32 LE | 否 |
 | 0x000E | TIMESTAMP_UTC_MS | RESPONSE/EVENT | U64 LE | 否 |
 | 0x000F | STATE_VERSION | REQUEST/RESPONSE/EVENT | U32 LE | 否 |
-
-`STATE_VERSION` 仅用于声明 `state_versioned=true` 的 Property 状态版本；REQUEST 中表示 expected-version 前置条件，RESPONSE/EVENT 中表示当前状态版本。具体比较和冲突语义见第 20 章。
-
-`EVENT_EPOCH` 与 `EVENT_SEQUENCE` 仅用于声明 SEQUENCED/REPLAYABLE 的 Event。BEST_EFFORT Event MUST NOT 携带这两个字段；序列作用域由 Event Resource ID 与模型中的 `sequence_scope` 确定，不定义额外的全局 EVENT_STREAM_ID。
 | 0x0010 | PROTOCOL_MINOR | CONTROL | U8 | 否 |
 | 0x0011 | PROFILE_VERSION | CONTROL | U16 packed | 否 |
 | 0x0012 | MAX_LOGICAL_MESSAGE | CONTROL | U16 LE | 否 |
@@ -74,6 +70,11 @@ TLV Type 为 U16 little-endian：bit 15 为 Critical，bits 0–14 为 Field ID�
 | 0x0017 | EVENT_ACK_SEQUENCE | CONTROL | U32 LE | 否 |
 | 0x0018 | DETAIL | RESPONSE | UTF-8 | 否 |
 | 0x0019 | EVENT_PAYLOAD | EVENT | NESTED_TLV | 否 |
+
+
+`STATE_VERSION` 仅用于声明 `state_versioned=true` 的 Property 状态版本；REQUEST 中表示 expected-version 前置条件，RESPONSE/EVENT 中表示当前状态版本。具体比较和冲突语义见第 20 章。
+
+`EVENT_EPOCH` 与 `EVENT_SEQUENCE` 仅用于声明 SEQUENCED/REPLAYABLE 的 Event。BEST_EFFORT Event MUST NOT 携带这两个字段；序列作用域由 Event Resource ID 与模型中的 `sequence_scope` 确定，不定义额外的全局 EVENT_STREAM_ID。
 
 ### 17.3.1 Field 编码规则
 
