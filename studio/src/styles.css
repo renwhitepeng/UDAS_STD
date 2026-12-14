@@ -35,3 +35,13 @@
 .semantic-field > small { color: #71858f; font-size: 10px; }
 .semantic-footnote { color: #82959e; font-size: 10px; line-height: 1.7; margin: 12px 0 0; padding: 9px 10px; border-left: 2px solid #497e7a; background: #1a2a31; }
 @media (max-width: 900px) { .semantic-header { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+
+/* Synchronized field selection across Bytes, Protocol Tree and Semantic View. */
+.hex-cells i.byte-selected { background: #8b6b2d; color: #fff4d5; border-radius: 3px; outline: 1px solid #e2b85e; }
+.field-row { width: 100%; border: 0; border-radius: 4px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.field-row:hover, .field-row.selected { background: #203c43; }
+.field-row.selected { box-shadow: inset 2px 0 #6fd2c8; }
+.semantic-field { width: 100%; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.semantic-field:hover, .semantic-field.selected { background: #1c343b; }
+.semantic-field.selected { box-shadow: inset 2px 0 #6fd2c8; padding-left: 10px; }
