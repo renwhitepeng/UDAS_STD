@@ -402,16 +402,92 @@ class ResourceClientTests(unittest.TestCase):
 
 
 class ResourceServerTests(unittest.TestCase):
+    def test_missing_trusted_context_fails_closed_before_handler(self):
+        resource_id = "org.udas.property.temperature"
+        called = []
+        server = ResourceServer(SENSOR, properties={
+            resource_id: PropertyBinding(read=lambda: called.append(True) or 22.5)
+        })
+        request = ResourceClient(SENSOR).build_property_read(resource_id, 130)
+        response = decode_message(server.handle_request(request))
+        self.assertEqual(response.fields[7].value[0], 0x04)
+        self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0401)
+        self.assertEqual(called, [])
+
+    def test_link_authentication_is_checked_independently_of_encryption(self):
+        model_document = copy.deepcopy(SENSOR.document)
+        resource_id = "org.udas.property.temperature"
+        next(r for r in model_document["resources"] if r["resource_id"] == resource_id)["security"]["link_authentication"] = "required"
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        server = ResourceServer(
+            model,
+            properties={resource_id: PropertyBinding(read=lambda: 22.5)},
+            security_context_provider=lambda: SecurityContext(link_encrypted=True),
+        )
+        request = ResourceClient(model).build_property_read(resource_id, 131)
+        response = decode_message(server.handle_request(request))
+        self.assertEqual(response.fields[7].value[0], 0x04)
+        self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0402)
+
+    def test_owner_policy_requires_trusted_principal_role(self):
+        model_document = copy.deepcopy(SENSOR.document)
+        resource_id = "org.udas.property.temperature"
+        next(r for r in model_document["resources"] if r["resource_id"] == resource_id)["security"]["application_authorization"] = "owner"
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        server = ResourceServer(
+            model,
+            properties={resource_id: PropertyBinding(read=lambda: 22.5)},
+            security_context_provider=lambda: SecurityContext(link_encrypted=True, principal_id="ordinary-user"),
+        )
+        request = ResourceClient(model).build_property_read(resource_id, 132)
+        response = decode_message(server.handle_request(request))
+        self.assertEqual(response.fields[7].value[0], 0x04)
+        self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0403)
+
+    def test_vendor_defined_policy_fails_closed_without_allowing_callback(self):
+        model_document = copy.deepcopy(SENSOR.document)
+        resource_id = "org.udas.property.temperature"
+        next(r for r in model_document["resources"] if r["resource_id"] == resource_id)["security"]["application_authorization"] = "vendor_defined"
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        server = ResourceServer(
+            model,
+            properties={resource_id: PropertyBinding(read=lambda: 22.5)},
+            security_context_provider=lambda: TEST_SECURITY_CONTEXT,
+            security_policy=ResourceSecurityPolicy(vendor_authorizer=lambda resource, action, context: False),
+        )
+        request = ResourceClient(model).build_property_read(resource_id, 133)
+        response = decode_message(server.handle_request(request))
+        self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0403)
+
+    def test_protected_event_delivery_is_authorized_per_connection(self):
+        model_document = copy.deepcopy(SENSOR.document)
+        resource_id = "org.udas.event.threshold_alarm"
+        next(r for r in model_document["resources"] if r["resource_id"] == resource_id)["security"]["application_authorization"] = "owner"
+        model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
+        server = ResourceServer(
+            model,
+            security_context_provider=lambda: SecurityContext(link_encrypted=True),
+        )
+        with self.assertRaises(ResourceError) as raised:
+            server.emit_event(resource_id, {"sensor": "room", "value": 22.5, "threshold": 22.0}, sequence=1, epoch=1)
+        self.assertEqual(raised.exception.code, 0x0403)
+
+    def test_bootstrap_requires_explicit_profile_security_policy(self):
+        request = ResourceClient.build_model_read(134)
+        response = decode_message(ResourceServer(SENSOR).handle_request(request))
+        self.assertEqual(response.fields[7].value[0], 0x04)
+        self.assertEqual(int.from_bytes(response.fields[8].value, "little"), 0x0403)
+
     def test_reserved_device_model_bootstrap_read_round_trip(self):
         request = ResourceClient.build_model_read(100)
-        server = ResourceServer(SENSOR)
+        server = secure_server(SENSOR)
         response_frame = server.handle_request(request)
         loaded = DeviceModel.from_bootstrap_response(response_frame, MODEL_SCHEMA, 100)
         self.assertEqual(set(loaded.resources), set(SENSOR.resources))
 
     def test_bootstrap_size_limit_returns_message_too_large(self):
         request = ResourceClient.build_model_read(100)
-        server = ResourceServer(SENSOR, max_document_octets=100)
+        server = secure_server(SENSOR, max_document_octets=100)
         response = decode_message(server.handle_request(request))
         self.assertEqual(response.fields[6].value[0], ResultStatus.FAILED)
         self.assertEqual(response.fields[7].value[0], 0x01)
@@ -421,7 +497,7 @@ class ResourceServerTests(unittest.TestCase):
 
     def test_property_read_rejects_operation_only_fields(self):
         resource_id = "org.udas.property.temperature"
-        server = ResourceServer(SENSOR, properties={resource_id: PropertyBinding(read=lambda: 22.5)})
+        server = secure_server(SENSOR, properties={resource_id: PropertyBinding(read=lambda: 22.5)})
         for extra in (
             TLVField(FieldID.REQUEST_TOKEN, b"t" * 16),
             TLVField(FieldID.STATE_VERSION, b"\x01\x00\x00\x00"),
@@ -439,7 +515,7 @@ class ResourceServerTests(unittest.TestCase):
         resource_id = "com.acme.climate_control.set_operating_mode"
         schema = CLIMATE.schema_for(resource_id, "input")
         arguments = encode_value(schema, {"mode": "cool"})
-        server = ResourceServer(CLIMATE, operations={resource_id: lambda args, token: {"applied": True}})
+        server = secure_server(CLIMATE, operations={resource_id: lambda args, token: {"applied": True}})
         for extra in (
             TLVField(FieldID.REQUEST_TOKEN, b"t" * 16),
             TLVField(FieldID.STATE_VERSION, b"\x01\x00\x00\x00"),
@@ -457,7 +533,7 @@ class ResourceServerTests(unittest.TestCase):
     def test_property_read_request_response_round_trip(self):
         resource_id = "org.udas.property.temperature"
         client = ResourceClient(SENSOR)
-        server = ResourceServer(SENSOR, properties={
+        server = secure_server(SENSOR, properties={
             resource_id: PropertyBinding(read=lambda: 22.5)
         })
         request = client.build_property_read(resource_id, 101)
@@ -471,7 +547,7 @@ class ResourceServerTests(unittest.TestCase):
         next(item for item in model_document["resources"] if item["resource_id"] == resource_id)["state_versioned"] = True
         model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
         client = ResourceClient(model)
-        server = ResourceServer(model, properties={
+        server = secure_server(model, properties={
             resource_id: PropertyBinding(read=lambda: PropertyReadResult(22.5, 7))
         })
         request = client.build_property_read(resource_id, 107)
@@ -494,7 +570,7 @@ class ResourceServerTests(unittest.TestCase):
             return PropertyWriteResult(value=state["value"], state_version=state["version"])
 
         client = ResourceClient(model)
-        server = ResourceServer(model, properties={
+        server = secure_server(model, properties={
             resource_id: PropertyBinding(
                 read=lambda: PropertyReadResult(state["value"], state["version"]),
                 write=write,
@@ -512,7 +588,7 @@ class ResourceServerTests(unittest.TestCase):
     def test_synchronous_operation_round_trip(self):
         resource_id = "org.udas.operation.calibrate"
         client = ResourceClient(SENSOR)
-        server = ResourceServer(SENSOR, operations={
+        server = secure_server(SENSOR, operations={
             resource_id: lambda arguments, token: {}
         })
         request = client.build_operation_invoke(
@@ -524,7 +600,7 @@ class ResourceServerTests(unittest.TestCase):
     def test_asynchronous_operation_acceptance_round_trip(self):
         resource_id = "com.acme.climate_control.clean_filter"
         client = ResourceClient(CLIMATE)
-        server = ResourceServer(CLIMATE, operations={
+        server = secure_server(CLIMATE, operations={
             resource_id: lambda arguments, token: OperationAccepted(b"o" * 16)
         })
         request = client.build_operation_invoke(
@@ -543,7 +619,7 @@ class ResourceServerTests(unittest.TestCase):
         }
         model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
         client = ResourceClient(model)
-        server = ResourceServer(
+        server = secure_server(
             model,
             operations={resource_id: lambda arguments, token: "x" * 80},
             max_logical_message=100,
@@ -564,7 +640,7 @@ class ResourceServerTests(unittest.TestCase):
         event_model.update({"reliability": "best_effort", "replay_supported": False, "retention_count": 0, "retention_ms": 0})
         event_model.pop("sequence_scope", None)
         model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
-        server = ResourceServer(model)
+        server = secure_server(model)
         with self.assertRaises(ProtocolError):
             server.emit_event(event_resource_id, {"sensor": "room", "value": 22.5, "threshold": 22.0}, sequence=1)
 
@@ -575,13 +651,13 @@ class ResourceServerTests(unittest.TestCase):
         event_model.update({"reliability": "best_effort", "replay_supported": False, "retention_count": 0, "retention_ms": 0})
         event_model.pop("sequence_scope", None)
         model = DeviceModel.from_json(model_document, MODEL_SCHEMA)
-        server = ResourceServer(model)
+        server = secure_server(model)
         with self.assertRaises(ProtocolError):
             server.emit_event(event_resource_id, {"sensor": "room", "value": 22.5, "threshold": 22.0}, epoch=1)
 
     def test_event_emission_round_trip(self):
         resource_id = "org.udas.event.threshold_alarm"
-        server = ResourceServer(SENSOR)
+        server = secure_server(SENSOR)
         client = ResourceClient(SENSOR)
         payload = {"sensor": "temperature", "value": 24.5, "threshold": 23.0}
         frame = server.emit_event(resource_id, payload, sequence=3, epoch=1, state_version=8)
