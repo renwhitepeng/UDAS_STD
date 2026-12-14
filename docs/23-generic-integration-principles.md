@@ -148,3 +148,19 @@ UDAS 可以定义跨品类通用的电源状态语义，作为核心层可识别
 ## 11. 变更记录
 
 - 0.1.0-draft.1：建立以减少重复开发为目标的通用接入原则，明确最小实现基线、数据驱动边界、可选复杂度和通用电源语义。
+
+
+## 12. Architecture decision alignment — 2026-12-14
+
+The binding architecture decision is [UDAS Generic Access Architecture Decision](24-generic-access-architecture-decision.md).
+
+The generic integration target is **one transport adapter + one protocol codec + one model parser + one resource client**, reused across device categories. Product-specific behavior remains data in UDAS-VES unless the current model cannot safely express it.
+
+The standard Power convention is optional:
+- Capability ID: `org.udas.core.power`
+- Resource ID: `org.udas.core.power.state`
+- Kind: PROPERTY; logical type Boolean; wire representation U8 (0=false, 1=true).
+- A device declares it only when supported. Read/write access and observability are declared by the device model.
+- It represents logical power state, not physical disconnection or a guaranteed hardware power cut.
+
+The well-known model resource candidate is `org.udas.core.device_model`. Its final wire encoding remains a proposal until schema and golden-vector validation is complete.
