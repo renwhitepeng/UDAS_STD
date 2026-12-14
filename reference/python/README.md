@@ -57,7 +57,7 @@ device = ResourceServer(
 )
 ```
 
-For a state-versioned Property, the read handler returns `PropertyReadResult(value, state_version)`; the write handler returns `PropertyWriteResult(value, state_version)` and must atomically compare the expected version before applying the write.
+For a state-versioned Property, the read handler returns `PropertyReadResult(value, state_version)`; the write handler returns `PropertyWriteResult(value, state_version)` and must atomically compare the expected version before applying the write. The Resource Server is a generic dispatcher/frame builder: application handlers own side effects, Request Token deduplication, asynchronous Operation lifecycle and any REPLAYABLE Event retention/replay store.
 
 ## Deliberate boundaries
 
