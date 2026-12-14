@@ -71,6 +71,8 @@ TLV Type 为 U16 little-endian：bit 15 为 Critical，bits 0–14 为 Field ID�
 | 0x0018 | DETAIL | RESPONSE | UTF-8 | 否 |
 | 0x0019 | EVENT_PAYLOAD | EVENT | NESTED_TLV | 否 |
 
+字段 0x0010–0x0016 仅为显式握手 Profile 的可选候选字段；基础 Profile 不得发送，且在某个 Profile 冻结完整握手 Schema 前不得实现。字段 0x0017 仅供未来明确采用 EVENT_ACK 的可选可靠事件扩展使用；基础 BEST_EFFORT Event 不使用该字段。机器可读注册表中的 `profile_scope` 是其适用范围约束，不代表基础 Profile 已启用这些字段。
+
 
 `STATE_VERSION` 仅用于声明 `state_versioned=true` 的 Property 状态版本；REQUEST 中表示 expected-version 前置条件，RESPONSE/EVENT 中表示当前状态版本。具体比较和冲突语义见第 20 章。
 
@@ -111,20 +113,13 @@ RECEIVED 与 ACCEPTED 语义不同，实现可以合并发送时机，但不得�
 
 ## 17.6 CONTROL_OPCODE 注册表
 
-CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在 CONTROL 消息中。下表是当前提案分配：
+CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在 CONTROL 消息中。当前仅保留三个可选握手候选；基础 Profile 不要求任何 CONTROL_OPCODE：
 
 | Opcode | 名称 | 方向 | 用途 |
 |---:|---|---|---|
 | 0x0001 | SESSION_HELLO | Controller → Device | 发起会话协商，提交版本范围、Profile、接收上限和特性支持 |
 | 0x0002 | SESSION_ACCEPT | Device → Controller | 接受协商并返回所选版本及会话参数 |
 | 0x0003 | SESSION_REJECT | Device → Controller | 拒绝协商并返回标准错误信息 |
-| 0x0004 | CAPABILITY_READ | Controller → Device | 请求能力/设备模型清单或指定分页 |
-| 0x0005 | CAPABILITY_DATA | Device → Controller | 返回能力/设备模型数据块 |
-| 0x0006 | EVENT_ACK | Controller → Device | 确认事件流中已连续处理的序号 |
-| 0x0007 | EVENT_REPLAY | Controller → Device | 请求从指定事件流位置补取历史事件 |
-| 0x0008 | OPERATION_STATUS | Controller → Device | 查询 Operation Instance 或 Request Token 对应的结果 |
-| 0x0009 | FLOW_CONTROL | 双向 | 通知发送窗口、接收额度或背压状态 |
-| 0x000A | SESSION_CLOSE | 双向 | 有序关闭 UDAS 会话 |
 
 ### 17.6.1 CONTROL 消息公共规则
 
@@ -139,18 +134,13 @@ CONTROL_OPCODE 是 Field ID 0x0001 的 U16 little-endian Value。它仅出现在
 
 ### 17.6.2 操作细则状态
 
+此前讨论过的 CAPABILITY_READ、CAPABILITY_DATA、EVENT_ACK、EVENT_REPLAY、OPERATION_STATUS、FLOW_CONTROL、SESSION_CLOSE 候选已撤回，编号 0x0004–0x000A 不分配、不保留语义，也不得作为跨厂商实现依据。对应需求如未来有真实互操作场景，应先定义独立扩展和完整线缆 Schema，再重新走编号分配流程。能力发现继续使用通用模型 Property Read；操作状态使用设备模型声明的资源表达；基础会话由断连/超时结束；基础 Profile 不引入独立流控或事件可靠性 CONTROL。
+
 | Opcode | 最小 Profile 处置 | 状态/限制 |
 |---|---|---|
 | SESSION_HELLO | 仅当 Protocol Info 不足且 Profile 要求时使用 | 可选握手候选；线缆 Schema 待定义 |
 | SESSION_ACCEPT | 对应 SESSION_HELLO 的接受结果 | 可选握手候选；线缆 Schema 待定义 |
 | SESSION_REJECT | 对应 SESSION_HELLO 的拒绝结果 | 可选握手候选；错误负载待定义 |
-| CAPABILITY_READ | 不用于基础模型发现；改用通用模型 Property Read | 保留编号提案，不得作为基础实现要求 |
-| CAPABILITY_DATA | 不用于基础模型发现；模型通过通用 RESPONSE 返回 | 保留编号提案，不得作为基础实现要求 |
-| EVENT_ACK | 仅可选可靠事件扩展使用 | BEST_EFFORT 不实现；完整扩展定义待补 |
-| EVENT_REPLAY | 仅可选可重放事件扩展使用 | 仅 REPLAYABLE 资源适用；完整扩展定义待补 |
-| OPERATION_STATUS | 不用于同步 Operation | 仅异步状态资源明确需要时才考虑 |
-| FLOW_CONTROL | 不用于基础 Profile | 需有实际背压证据及独立扩展定义 |
-| SESSION_CLOSE | 不用于基础 Profile | 断连/超时为基础终止方式；优雅关闭仅可选 |
 
 ## 17.7 通用资源交互映射
 
