@@ -42,7 +42,9 @@ function parseTlvs(bytes: number[]): Tlv[] {
 }
 
 function readUnsigned(bytes: number[]): number {
-  return bytes.reduce((sum, byte, index) => sum + byte * (2 ** (8 * index)), 0);
+  const value = bytes.reduce((sum, byte, index) => sum + byte * (2 ** (8 * index)), 0);
+  if (!Number.isSafeInteger(value)) fail("VALUE_PRECISION", "U64 超出 JavaScript 安全整数范围，拒绝有损解码。");
+  return value;
 }
 
 function decodeScalar(bytes: number[], schema: Record<string, unknown>, path: string): unknown {
