@@ -177,7 +177,14 @@ function encodeValue(value: unknown, schema: JsonSchema, depth: number, path: st
       const view = new DataView(buffer);
       if (wireType === "F32") {
         view.setFloat32(0, value, true);
-        if (!Number.isFinite(view.getFloat32(0, true))) fail("VALUE_RANGE", `${path} 超出 F32 范围。`);
+        const roundTrip = view.getFloat32(0, true);
+        if (!Number.isFinite(roundTrip)) fail("VALUE_RANGE", `${path} 超出 F32 范围。`);
+        const resolution = Number(schema["x-udas-resolution"] ?? 0);
+        if (resolution > 0) {
+          if (Math.abs(roundTrip - value) > resolution / 2) fail("VALUE_PRECISION", `${path} 的 F32 量化误差超过 resolution 的一半。`);
+        } else if (roundTrip !== value) {
+          fail("VALUE_PRECISION", `${path} 不能被 F32 精确表示，Schema 未声明 x-udas-resolution。`);
+        }
       } else {
         view.setFloat64(0, value, true);
       }
@@ -223,8 +230,8 @@ export function buildResourceRequest(request: ResourceRequest): ResourceRequestR
     if (!Number.isInteger(transactionId) || transactionId < 1 || transactionId > 0xffffffff) {
       fail("TRANSACTION_ID", "REQUEST Transaction ID 必须是非零 U32。");
     }
-    if (!resource.resource_id || !/^[\\x20-\\x7e]+$/.test(resource.resource_id)) {
-      fail("RESOURCE_ID", "Resource ID 必须是非空 ASCII 标识。");
+    if (!resource.resource_id || !/^[a-z0-9]+(\\.[a-z0-9_-]+)+$/.test(resource.resource_id)) {
+      fail("RESOURCE_ID", "Resource ID 必须符合小写反向域名标识格式。");
     }
     let schema: JsonSchema | undefined;
     if (action === "READ") {
@@ -238,6 +245,10 @@ export function buildResourceRequest(request: ResourceRequest): ResourceRequestR
       if (resource.kind !== "operation") fail("RESOURCE_ACCESS", "Invoke 目标必须是 Operation。");
       schema = resource.input_schema;
       if (request.value === undefined) fail("MISSING_VALUE", "Operation Invoke 必须提供 input 对象。");
+    }
+
+    if ((action === "WRITE" || action === "INVOKE") && !schema) {
+      fail("SCHEMA_MISSING", "该资源缺少对应的 value_schema 或 input_schema。");
     }
 
     if (resource.request_token_required === true) {
