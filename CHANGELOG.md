@@ -1,3 +1,11 @@
+## 2026-12-14 — UIP Registry 与 DeviceRuntime 连接绑定
+
+- DeviceRuntime 新增 `connect(..., integration_package=...)` 与 `connect_registered_package(...)`，可从已安装 Registry 指定版本绑定设备连接。
+- Runtime 完成设备 Device Model bootstrap 后，要求设备模型与所选 UIP 内模型文档精确匹配；不匹配时断连、进入 FAILED，不暴露可用 ResourceClient。
+- 显式断连时在途请求以 TransportError 结束，不再向等待方投递空字节帧；断连/失败清理当前 UIP 绑定。
+- 新增 Loopback 测试覆盖匹配成功、模型不匹配 fail-closed、非 IntegrationPackage 对象拒绝和断连清理。
+- 明确兼容性评估仍由宿主在连接前单独执行；该改动未实现真实 BLE Adapter 或真机互操作。
+
 ## 2026-12-14 — DeviceRuntime 与 TransportAdapter MVP
 
 - 新增平台无关 TransportAdapter 抽象和单连接 DeviceRuntime。
