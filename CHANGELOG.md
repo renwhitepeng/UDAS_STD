@@ -1,5 +1,14 @@
 ## Unreleased
 
+### UDAS Studio 桌面 MVP 启动
+
+- 新增 `studio/`：Tauri 2 + React + TypeScript 桌面应用工程骨架。
+- 新增离线 HEX 输入校验、字节偏移/HEX/ASCII 视图、工作区导航和有界本地活动日志。
+- 明确当前未接入 BLE、官方 UDAS Codec、Device Model/VES、真实交互、测试执行和报告；未实现模块仅为导航占位。
+- 新增 Studio MVP 实施记录，明确构建、验收和后续阶段边界。
+- 当前提交位于 `feature/udas-studio-mvp` 分支，尚未合并主分支，也未完成桌面构建或真机验证。
+
+
 ### Python Bleak 异步 GATT 适配器
 
 - 新增 `BleakAsyncTransportAdapter`，通过 Bleak 接入 Windows WinRT/macOS CoreBluetooth BLE 后端。

@@ -55,6 +55,8 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [UDAS Studio 产品需求与技术架构规范（提案）](docs/28-udas-studio-specification.md)
 - [UDAS Studio 低保真线框与交互规范（提案）](docs/29-udas-studio-wireframes.md)
 - [UDAS Studio 页面交互契约（提案）](docs/30-udas-studio-interaction-contract.md)
+- [UDAS Studio MVP 实施记录与验收边界](docs/40-udas-studio-mvp-implementation.md)
+- [UDAS Studio 桌面应用工程](studio/README.md)
 - [UDAS Integration Package 规范（提案）](docs/31-udas-integration-package-specification.md)
 - [DeviceRuntime、TransportAdapter 与多设备接入管理](docs/32-udas-device-runtime-and-transport-adapter.md)
 - [Python BLE Fragmentation Reference](docs/33-udas-ble-fragmentation-python-reference.md)
@@ -84,6 +86,10 @@ UDAS_STD 是设备通信与数据互操作技术标准，定义设备与软件�
 - [iOS CoreBluetooth 安全适配器](reference/ios/README.md)
 - [规范变更记录](CHANGELOG.md)
 - [贡献与变更流程](CONTRIBUTING.md)
+
+## UDAS Studio 开发状态
+
+UDAS Studio 已启动独立桌面应用工程（Tauri 2 + React + TypeScript），当前为离线 MVP 骨架：包含工作区导航、HEX 输入校验、字节/ASCII 视图和本地活动日志。BLE 传输、官方协议 Codec、设备资源交互、测试执行与报告尚未接入。请以 [Studio 实施记录](docs/40-udas-studio-mvp-implementation.md) 为准，不将界面骨架视为完整调试客户端。
 
 ## 规范成熟度
 
