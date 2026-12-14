@@ -13,6 +13,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 from jsonschema import Draft202012Validator, FormatChecker
+from referencing import Registry, Resource
 
 from .codec import ProtocolError
 from .device_model import DeviceModel
@@ -167,7 +168,14 @@ class IntegrationPackage:
             ves = _json_object(contents[manifest["entrypoints"]["vendor_extension"]], "Vendor Extension")
             ves_schema_path = ROOT / "schemas" / "vendor-extension-package.schema.json"
             ves_schema = _json_object(ves_schema_path.read_bytes(), "VES schema")
-            ves_errors = list(Draft202012Validator(ves_schema).iter_errors(ves))
+            device_schema = _json_object(device_model_schema_path.read_bytes(), "Device Model schema")
+            schema_registry = Registry().with_resource(
+                device_schema["$id"], Resource.from_contents(device_schema)
+            )
+            Draft202012Validator.check_schema(ves_schema)
+            ves_errors = list(Draft202012Validator(
+                ves_schema, registry=schema_registry, format_checker=FormatChecker()
+            ).iter_errors(ves))
             if ves_errors:
                 raise ProtocolError("invalid Vendor Extension: " + "; ".join(error.message for error in ves_errors))
             if ves.get("device_model") != model.document:
