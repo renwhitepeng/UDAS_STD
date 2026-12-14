@@ -11,7 +11,7 @@ The host application supplies:
 - `IOSUdasGattProfile` containing the approved Service, Control Point, Data and Protocol Info UUIDs.
 - Bluetooth permission usage descriptions and application permission UX.
 
-The adapter does not allocate official UDAS UUIDs.
+The adapter does not allocate official UDAS UUIDs. It exposes both callback-based APIs and a Swift Concurrency facade (`async throws`) over the same serialized CoreBluetooth implementation.
 
 ## 2. Connection and readiness
 
@@ -28,7 +28,7 @@ Connection/discovery has a bounded timeout. A connected peripheral is not yet a 
 - Read Protocol Info, Control Point Write Request and notification enablement are queued and executed one at a time.
 - Every active GATT operation has a callback timeout.
 - A timed-out operation fails queued work and closes the connection rather than starting another procedure against uncertain controller state.
-- Notifications are delivered from the CoreBluetooth delegate queue; listeners must be lightweight and must not block.
+- Notifications are delivered from the CoreBluetooth delegate queue; listeners must be lightweight and must not block.\n- The `async throws` facade resumes Swift continuations from callback results; it does not create a second GATT execution path. Task cancellation does not currently cancel an in-flight CoreBluetooth procedure; explicitly disconnect to terminate the connection.
 
 A Control Point write completion means only that the GATT Write Request completed. It does not mean the remote UDAS request or Operation completed.
 
